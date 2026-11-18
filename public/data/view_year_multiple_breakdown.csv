@@ -1,0 +1,713 @@
+metric_id,metric_location,breakdown_properties,view_date,scenario_stat,metric_value,scenario_id,scenario_aggregation
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,11610.90625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_iber_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,168.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,491417.015625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,168.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,16816.6669921875,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,run_of_river),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,198430.8203125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_euest_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,14140.31884765625,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,143077.859375,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_short_fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,0.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_iber_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.015625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0009765625,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,run_of_river),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0078125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_euest_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.00048828125,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_short_fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,11610.90625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_iber_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,168.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,491417.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,168.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,16816.666015625,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,run_of_river),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,198430.8125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_euest_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,14140.318359375,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,143077.859375,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_short_fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,0.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,11610.90625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_iber_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,168.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,491417.03125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,168.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,16816.66796875,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,run_of_river),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,198430.828125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_euest_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,14140.3193359375,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,143077.859375,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_short_fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,hydro_open),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,168.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,0.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_base_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,245998.78125,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,896166.53125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,41947.224609375,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_pachybride_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,311.0,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,0.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,1520667.625,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,211570.9453125,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,hydro_open),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_base_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.015625,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.03125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.005859375,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_pachybride_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0078125,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,hydro_open),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,168.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,0.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_base_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,245998.765625,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,896166.5,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,41947.21875,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_pachybride_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,311.0,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,0.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,1520667.625,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,211570.9375,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,hydro_open),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,168.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,0.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_base_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,245998.796875,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,896166.5625,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,41947.23046875,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_pachybride_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,311.0,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,0.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,1520667.625,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,211570.953125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,103083.62890625,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,53843.466796875,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,96259.32421875,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_euest_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,168.0,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,63428.892578125,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,3283.63134765625,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,10243.63623046875,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_base_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,1266.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_short_iber_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,0.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.00390625,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.001953125,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.00390625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_euest_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.001953125,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.00048828125,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_base_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_short_iber_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,103083.625,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,53843.46484375,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,96259.3203125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_euest_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,168.0,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,63428.890625,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,3283.63134765625,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,10243.6357421875,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_base_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,1266.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_short_iber_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,0.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,103083.6328125,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,53843.46875,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,96259.328125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_euest_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,168.0,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,63428.89453125,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,3283.63134765625,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,10243.63671875,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_base_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,1266.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_short_iber_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,0.0,,true
+GENERATION_BY_TECHNOLOGY,w_hydro_open_es_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,637730.125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,97.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,13554.35888671875,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,477195.3125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,6732.106201171875,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,307275.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,9807.94384765625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,consoelec),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,168.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,336.0,,true
+GENERATION_BY_TECHNOLOGY,w_hydro_open_es_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.00048828125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.03125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.000244140625,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.00048828125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,consoelec),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,w_hydro_open_es_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,637730.125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,97.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,13554.3583984375,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,477195.28125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,6732.10595703125,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,307275.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,9807.943359375,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,consoelec),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,168.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,336.0,,true
+GENERATION_BY_TECHNOLOGY,w_hydro_open_es_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,637730.125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,97.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,13554.359375,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,477195.34375,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,6732.1064453125,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,307275.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,9807.9443359375,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,consoelec),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,168.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,336.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,411659.921875,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,172591.5,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_fr_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,5514.61328125,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,92640.80859375,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,23292.5986328125,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,20745.49609375,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,30918.7939453125,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,1383053.8125,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,20319.2431640625,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.046875,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_fr_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.00390625,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0009765625,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.001953125,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0009765625,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0625,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0009765625,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,411659.875,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,172591.5,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_fr_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,5514.61328125,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,92640.8046875,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,23292.59765625,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,20745.494140625,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,30918.79296875,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,1383053.75,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,20319.2421875,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,411659.96875,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,172591.5,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_fr_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,5514.61328125,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,92640.8125,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,23292.599609375,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,20745.498046875,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,30918.794921875,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,1383053.875,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,20319.244140625,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,970736.0625,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,1005061.96875,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,0.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,557902.625,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,57543.609375,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,94368.6328125,,true
+GENERATION_BY_TECHNOLOGY,y_nuc_modulation_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,2502712.125,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,93727.28125,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,1628747.5625,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0625,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.03125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,y_nuc_modulation_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.125,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0625,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,970736.0,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,1005061.9375,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,0.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,557902.625,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,57543.609375,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,94368.6328125,,true
+GENERATION_BY_TECHNOLOGY,y_nuc_modulation_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,2502712.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,93727.28125,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,1628747.5,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,970736.125,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,1005062.0,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,0.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,557902.625,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,57543.609375,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,94368.6328125,,true
+GENERATION_BY_TECHNOLOGY,y_nuc_modulation_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,2502712.25,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,93727.28125,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,1628747.625,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,41841.705078125,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,30305.7451171875,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,226.0465545654297,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,968385.71875,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,747182.4375,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,169287.25,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,423955.625,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,1034163.875,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,44750.71875,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.001953125,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0009765625,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.09375,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.015625,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.03125,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,41841.703125,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,30305.744140625,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,226.0465545654297,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,968385.625,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,747182.4375,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,169287.234375,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,423955.59375,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,1034163.875,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,44750.71875,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,41841.70703125,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,30305.74609375,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,226.0465545654297,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,968385.8125,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,747182.4375,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,169287.265625,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,423955.65625,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,1034163.875,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,44750.71875,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,80570.984375,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,186383.8359375,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_fr_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,19760.419921875,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,31885.02734375,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,15385.548828125,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,11457.3056640625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_fr_node,"{(fe_type,consoelec),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,168.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,1574113.875,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,19482.8271484375,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0078125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_fr_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.001953125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.001953125,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_fr_node,"{(fe_type,consoelec),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0009765625,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,80570.984375,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,186383.828125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_fr_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,19760.41796875,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,31885.025390625,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,15385.548828125,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,11457.3056640625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_fr_node,"{(fe_type,consoelec),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,168.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,1574113.875,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,19482.826171875,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,80570.984375,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,186383.84375,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_fr_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,19760.421875,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,31885.029296875,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,15385.548828125,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,11457.3056640625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_fr_node,"{(fe_type,consoelec),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,168.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,1574113.875,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,19482.828125,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,81513.8203125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,175085.9296875,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_euest_node,"{(fe_type,other2),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,0.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,436140.796875,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,139711.75,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,422511.8125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,2361.4991455078125,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,153742.6875,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,345.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0078125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0078125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_euest_node,"{(fe_type,other2),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.015625,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.03125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0001220703125,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,81513.8125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,175085.921875,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_euest_node,"{(fe_type,other2),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,0.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,436140.78125,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,139711.75,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,422511.78125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,2361.4990234375,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,153742.6875,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,345.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,81513.828125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,175085.9375,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_euest_node,"{(fe_type,other2),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,0.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,436140.8125,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,139711.75,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,422511.84375,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,2361.499267578125,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,153742.6875,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,345.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,714274.96875,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_fr_node,"{(fe_type,other2),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,5782.48193359375,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_fr_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,167.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,106420.86328125,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,798956.65625,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,800435.75,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,156756.3828125,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,47635.29296875,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,496670.84375,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.09375,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_fr_node,"{(fe_type,other2),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_fr_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.00390625,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.03125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0625,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0078125,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.03125,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,714274.875,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_fr_node,"{(fe_type,other2),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,5782.48193359375,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_fr_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,167.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,106420.859375,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,798956.625,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,800435.6875,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,156756.375,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,47635.29296875,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,496670.8125,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,714275.0625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_fr_node,"{(fe_type,other2),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,5782.48193359375,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_fr_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,167.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,106420.8671875,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,798956.6875,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,800435.8125,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,156756.390625,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,47635.29296875,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,496670.875,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,664441.375,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,consoelec),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,168.0,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,336.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_short_euest_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,26932.654296875,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,172122.5234375,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,586971.40625,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,158660.421875,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,59440.638671875,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,consoelec),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_short_euest_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0078125,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.03125,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.001953125,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,664441.3125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,consoelec),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,168.0,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,336.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_short_euest_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,26932.654296875,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,172122.515625,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,586971.375,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,158660.421875,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,59440.63671875,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,664441.4375,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,consoelec),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,168.0,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,336.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_short_euest_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,26932.654296875,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,172122.53125,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,586971.4375,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,158660.421875,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,59440.640625,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,80805.03125,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,245536.28125,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,184839.953125,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,58432.201171875,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,run_of_river),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,213367.6953125,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,830890.0625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_fr_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,191682.34375,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,336.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,117028.05078125,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0078125,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.015625,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.001953125,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,run_of_river),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0078125,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_fr_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.015625,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.00390625,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,80805.0234375,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,245536.28125,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,184839.9375,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,58432.19921875,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,run_of_river),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,213367.6875,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,830890.0625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_fr_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,191682.328125,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,336.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,117028.046875,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,80805.0390625,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,245536.28125,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,184839.96875,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,58432.203125,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,run_of_river),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,213367.703125,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,830890.0625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_fr_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,191682.359375,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,336.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,117028.0546875,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_iber_node,"{(fe_type,other2),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,2280.03076171875,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,366.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,122411.90625,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,19111.4375,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,60946.142578125,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,1.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,1308488.6875,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,17643.3203125,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,165860.75,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_iber_node,"{(fe_type,other2),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.005859375,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0625,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.015625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_iber_node,"{(fe_type,other2),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,2280.03076171875,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,366.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,122411.90625,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,19111.4375,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,60946.13671875,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,1.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,1308488.625,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,17643.3203125,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,165860.734375,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_iber_node,"{(fe_type,other2),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,2280.03076171875,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,366.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,122411.90625,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,19111.4375,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,60946.1484375,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,1.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,1308488.75,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,17643.3203125,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,165860.765625,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,20821.5302734375,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,19391.9208984375,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,4856.008544921875,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,42573.0390625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_fr_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,57391.099609375,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,51129.9296875,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,0.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,173712.4609375,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0009765625,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0009765625,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.000244140625,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_fr_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.001953125,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.00390625,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0078125,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,20821.529296875,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,19391.919921875,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,4856.00830078125,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,42573.0390625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_fr_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,57391.09765625,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,51129.92578125,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,0.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,173712.453125,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,20821.53125,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,19391.921875,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,4856.0087890625,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,42573.0390625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_fr_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,57391.1015625,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,51129.93359375,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,oil),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,0.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,173712.46875,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,17457.953125,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,30124.27734375,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,28033.189453125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,656612.5625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,3553.6834716796875,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,173241.90625,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,548592.25,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,42396.6875,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,342.0,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0001220703125,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,17457.953125,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,30124.27734375,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,28033.189453125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,656612.5625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,3553.683349609375,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,173241.90625,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,548592.25,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,42396.6875,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,342.0,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,17457.953125,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,30124.27734375,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,28033.189453125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,solar pv),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,656612.5625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,3553.68359375,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,173241.90625,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,548592.25,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,42396.6875,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,342.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,31376.9765625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_iber_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,48849.021484375,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_pachybride_node,"{(fe_type,other 1),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,262025.84375,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,run_of_river),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,9278.68505859375,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,618934.4375,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_fr_node,"{(fe_type,other 1),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,142494.265625,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,398471.25,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,202541.0703125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,270307.921875,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_iber_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.001953125,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_pachybride_node,"{(fe_type,other 1),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.015625,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,run_of_river),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.00048828125,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0625,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_fr_node,"{(fe_type,other 1),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0078125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.015625,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,31376.9765625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_iber_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,48849.01953125,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_pachybride_node,"{(fe_type,other 1),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,262025.828125,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,run_of_river),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,9278.6845703125,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,618934.375,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_fr_node,"{(fe_type,other 1),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,142494.265625,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,398471.25,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,202541.0625,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,270307.90625,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,energies_marines),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,31376.9765625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_iber_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,48849.0234375,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_pachybride_node,"{(fe_type,other 1),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,262025.859375,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,run_of_river),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,9278.685546875,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,nuclear),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,618934.5,,true
+GENERATION_BY_TECHNOLOGY,z_p2h_fr_node,"{(fe_type,other 1),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,142494.265625,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,398471.25,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,202541.078125,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,270307.9375,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,99246.91015625,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,168973.7890625,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,185885.6640625,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,21910.4833984375,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,33962.697265625,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,274195.484375,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,24.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,168.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,71.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.00390625,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0078125,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0078125,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0009765625,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.001953125,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.015625,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,99246.90625,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,168973.78125,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,185885.65625,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,21910.482421875,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,33962.6953125,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,274195.46875,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,24.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,168.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,71.0,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,dsr),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,99246.9140625,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,biomass),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,168973.796875,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,185885.671875,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,21910.484375,,true
+GENERATION_BY_TECHNOLOGY,al_node,"{(fe_type,bioenergies),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,33962.69921875,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,274195.5,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,24.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_iber_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,168.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,71.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,1.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,146695.6953125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,168.0,,true
+GENERATION_BY_TECHNOLOGY,z_me_consoelec_node,"{(fe_type,consoelec),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,0.0,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,29941.90234375,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,8711.6015625,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,103749.05859375,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,874120.0625,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0078125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,z_me_consoelec_node,"{(fe_type,consoelec),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.00390625,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,1.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,146695.6875,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,168.0,,true
+GENERATION_BY_TECHNOLOGY,z_me_consoelec_node,"{(fe_type,consoelec),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,0.0,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,29941.90234375,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,8711.6015625,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,103749.0546875,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,874120.0625,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,p2h),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,1.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,146695.703125,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_short_fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,168.0,,true
+GENERATION_BY_TECHNOLOGY,z_me_consoelec_node,"{(fe_type,consoelec),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,0.0,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,hard coal),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,29941.90234375,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,8711.6015625,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,103749.0625,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,wind onshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,874120.0625,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,47459.861328125,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_long_fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,91541.83984375,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_long_iber_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,0.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,364.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,23474.52734375,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,41649.40625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,168.0,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,20803.4267578125,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.001953125,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_long_fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.00390625,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_long_iber_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0009765625,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,47459.859375,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_long_fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,91541.8359375,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_long_iber_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,0.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,364.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,23474.52734375,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,41649.40625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,168.0,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,20803.42578125,,true
+GENERATION_BY_TECHNOLOGY,it_nord_node,"{(fe_type,psp_closed),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,47459.86328125,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_long_fr_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,0.0,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,battery),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,91541.84375,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_long_iber_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,0.0,,true
+GENERATION_BY_TECHNOLOGY,uk_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,364.0,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,long_term_storage),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,23474.52734375,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,v2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,41649.40625,,true
+GENERATION_BY_TECHNOLOGY,v_me_h2_long_euest_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,168.0,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,20803.427734375,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,154595.984375,,true
+GENERATION_BY_TECHNOLOGY,w_hydro_open_es_node,"{(fe_type,hydro_open),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,35238.3828125,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,341.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_long_euest_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,0.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,35971.205078125,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,exp,274132.484375,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,w_hydro_open_es_node,"{(fe_type,hydro_open),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_long_euest_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.001953125,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,std,0.046875,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,154595.984375,,true
+GENERATION_BY_TECHNOLOGY,w_hydro_open_es_node,"{(fe_type,hydro_open),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,35238.3828125,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,341.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_long_euest_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,0.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,35971.203125,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,min,274132.4375,,true
+GENERATION_BY_TECHNOLOGY,ch_node,"{(fe_type,gas),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,154595.984375,,true
+GENERATION_BY_TECHNOLOGY,w_hydro_open_es_node,"{(fe_type,hydro_open),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,0.0,,true
+GENERATION_BY_TECHNOLOGY,es_node,"{(fe_type,lignite),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,35238.3828125,,true
+GENERATION_BY_TECHNOLOGY,de_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,341.0,,true
+GENERATION_BY_TECHNOLOGY,z_p2g_long_euest_node,"{(fe_type,p2g),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,0.0,,true
+GENERATION_BY_TECHNOLOGY,fr_node,"{(fe_type,wind offshore),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,35971.20703125,,true
+GENERATION_BY_TECHNOLOGY,it_sud_node,"{(fe_type,echanges),(carrier,electricity)}",2026-01-01T00:00:00.000000,max,274132.53125,,true

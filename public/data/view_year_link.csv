@@ -1,0 +1,17 @@
+metric_id,metric_location,breakdown_properties,view_date,scenario_stat,metric_value,scenario_id,scenario_aggregation
+FLOW_LIN,es_fr_link,{},2026-01-01T00:00:00.000000,exp,-266473.0,,true
+FLOW_LIN,es_fr_link,{},2026-01-01T00:00:00.000000,std,0.0,,true
+FLOW_LIN,es_fr_link,{},2026-01-01T00:00:00.000000,min,-266473.0,,true
+FLOW_LIN,es_fr_link,{},2026-01-01T00:00:00.000000,max,-266473.0,,true
+FLOW_LIN,ch_fr_link,{},2026-01-01T00:00:00.000000,exp,-588438.0625,,true
+FLOW_LIN,ch_fr_link,{},2026-01-01T00:00:00.000000,std,0.0,,true
+FLOW_LIN,ch_fr_link,{},2026-01-01T00:00:00.000000,min,-588438.0625,,true
+FLOW_LIN,ch_fr_link,{},2026-01-01T00:00:00.000000,max,-588438.0625,,true
+FLOW_LIN,fr_uk_link,{},2026-01-01T00:00:00.000000,exp,50117.798828125,,true
+FLOW_LIN,fr_uk_link,{},2026-01-01T00:00:00.000000,std,0.001953125,,true
+FLOW_LIN,fr_uk_link,{},2026-01-01T00:00:00.000000,min,50117.796875,,true
+FLOW_LIN,fr_uk_link,{},2026-01-01T00:00:00.000000,max,50117.80078125,,true
+FLOW_LIN,de_fr_link,{},2026-01-01T00:00:00.000000,exp,-354275.0,,true
+FLOW_LIN,de_fr_link,{},2026-01-01T00:00:00.000000,std,0.0,,true
+FLOW_LIN,de_fr_link,{},2026-01-01T00:00:00.000000,min,-354275.0,,true
+FLOW_LIN,de_fr_link,{},2026-01-01T00:00:00.000000,max,-354275.0,,true
