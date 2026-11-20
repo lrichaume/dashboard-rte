@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import {createTable} from './perspective.ts'
 import './index.css'
 import App from './App.tsx'
 
@@ -14,3 +15,11 @@ createRoot(root).render(
   </StrictMode>,
 )
 
+
+createTable('/data/view_year_link.csv', "view_year_link")
+  .then( async (table) =>{ 
+    console.log(await table.schema())
+    console.log(await table.size())
+  })
+  .catch(e => {console.error(e)})
+  
