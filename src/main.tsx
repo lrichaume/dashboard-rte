@@ -9,17 +9,15 @@ if (root === null) {
   throw new Error("Élément #root introuvable dans index.html")
 }
 
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
 
 
 createTable('/data/view_year_link.csv', "view_year_link")
-  .then( async (table) =>{ 
-    console.log(await table.schema())
-    console.log(await table.size())
+  .then( () =>{ 
+    createRoot(root).render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    )
   })
   .catch(e => {console.error(e)})
   
