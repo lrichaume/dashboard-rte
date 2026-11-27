@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/donnees_reelles/**)",
+      "Bash(git push *)",
+      "Bash(npm audit fix --force*)"
+    ],
+    "ask": [
+      "Bash(npm install *)",
+      "Bash(npm i *)",
+      "Bash(git reset --hard*)"
+    ]
+  }
+}
