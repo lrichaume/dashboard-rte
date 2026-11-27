@@ -16,7 +16,12 @@ Plan et avancement : @docs/POC_PLAN.md
 - **Fichiers** : une vue DuckDB par fichier (`read_parquet` ou `read_csv`), jamais de chargement complet en mémoire. Identifier les colonnes par leur nom (leur ordre varie d'un fichier à l'autre) ; un type peut changer d'un fichier à l'autre (exemple : `scenario_id`).
 - **Expressions** dans les configurations de vue : du **SQL DuckDB** (`date_trunc`, `CASE`), pas de l'ExprTK (`bucket`, `if {}`).
 - **État de l'application** : un seul objet JSON sérialisable avec un numéro de version : onglets, puis blocs (graphe ou texte), et pour chaque graphe le nom de la table et sa configuration de viewer (objet de `viewer.save()`). Toute modification passe par des **actions typées**, les mêmes pour l'interface et pour l'assistant.
-- **Assistant** : notre propre panneau de discussion, pas l'agent intégré de `<perspective-viewer>`. Le LLM agit uniquement par des outils (tool calling) qui appellent ces actions, avec validation et retour d'erreur au LLM. Fournisseur derrière une interface : Ollama en local d'abord, Claude API ensuite (à confirmer).
+- **Assistant** : notre propre panneau de discussion, pas l'agent intégré de `<perspective-viewer>`. Le LLM agit uniquement par des outils (tool calling) qui appellent ces actions, avec validation et retour d'erreur au LLM. Aucune règle métier codée en dur (par exemple pour déduire un pays de `metric_location`) : si la demande est ambiguë, l'assistant pose une question de clarification avant d'agir.
+- **Fournisseurs LLM** derrière une interface commune, choisis et configurés par l'utilisateur dans l'application (URL, modèle, clé) :
+  1. serveur interne de l'entreprise (Qwen 3.6, avec clé d'API ; protocole à confirmer, probablement compatible OpenAI) : fournisseur principal pour les tests ;
+  2. Claude API (budget de test très limité : peu d'appels).
+  L'exécutable livré au client ne contient **aucune** URL interne ni clé : le client configure son propre fournisseur.
+- **Electron obligatoire** (le client utilise le POC lui-même) : le backend (DuckDB et serveur virtuel) est un module Node qu'on peut lancer seul en développement (interface dans un navigateur) ou dans le processus principal d'Electron.
 
 ## Sécurité et confidentialité
 - IMPORTANT : **aucune donnée réelle du client** dans le dépôt, dans les échanges ou dans les tests. Utiliser uniquement les fichiers factices de `public/data/` ou ceux générés par `scripts/`. Seules les valeurs de `metric_value` sont confidentielles ; les noms de colonnes et le nom du client ne le sont pas.
