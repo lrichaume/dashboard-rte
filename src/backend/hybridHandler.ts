@@ -29,6 +29,12 @@ function makeViewHandler(conn: NodeApiConnection): H {
   });
   const base = h.getFeatures();
   h.getFeatures = () => ({ ...base, expand_collapse: false, unordered: true });
+  // DuckDBHandler.viewColumnSize() subtracts 1 for the "__HIDDEN__" column that only the expand/collapse
+  // builder adds: with this builder, the last column would disappear. Flat views have no row path either.
+  h.viewColumnSize = async (viewId: string) => {
+    const t = await conn.query(`SELECT * FROM ${internals.sqlBuilder.quoteEntity(viewId)} LIMIT 0`);
+    return t.schema.fields.filter((f) => !f.name.startsWith("__")).length;
+  };
   // the SQL builder emits DROP TABLE, invalid for a view
   h.viewDelete = async (viewId: string) => {
     await conn.query(`DROP VIEW IF EXISTS ${internals.sqlBuilder.quoteEntity(viewId)}`);
