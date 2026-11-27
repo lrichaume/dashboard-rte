@@ -1,17 +1,21 @@
 import { useEffect, useRef } from "react";
-import { getClient } from "./perspective.ts";
 
 import "@perspective-dev/viewer"
+import "@perspective-dev/viewer-datagrid"
+import "@perspective-dev/viewer-charts"
+import "@perspective-dev/viewer/dist/css/themes.css"
 import type { Client } from "@perspective-dev/client";
+
+import { getClient } from "./perspective.ts";
 
 type ViewerProps = { tableName : string}
 
 export function PerspectiveViewer({tableName} : ViewerProps) {
-    const viewerRef = useRef<HTMLDivElement | null>(null)
+    const containerRef = useRef<HTMLDivElement | null>(null)
 
     useEffect(() => {
         let cancelled = false
-        const viewerContainer = viewerRef.current
+        const viewerContainer = containerRef.current
         if (viewerContainer === null) 
             return
 
@@ -38,5 +42,9 @@ export function PerspectiveViewer({tableName} : ViewerProps) {
 
     }, [tableName])
 
-    return <div ref={viewerRef} style={{ height: "500px" }}/>
+    return (
+        <>
+            <div ref={containerRef} className="viewerContainer"/>
+        </>
+    )
 }

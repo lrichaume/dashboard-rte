@@ -13,9 +13,27 @@ export function getClient(): Promise<Client>{
     return clientPromise
 }
 
-export async function createTable(url: string, tableName: string): Promise<Table> {
-    // Reading csv
+type PathAndPromise = {path: string; table: Promise<Table>}
+
+const tableMap = new Map<string, PathAndPromise>()
+
+const createTableHelper = async(url: string, tableName: string) =>{
     const csvContent = await readCsv(url)
-    const myClient = await getClient()
-    return await myClient.table(csvContent, {name: tableName})
+    const client = await getClient() 
+    return client.table(csvContent, {name: tableName})
+}
+
+export function createTable(url: string, tableName: string): Promise<Table> {
+    // Checking the table doesn't exist yet
+    const pathAndPromise = tableMap.get(tableName);
+    if (pathAndPromise !== undefined) {
+        if (pathAndPromise.path !== url){
+            return Promise.reject(new Error(`Name ${tableName} is already used for file ${pathAndPromise.path} and cannot be used for ${url}. Delete the old table first.`))
+        }
+        return pathAndPromise.table
+    }
+    const entry: PathAndPromise = { path: url, table: createTableHelper(url, tableName) };
+    tableMap.set(tableName, entry)
+    entry.table.catch(() => tableMap.delete(tableName))
+    return entry.table
 }
