@@ -1,39 +1,22 @@
 import SERVER_WASM from "@perspective-dev/server/dist/wasm/perspective-server.wasm?url";
 import CLIENT_WASM from "@perspective-dev/viewer/dist/wasm/perspective-viewer.wasm?url";
 import perspective_viewer from "@perspective-dev/viewer";
-import perspective, {type Client, type Table } from "@perspective-dev/client";
+import perspective, { type Client } from "@perspective-dev/client";
 
-import {readCsv} from './readCsv.ts'
+import { WS_PATH } from "../shared/protocol.ts";
 
-// Perspective initialization
-const clientPromise = perspective_viewer.init({ server: fetch(SERVER_WASM), viewer: fetch(CLIENT_WASM) }).then( () => perspective.worker())
-
-
-export function getClient(): Promise<Client>{
-    return clientPromise
+/** The backend (DuckDB virtual server) is always on the page's origin: Vite proxies it in dev. */
+function backendUrl(): string {
+  const url = new URL(WS_PATH, window.location.href);
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  return url.toString();
 }
 
-type PathAndPromise = {path: string; table: Promise<Table>}
+// The in-memory Perspective engine is not used for data: tables live in DuckDB, in the backend.
+const clientPromise = perspective_viewer
+  .init({ server: fetch(SERVER_WASM), viewer: fetch(CLIENT_WASM) })
+  .then(() => perspective.websocket(backendUrl()));
 
-const tableMap = new Map<string, PathAndPromise>()
-
-const createTableHelper = async(url: string, tableName: string) =>{
-    const csvContent = await readCsv(url)
-    const client = await getClient() 
-    return client.table(csvContent, {name: tableName})
-}
-
-export function createTable(url: string, tableName: string): Promise<Table> {
-    // Checking the table doesn't exist yet
-    const pathAndPromise = tableMap.get(tableName);
-    if (pathAndPromise !== undefined) {
-        if (pathAndPromise.path !== url){
-            return Promise.reject(new Error(`Name ${tableName} is already used for file ${pathAndPromise.path} and cannot be used for ${url}. Delete the old table first.`))
-        }
-        return pathAndPromise.table
-    }
-    const entry: PathAndPromise = { path: url, table: createTableHelper(url, tableName) };
-    tableMap.set(tableName, entry)
-    entry.table.catch(() => tableMap.delete(tableName))
-    return entry.table
+export function getClient(): Promise<Client> {
+  return clientPromise;
 }

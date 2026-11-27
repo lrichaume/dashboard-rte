@@ -5,3 +5,6 @@ export const WS_PATH = "/ws";
 
 /** Port of the standalone backend in development (Vite proxies WS_PATH to it). */
 export const DEV_BACKEND_PORT = 3001;
+
+/** Port of the Vite dev server (UI in a browser). */
+export const DEV_WEB_PORT = 5173;

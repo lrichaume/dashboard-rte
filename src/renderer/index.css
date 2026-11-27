@@ -25,3 +25,11 @@
 body {
   margin: 0;
 }
+
+.toolbar {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 6px 8px;
+  font-size: 14px;
+}

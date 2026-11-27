@@ -4,12 +4,14 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:backend\" \"npm:dev:web\"",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "gen:data": "node scripts/gen-fake-data.ts"
+    "gen:data": "node scripts/gen-fake-data.ts",
+    "dev:web": "vite",
+    "dev:backend": "node --watch-path=src src/backend/cli.ts"
   },
   "dependencies": {
     "@duckdb/node-api": "2.0.1-r.1",
