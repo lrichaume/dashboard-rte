@@ -12,7 +12,8 @@
     "gen:data": "node scripts/gen-fake-data.ts",
     "dev:web": "vite",
     "dev:backend": "node --watch-path=src src/backend/cli.ts",
-    "dev:electron": "npm run build && electron ."
+    "dev:electron": "npm run build && electron .",
+    "package": "npm run build && electron-builder --win"
   },
   "dependencies": {
     "@duckdb/node-api": "2.0.1-r.1",

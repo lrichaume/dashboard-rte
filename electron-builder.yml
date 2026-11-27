@@ -1,0 +1,27 @@
+# Windows package: release/win-unpacked/ (folder) and a zip of it. Unzip and run "Dashboard RTE.exe".
+# Build with `npm run package` (runs `npm run build` first). No URL or API key is ever bundled.
+appId: poc.dashboard-rte
+productName: Dashboard RTE
+directories:
+  output: release
+files:
+  - dist/**
+  - dist-electron/**
+  - "!**/*.map"
+  - package.json
+asar: true
+# native code cannot load a .node file from inside the asar archive
+asarUnpack:
+  - "**/node_modules/@duckdb/**"
+# @duckdb/node-bindings is N-API (ABI-stable): no rebuild for Electron
+npmRebuild: false
+# J1 demo data, read by DuckDB from resources/sample-data (outside the asar)
+extraResources:
+  - from: data/fake/Simu 1
+    to: sample-data
+win:
+  target:
+    - target: zip
+      arch: [x64]
+  # unsigned POC: skip signing and exe resource editing (avoids the winCodeSign download)
+  signAndEditExecutable: false
