@@ -8,7 +8,7 @@ Scénario de démo cible :
 ## Découpage indicatif (5 jours)
 Les risques techniques passent en premier : module natif DuckDB dans Electron, empaquetage, tool calling avec le serveur Qwen.
 
-### J1. Squelette et Electron
+### J1. Squelette et Electron (fait le 27/11, sauf le test sur une machine sans Node)
 - Frontend Vite, React et TypeScript ; backend Node en TypeScript : DuckDB natif, serveur virtuel hybride (`reference/spike/`), WebSocket sur 127.0.0.1 (ou `MessagePort` dans Electron).
 - Le même backend se lance seul (`npm run dev` : interface dans le navigateur) ou dans Electron (`npm run dev:electron`).
 - **Test d'empaquetage dès J1** : un `.exe` qui démarre sur une machine sans Node, charge DuckDB et affiche un viewer sur un fichier factice.
@@ -36,8 +36,33 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - Protocole du serveur Qwen interne (compatible OpenAI ? `tools` et appels de fonctions pris en charge ?).
 - Quel LLM le client utilisera-t-il ? Le serveur interne n'est probablement pas accessible depuis chez lui.
 - L'exécutable n'est pas signé : alerte SmartScreen probable, et la politique informatique du client peut le bloquer.
-- Fichiers des « vues » : CSV, Parquet ou les deux ?
+- Fichiers des « vues » : CSV, Parquet ou les deux ? (données factices en Parquet en attendant ; `read_csv` est prévu dans le backend mais non testé)
 
 ## Fait / décisions
 - Pas de règle métier codée en dur pour interpréter les noms de variables ; l'assistant demande des précisions si besoin (27/11).
-<!-- À compléter au fil des fonctionnalités -->
+
+### J1 (27/11)
+**Fait**
+- Arborescence : `src/renderer` (React), `src/backend` (DuckDB, handler hybride, serveur), `src/electron/main.ts`, `src/shared` ; `tsconfig.backend.json` émet dans `dist-electron/`. En dev, le backend tourne directement en TypeScript (`node src/backend/cli.ts`, suppression native des types de Node 24).
+- Backend : une vue DuckDB par fichier au démarrage (J1 : `data/fake/Simu 1`), handler hybride porté du spike, `VirtualServer` de Perspective derrière un WebSocket `/ws`.
+- Transport : HTTP + WebSocket sur **127.0.0.1**, même origine que l'interface (Vite relaie `/ws` en dev ; Electron charge `http://127.0.0.1:<port aléatoire>`). Refus des `Origin` et `Host` étrangers (vérifié : page tierce, DNS rebinding, traversée de chemin).
+- Sécurité DuckDB vérifiée : `allowed_directories` = dossier de données, `enable_external_access=false`, extensions non téléchargées, `lock_configuration=true`. Lecture refusée hors du dossier (chemin absolu, relatif, `..`, sous-requête dans une expression).
+- Données factices : `npm run gen:data` (Node + DuckDB, sans Python) produit `data/fake/Simu 1|Simu 2`, 10 fichiers **Parquet** chacun, dérivés des CSV de `public/data/` ; ordre des colonnes différent par fichier et par simu ; `metric_value` multiplié par 1,05 à 1,25 selon le lieu dans Simu 2 ; `scenario_id` BIGINT ou VARCHAR selon le fichier. Option `-- --big-rows=N` pour un gros fichier (non testée en J1).
+- Electron 45.5.0 (Node 24.22.3, Chrome 156) : **`@duckdb/node-api` se charge sans recompilation** (N-API). `sandbox`, `contextIsolation`, pas de preload, navigation externe bloquée.
+- Empaquetage : electron-builder 26.18.1, `npm run package` → `release/Dashboard RTE-0.0.0-win.zip` (185 Mo ; 444 Mo décompressé, dont 62 Mo de DuckDB). L'exe décompressé du zip démarre avec un `PATH` sans Node et affiche le viewer sur `resources/sample-data`.
+- Aide de test : `DASHBOARD_SCREENSHOT=<fichier.png>` fait capturer la fenêtre puis quitter l'application.
+
+**Décisions**
+- Exécutable livré en **dossier zippé** (pas d'installateur ni d'exe portable).
+- Données factices en **Parquet seulement** pour l'instant.
+- Flat views du handler en `TEMPORARY VIEW` (et non `VIEW`) : sinon chaque vue de viewer apparaît dans la liste des tables.
+- `MessagePort` écarté pour J1 : le même transport WebSocket sert au navigateur et à Electron.
+
+**Problèmes connus**
+- Défaut du spike corrigé : avec le générateur « vue », `viewColumnSize` retirait une colonne de trop (la dernière n'était pas affichée).
+- **`allowed_directories` ne peut plus changer une fois l'accès externe coupé** : pour J2 (ouverture de dossiers choisis par l'utilisateur), il faudra soit recréer l'instance DuckDB avec la nouvelle liste (les vues sont peu coûteuses à recréer, mais les viewers ouverts devront se reconnecter), soit choisir les dossiers avant d'ouvrir la base.
+- `electron-builder` : un premier lancement a planté (segfault de Node) juste après le téléchargement d'Electron, puis a fonctionné ; renommage `EPERM` de `win-unpacked.tmp` (antivirus probable), contourné automatiquement par copie.
+- Exe non signé, sans icône ni métadonnées (`signAndEditExecutable: false`).
+- Les dates s'affichent décalées d'une heure (`01:00`) : affichage en heure locale de Perspective d'horodatages sans fuseau. À traiter si gênant.
+- 14 vulnérabilités « modérées » signalées par `npm audit` dans l'outillage ESLint (développement uniquement), non corrigées.
+- **Reste à faire** : tester le zip sur une machine sans Node (Windows Sandbox ou autre poste), réseau coupé.
