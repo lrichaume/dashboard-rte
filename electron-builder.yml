@@ -15,10 +15,12 @@ asarUnpack:
   - "**/node_modules/@duckdb/**"
 # @duckdb/node-bindings is N-API (ABI-stable): no rebuild for Electron
 npmRebuild: false
-# J1 demo data, read by DuckDB from resources/sample-data (outside the asar)
+# demo data root (Simu 1, Simu 2), read by DuckDB from resources/sample-data (outside the asar)
 extraResources:
   - from: data/fake/Simu 1
-    to: sample-data
+    to: sample-data/Simu 1
+  - from: data/fake/Simu 2
+    to: sample-data/Simu 2
 win:
   target:
     - target: zip

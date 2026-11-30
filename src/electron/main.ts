@@ -7,16 +7,14 @@ import { startBackend, type Backend } from "../backend/server.ts";
 
 let backend: Backend | undefined;
 
-/** Packaged: resources/sample-data (outside the asar: DuckDB reads files natively). Dev: data/fake/Simu 1. */
-function dataDir(): string {
-  return app.isPackaged
-    ? path.join(process.resourcesPath, "sample-data")
-    : path.join(app.getAppPath(), "data", "fake", "Simu 1");
+/** Data root. Packaged: resources/sample-data (outside the asar: DuckDB reads files natively). Dev: data/fake. */
+function dataRoot(): string {
+  return app.isPackaged ? path.join(process.resourcesPath, "sample-data") : path.join(app.getAppPath(), "data", "fake");
 }
 
 async function createWindow() {
-  backend = await startBackend({ port: 0, dataDir: dataDir(), staticDir: path.join(app.getAppPath(), "dist") });
-  console.log(`[electron] backend ${backend.url}, tables: ${backend.tables.join(", ")}`);
+  backend = await startBackend({ port: 0, dataRoot: dataRoot(), staticDir: path.join(app.getAppPath(), "dist") });
+  console.log(`[electron] backend ${backend.url}, data root: ${backend.dataRoot}`);
   const origin = backend.url;
 
   const win = new BrowserWindow({

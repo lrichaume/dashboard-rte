@@ -71,3 +71,17 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - Les dates s'affichent décalées d'une heure (`01:00`) : affichage en heure locale de Perspective d'horodatages sans fuseau. À traiter si gênant.
 - 14 vulnérabilités « modérées » signalées par `npm audit` dans l'outillage ESLint (développement uniquement), non corrigées.
 - **Reste à faire** : tester le zip sur une machine sans Node (Windows Sandbox ou autre poste), réseau coupé.
+
+### J2 (en cours, 30/11)
+**Fait**
+- `npm run gen:volume -- --out=<racine>` : données du test de volume, hors dépôt (par simu : 10 petits fichiers, un Parquet de 20 Go, trois de 0,5 / 1 / 1,5 Go ; ~3,5 octets/ligne, ~6 milliards de lignes pour 20 Go). Écriture plafonnée à ~1,5 M lignes/s quel que soit le réglage (compression, taille des groupes de lignes, ordre) : ~2 h 30 pour l'ensemble.
+- Canal de contrôle `/api` (JSON sur WebSocket, mêmes contrôles `Origin`/`Host` que `/ws`, routage des deux WebSockets sur l'`upgrade`).
+- **Racine de données** : `allowed_directories` = racine (chemin réel) ; on ouvre un sous-dossier **par son nom** (refus de `..`, séparateurs, chemins absolus, liens sortant de la racine, dossiers sans fichier de données). Aucun dossier ouvert au démarrage. Racine : `data/fake` en dev, `resources/sample-data` (Simu 1 et Simu 2) une fois empaqueté.
+- Vues DuckDB nommées `memory.<simu>__<fichier>` et vues combinées `memory.all__<fichier>` (`UNION ALL BY NAME`, colonne `simu`), recréées à chaque ouverture ou fermeture. Les opérations sur les sources sont sérialisées, sur une connexion DuckDB dédiée.
+
+**Vérifié**
+- `UNION ALL BY NAME` promeut BIGINT + VARCHAR en VARCHAR ; une vue combinée remplacée reste utilisable par un viewer déjà ouvert (les vues DuckDB sont résolues à l'exécution).
+
+**Problèmes connus**
+- **L'agrégat par défaut du serveur virtuel DuckDB n'est pas une somme** : sans `aggregates` explicite, un `group_by` renvoie une valeur quelconque du groupe (lignes de total comprises). L'assistant (J3) devra toujours préciser l'agrégat.
+- Le client Perspective sous Node n'envoie pas d'en-tête `Origin` : il est refusé par le backend (voulu) ; les tests Node ajoutent `""` à `extraOrigins`.

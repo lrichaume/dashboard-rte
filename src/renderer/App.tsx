@@ -1,59 +1,46 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { PerspectiveViewer } from './PerspectiveViewer.tsx'
-import { getClient } from './perspective.ts';
+import { api, useSources } from './api.ts';
 
-type State =
-  | { kind: "loading" }
-  | { kind: "error"; message: string }
-  | { kind: "ready"; tables: string[] };
-
+// Temporary J2 step-1 UI: open/close folders and pick one table (tabs and blocks come next).
 function App() {
-
-  const [state, setState] = useState<State>({ kind: "loading" })
+  const sources = useSources()
   const [tableName, setTableName] = useState<string | undefined>(undefined)
+  const [error, setError] = useState<string | undefined>(undefined)
 
-  useEffect(() => {
-    let cancelled = false
-    getClient()
-      .then((client) => client.get_hosted_table_names())
-      .then((tables) => {
-        if (cancelled) return
-        setState({ kind: "ready", tables })
-        setTableName(tables[0])
-      })
-      .catch((e: unknown) => {
-        if (cancelled) return
-        setState({ kind: "error", message: e instanceof Error ? e.message : String(e) })
-        console.error(e)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  if (sources === undefined) {
+    return <h1 className='text-block'>Connecting to the backend...</h1>
+  }
 
-  if (state.kind === "error") {
-    return (<>
-      <h1 className='text-block'>Backend connection error</h1>
-      <p className='text-block'>{state.message}</p>
-    </>)
+  const run = (p: Promise<unknown>) => {
+    setError(undefined)
+    p.catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
   }
-  if (state.kind === "loading") {
-    return <h1 className='text-block'>Loading...</h1>
-  }
+  const opened = new Set(sources.folders.map((f) => f.name))
+  const tables = [
+    ...sources.combined.map((c) => ({ table: c.table, label: `All simus / ${c.label}` })),
+    ...sources.folders.flatMap((f) => f.tables.map((t) => ({ table: t.table, label: `${f.name} / ${t.label}` }))),
+  ]
+  const current = tables.some((t) => t.table === tableName) ? tableName : undefined
 
   return (<>
     <div className='toolbar'>
+      {sources.available.map((name) => opened.has(name)
+        ? <button key={name} onClick={() => run(api.request('closeFolder', { name }))}>Close {name}</button>
+        : <button key={name} onClick={() => run(api.request('openFolder', { name }))}>Open {name}</button>)}
       <label>
         Table{' '}
-        <select value={tableName} onChange={(e) => setTableName(e.target.value)}>
-          {state.tables.map((t) => <option key={t} value={t}>{t}</option>)}
+        <select value={current ?? ''} onChange={(e) => setTableName(e.target.value)}>
+          <option value=''>(choose a table)</option>
+          {tables.map((t) => <option key={t.table} value={t.table}>{t.label}</option>)}
         </select>
       </label>
-      <span>{state.tables.length} tables (DuckDB)</span>
+      <span>{tables.length} tables</span>
+      {error !== undefined && <span className='error'>{error}</span>}
     </div>
-    {tableName === undefined
-      ? <p className='text-block'>No table found in the data folder.</p>
-      : <PerspectiveViewer tableName={tableName} />}
+    {current === undefined
+      ? <p className='text-block'>Open a folder, then choose a table.</p>
+      : <PerspectiveViewer tableName={current} />}
   </>)
 }
 

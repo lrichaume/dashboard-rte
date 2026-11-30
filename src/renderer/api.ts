@@ -1,0 +1,88 @@
+// Client of the backend control channel (API_PATH): requests, and events pushed by the backend.
+import { useSyncExternalStore } from "react";
+import type { ApiEvent, ApiMessage, ApiMethod, ApiMethods, Sources } from "../shared/api.ts";
+import { API_PATH } from "../shared/protocol.ts";
+
+type Pending = { resolve: (result: unknown) => void; reject: (error: Error) => void };
+
+function apiUrl(): string {
+  const url = new URL(API_PATH, window.location.href);
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  return url.toString();
+}
+
+class ApiClient {
+  private ready: Promise<WebSocket> | undefined;
+  private nextId = 1;
+  private readonly pending = new Map<number, Pending>();
+  private sources: Sources | undefined;
+  private readonly listeners = new Set<() => void>();
+
+  constructor() {
+    this.connect().catch(() => undefined); // retried on close
+  }
+
+  request<M extends ApiMethod>(method: M, params: ApiMethods[M]["params"]): Promise<ApiMethods[M]["result"]> {
+    return this.connect().then(
+      (ws) =>
+        new Promise((resolve, reject) => {
+          const id = this.nextId++;
+          this.pending.set(id, { resolve: resolve as (r: unknown) => void, reject });
+          ws.send(JSON.stringify({ id, method, params }));
+        }),
+    );
+  }
+
+  getSources = () => this.sources;
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  private connect(): Promise<WebSocket> {
+    this.ready ??= new Promise((resolve, reject) => {
+      const ws = new WebSocket(apiUrl());
+      ws.onopen = () => {
+        resolve(ws);
+        // initial state, then kept up to date by "sources" events
+        void this.request("getSources", {}).then((s) => this.setSources(s));
+      };
+      ws.onmessage = (e: MessageEvent<string>) => this.onMessage(JSON.parse(e.data) as ApiMessage);
+      ws.onclose = () => {
+        reject(new Error("control channel closed"));
+        this.ready = undefined;
+        for (const p of this.pending.values()) p.reject(new Error("control channel closed"));
+        this.pending.clear();
+        // simple reconnection (backend restarted by `node --watch` in dev)
+        setTimeout(() => void this.connect().catch(() => undefined), 1000);
+      };
+    });
+    return this.ready;
+  }
+
+  private onMessage(msg: ApiMessage) {
+    if ("event" in msg) return this.onEvent(msg);
+    const p = this.pending.get(msg.id);
+    if (p === undefined) return;
+    this.pending.delete(msg.id);
+    if ("error" in msg) p.reject(new Error(msg.error));
+    else p.resolve(msg.result);
+  }
+
+  private onEvent(event: ApiEvent) {
+    if (event.event === "sources") this.setSources(event.data);
+  }
+
+  private setSources(s: Sources) {
+    this.sources = s;
+    for (const l of this.listeners) l();
+  }
+}
+
+export const api = new ApiClient();
+
+/** Current data sources (undefined until the backend has answered). */
+export function useSources(): Sources | undefined {
+  return useSyncExternalStore(api.subscribe, api.getSources);
+}
