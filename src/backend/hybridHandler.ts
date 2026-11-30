@@ -18,6 +18,35 @@ type H = DuckDBHandler;
 /** The two methods DuckDBHandler calls on its connection. */
 type SqlConnection = Pick<NodeApiConnection, "query" | "useUnsafe">;
 
+/** Epoch milliseconds -> DuckDB literal: "2026-01-02" (date) or "2026-01-02 23:00:00.000" (datetime), in UTC. */
+function dateLiteral(value: unknown, type: string): unknown {
+  if (Array.isArray(value)) return value.map((v) => dateLiteral(v, type));
+  if (typeof value !== "number") return value;
+  const iso = new Date(value).toISOString();
+  return type === "date" ? iso.slice(0, 10) : iso.slice(0, 23).replace("T", " ");
+}
+
+/**
+ * The viewer sends date filter values as epoch milliseconds, which the SQL builder writes as integers: DuckDB
+ * then refuses the comparison ("Cannot compare values of type TIMESTAMP and type INTEGER", or "Unimplemented
+ * type for cast (BIGINT -> TIMESTAMP)" with ==). They become date strings, read in UTC like the timestamps
+ * sent to the viewer (duckdb.ts), so a filter matches what the grid shows.
+ */
+async function withDateFilters<C extends { filter?: unknown }>(
+  config: C,
+  schema: () => Promise<Record<string, string>>,
+): Promise<C> {
+  const filters = Array.isArray(config.filter) ? (config.filter as unknown[][]) : [];
+  const numeric = (v: unknown) => typeof v === "number" || (Array.isArray(v) && v.some((x) => typeof x === "number"));
+  if (!filters.some((f) => numeric(f[2]))) return config;
+  const types = await schema();
+  const filter = filters.map(([column, op, value, ...rest]) => {
+    const type = types[String(column)];
+    return type === "date" || type === "datetime" ? [column, op, dateLiteral(value, type), ...rest] : [column, op, value, ...rest];
+  });
+  return { ...config, filter };
+}
+
 function makeStockHandler(conn: SqlConnection): H {
   // DuckDBHandler is typed for duckdb-wasm (not installed, so `any`); NodeApiConnection mimics what it uses.
   return new DuckDBHandler(conn, wasmModule as unknown as ConstructorParameters<typeof DuckDBHandler>[1]);
@@ -102,18 +131,22 @@ export class HybridHandler implements VirtualServerHandler {
   tableSize(...a: Parameters<H["tableSize"]>) {
     return this.views.has(a[0]) ? this.run(a[0], (h) => h.tableSize(...a)) : this.tables.tableSize(...a);
   }
-  tableDescribe(...a: Parameters<H["tableDescribe"]>) {
-    return this.views.has(a[0]) ? this.run(a[0], (h) => h.tableDescribe(...a)) : this.tables.tableDescribe(...a);
+  async tableDescribe(...a: Parameters<H["tableDescribe"]>) {
+    const [id, raw] = a;
+    if (this.views.has(id)) return this.run(id, (h) => h.tableDescribe(...a));
+    const config = await withDateFilters(raw, () => this.tables.tableSchema(id));
+    return this.tables.tableDescribe(id, config);
   }
 
   async tableMakeView(...a: Parameters<H["tableMakeView"]>) {
-    const [, viewId, config] = a;
+    const [tableId, viewId] = a;
+    const config = await withDateFilters(a[2], () => this.tables.tableSchema(tableId));
     const flat = !config.group_by?.length && !config.split_by?.length;
     const conn = await this.connect();
     const handler = flat ? makeViewHandler(conn) : makeStockHandler(conn);
     this.views.set(viewId, { conn, handler, pending: new Set(), deleting: false });
     try {
-      await this.run(viewId, (h) => h.tableMakeView(...a));
+      await this.run(viewId, (h) => h.tableMakeView(tableId, viewId, config));
     } catch (e) {
       await this.release(viewId);
       throw e;
