@@ -3,8 +3,8 @@ import { api } from "./api.ts";
 
 type Props = {
   sources: Sources;
-  /** Adds a chart of this table to the active tab (undefined: no active tab). */
-  onAddChart: ((table: string) => void) | undefined;
+  /** Adds a chart of this table to the active tab (a new tab if there is none). */
+  onAddChart: (table: string) => void;
   onError: (e: unknown) => void;
 };
 
@@ -14,7 +14,7 @@ export function SourcesPanel({ sources, onAddChart, onError }: Props) {
   const run = (p: Promise<unknown>) => void p.catch(onError);
   const tableButton = (table: string, label: string, title: string) => (
     <li key={table}>
-      <button className="link" disabled={onAddChart === undefined} title={title} onClick={() => onAddChart?.(table)}>
+      <button className="link" title={title} onClick={() => onAddChart(table)}>
         {label}
       </button>
     </li>

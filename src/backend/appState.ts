@@ -2,10 +2,12 @@
 // dispatch(), for the UI (/api) and, in J3, for the assistant's tools.
 import { randomUUID } from "node:crypto";
 import { applyAction, parseAction, type ActionOutput } from "../shared/actions.ts";
-import { initialState, type AppState } from "../shared/state.ts";
+import { initialState, nextTabTitle, type AppState } from "../shared/state.ts";
+
+const newId = () => randomUUID().slice(0, 8);
 
 export class AppStateStore {
-  private state: AppState = initialState();
+  private state: AppState;
   private readonly tables: () => ReadonlySet<string>;
   private readonly onChange: (state: AppState) => void;
 
@@ -13,6 +15,10 @@ export class AppStateStore {
   constructor(tables: () => ReadonlySet<string>, onChange: (state: AppState) => void) {
     this.tables = tables;
     this.onChange = onChange;
+    // the app starts with an empty tab: tables can be clicked right away
+    const start = initialState();
+    const first = applyAction(start, { type: "create_tab", title: nextTabTitle(start) }, { tables: new Set(), newId: newId });
+    this.state = first.ok ? first.state : start;
   }
 
   get(): AppState {
@@ -22,7 +28,7 @@ export class AppStateStore {
   /** Checks and applies an untrusted action. Throws an Error with a readable message if it is refused. */
   dispatch(raw: unknown): ActionOutput {
     const action = parseAction(raw);
-    const result = applyAction(this.state, action, { tables: this.tables(), newId: () => randomUUID().slice(0, 8) });
+    const result = applyAction(this.state, action, { tables: this.tables(), newId });
     if (!result.ok) throw new Error(result.error);
     this.state = result.state;
     this.onChange(this.state);

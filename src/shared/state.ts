@@ -61,3 +61,11 @@ export type AppState = {
 export function initialState(): AppState {
   return { version: STATE_VERSION, tabs: [], activeTabId: null };
 }
+
+/** Default title of a new tab: "Tab k", with the smallest k not used yet. */
+export function nextTabTitle(state: AppState): string {
+  const titles = new Set(state.tabs.map((t) => t.title));
+  let k = 1;
+  while (titles.has(`Tab ${k}`)) k++;
+  return `Tab ${k}`;
+}

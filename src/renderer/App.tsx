@@ -3,6 +3,7 @@ import type { Sources } from "../shared/api.ts";
 import { SourcesPanel } from "./SourcesPanel.tsx";
 import { TabBar } from "./TabBar.tsx";
 import { TabView } from "./TabView.tsx";
+import { nextTabTitle } from "../shared/state.ts";
 import { dispatch, useAppState, useSources } from "./api.ts";
 
 /** Readable label of a Perspective table ("Simu 1 / view_hour_area", "All simus / view_hour_area"). */
@@ -27,7 +28,13 @@ function App() {
   };
   const labels = tableLabels(sources);
   const tab = state.tabs.find((t) => t.id === state.activeTabId);
-  const addChart = tab === undefined ? undefined : (table: string) => run(dispatch({ type: "add_chart", tabId: tab.id, table }));
+  // no tab (all removed): a click on a table creates one
+  const addChart = (table: string) =>
+    run(
+      (tab === undefined ? dispatch({ type: "create_tab", title: nextTabTitle(state) }) : Promise.resolve({ tabId: tab.id })).then(({ tabId }) =>
+        dispatch({ type: "add_chart", tabId: tabId ?? "", table }),
+      ),
+    );
 
   return (
     <div className="app">
@@ -40,7 +47,7 @@ function App() {
           </div>
         )}
         {tab === undefined ? (
-          <p className="text-block">Create a tab with +, then click a table in the Sources panel to add a chart.</p>
+          <p className="text-block">No tab: click a table in the Sources panel to add a chart in a new tab, or create a tab with +.</p>
         ) : tab.rows.length === 0 ? (
           <p className="text-block">Empty tab: click a table in the Sources panel to add a chart.</p>
         ) : (

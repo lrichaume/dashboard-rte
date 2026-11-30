@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { AppState } from "../shared/state.ts";
+import { nextTabTitle, type AppState } from "../shared/state.ts";
 import { dispatch } from "./api.ts";
 
 type Props = { state: AppState; onError: (e: unknown) => void };
@@ -57,12 +57,7 @@ export function TabBar({ state, onError }: Props) {
       <button
         className="new-tab"
         title="New tab"
-        onClick={() => {
-          const titles = new Set(state.tabs.map((t) => t.title));
-          let k = 1;
-          while (titles.has(`Tab ${k}`)) k++;
-          run(dispatch({ type: "create_tab", title: `Tab ${k}` }));
-        }}
+        onClick={() => run(dispatch({ type: "create_tab", title: nextTabTitle(state) }))}
       >
         +
       </button>
