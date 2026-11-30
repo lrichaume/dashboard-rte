@@ -1,0 +1,61 @@
+import type { Sources } from "../shared/api.ts";
+import { api } from "./api.ts";
+
+type Props = {
+  sources: Sources;
+  /** Adds a chart of this table to the active tab (undefined: no active tab). */
+  onAddChart: ((table: string) => void) | undefined;
+  onError: (e: unknown) => void;
+};
+
+/** Left panel: folders of the data root (open / close) and the tables of the opened ones. */
+export function SourcesPanel({ sources, onAddChart, onError }: Props) {
+  const opened = new Map(sources.folders.map((f) => [f.name, f]));
+  const run = (p: Promise<unknown>) => void p.catch(onError);
+  const tableButton = (table: string, label: string, title: string) => (
+    <li key={table}>
+      <button className="link" disabled={onAddChart === undefined} title={title} onClick={() => onAddChart?.(table)}>
+        {label}
+      </button>
+    </li>
+  );
+
+  return (
+    <aside className="sources">
+      <h2>Sources</h2>
+      <p className="hint" title={sources.root}>
+        Data root: {sources.root}
+      </p>
+      {sources.available.length === 0 && <p className="hint">No folder with .parquet or .csv files.</p>}
+      {sources.available.map((name) => {
+        const folder = opened.get(name);
+        return (
+          <section key={name}>
+            <div className="folder">
+              <span className="folder-name">{name}</span>
+              {folder === undefined ? (
+                <button onClick={() => run(api.request("openFolder", { name }))}>Open</button>
+              ) : (
+                <button onClick={() => run(api.request("closeFolder", { name }))}>Close</button>
+              )}
+            </div>
+            {folder !== undefined && (
+              <ul>{folder.tables.map((t) => tableButton(t.table, t.label, `Add a chart of ${t.file} (${name})`))}</ul>
+            )}
+          </section>
+        );
+      })}
+      {sources.combined.length > 0 && (
+        <section>
+          <div className="folder">
+            <span className="folder-name">All simus</span>
+          </div>
+          <ul>
+            {sources.combined.map((c) => tableButton(c.table, c.label, `Add a chart of ${c.label} (${c.simus.join(", ")}), with a "simu" column`))}
+          </ul>
+        </section>
+      )}
+      {sources.folders.length > 0 && <p className="hint">Click a table to add a chart to the current tab.</p>}
+    </aside>
+  );
+}

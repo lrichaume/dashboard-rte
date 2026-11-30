@@ -1,0 +1,89 @@
+// One chart block: a <perspective-viewer> on a backend table, kept in sync with the application state.
+// - mount: restore({table, ...config});
+// - the user changes the viewer: its config is sent back as `update_chart` (origin "ui", debounced);
+// - the block's revision changes (assistant, table change): the parent remounts this component (React key),
+//   since restore() only updates the keys it is given.
+import { useEffect, useRef, useState } from "react";
+
+import "@perspective-dev/viewer";
+import "@perspective-dev/viewer-datagrid";
+import "@perspective-dev/viewer-charts";
+import "@perspective-dev/viewer/dist/css/themes.css";
+
+import type { ChartBlock as Block } from "../shared/state.ts";
+import { dispatch } from "./api.ts";
+import { getClient } from "./perspective.ts";
+
+const SAVE_DELAY_MS = 300;
+
+type Props = { block: Block; label: string; onRemove: () => void };
+
+export function ChartBlock({ block, label, onRemove }: Props) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [error, setError] = useState<string | undefined>(undefined);
+  // read at mount only: later changes of the block come with a new revision, hence a remount
+  const initial = useRef(block);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (container === null) return;
+    const { id, table, config } = initial.current;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let last = JSON.stringify(config);
+
+    const viewer = document.createElement("perspective-viewer");
+    container.appendChild(viewer);
+
+    viewer.addEventListener("perspective-config-update", (e) => {
+      // getConfig() is only valid during the event dispatch
+      const saved = e.detail.getConfig() as Record<string, unknown>;
+      delete saved.table;
+      const text = JSON.stringify(saved);
+      if (text === last) return;
+      last = text;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        dispatch({ type: "update_chart", blockId: id, config: JSON.parse(text) as Record<string, unknown>, origin: "ui" }).catch(
+          (err: unknown) => console.error(err),
+        );
+      }, SAVE_DELAY_MS);
+    });
+
+    const load = async () => {
+      const client = await getClient();
+      if (cancelled) return;
+      await viewer.load(client);
+      if (cancelled) return;
+      await viewer.restore({ ...config, table });
+    };
+    load().catch((e: unknown) => {
+      if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+    });
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      viewer.remove();
+      // unmounted before <perspective-viewer> was defined (async WASM init, StrictMode double mount):
+      // the element was never upgraded and nothing was loaded in it
+      if (typeof (viewer as Partial<typeof viewer>).delete === "function")
+        viewer.delete().catch((e: unknown) => console.error(e));
+    };
+  }, []);
+
+  return (
+    <div className="block">
+      <div className="block-header">
+        <span className="block-title" title={block.table}>
+          {label}
+        </span>
+        <button className="close" title="Remove chart" onClick={onRemove}>
+          ×
+        </button>
+      </div>
+      {error !== undefined && <div className="block-error">{error}</div>}
+      <div ref={containerRef} className="block-viewer" />
+    </div>
+  );
+}

@@ -81,6 +81,10 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - **État et actions** (`src/shared/state.ts`, `src/shared/actions.ts`) : `AppState {version: 1, tabs, activeTabId}`, blocs graphe `{id, kind: "chart", table, config, revision}` (`config` = `viewer.save()` sans `table`). Actions `create_tab`, `rename_tab`, `remove_tab`, `select_tab`, `add_chart`, `update_chart {origin: "ui"|"assistant", table?}`, `remove_block`. `parseAction` valide une action non fiable (réseau ou LLM), `applyAction` est pure et renvoie une erreur lisible (onglet ou bloc inexistant, table absente des sources ouvertes). Identifiants courts (8 caractères) renvoyés à l'appelant.
 - L'état est détenu par le backend (`src/backend/appState.ts`, en mémoire, pas de persistance) : méthodes `/api` `getState` et `dispatch`, événement `state` diffusé à chaque changement. Côté interface : `useAppState()` et `dispatch()` (`src/renderer/api.ts`).
 - `revision` n'augmente que pour un changement qui ne vient pas du viewer (assistant, changement de table) : l'interface ne refait `restore()` que dans ce cas.
+- **Interface** : panneau Sources à gauche (Open/Close par dossier, tables par dossier et « All simus » ; un clic sur une table ajoute un graphe à l'onglet courant), barre d'onglets (+, double-clic pour renommer, ×), grille de graphes (`ChartBlock.tsx`). Un changement fait dans le viewer remonte en `update_chart` (origine `ui`, `perspective-config-update` + anti-rebond 300 ms). Le bloc est recréé (clé React) quand sa révision change ou quand sa table apparaît ou disparaît, car `restore()` ne met à jour que les clés fournies.
+- En dev, le backend ne redémarre plus sur une modification de l'interface (`--watch-path=src/backend --watch-path=src/shared`) : un redémarrage vide l'état.
+
+**Vérifié (navigateur)** : deux graphes dans un onglet ; graphe en lignes LOAD (somme) par simu sur la vue combinée, conservé après un aller-retour d'onglet et après rechargement de la page ; mise à jour « assistant » envoyée par une autre connexion `/api` appliquée au viewer ; fermeture de Simu 1 : erreur « Unknown table » dans le bloc concerné, sans casser le reste, et rétablissement à la réouverture.
 
 **Vérifié**
 - `UNION ALL BY NAME` promeut BIGINT + VARCHAR en VARCHAR ; une vue combinée remplacée reste utilisable par un viewer déjà ouvert (les vues DuckDB sont résolues à l'exécution).
@@ -88,3 +92,5 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 **Problèmes connus**
 - **L'agrégat par défaut du serveur virtuel DuckDB n'est pas une somme** : sans `aggregates` explicite, un `group_by` renvoie une valeur quelconque du groupe (lignes de total comprises). L'assistant (J3) devra toujours préciser l'agrégat.
 - Le client Perspective sous Node n'envoie pas d'en-tête `Origin` : il est refusé par le backend (voulu) ; les tests Node ajoutent `""` à `extraOrigins`.
+- Si le backend redémarre pendant que la page est ouverte (dev seulement), le client Perspective (`/ws`) ne se reconnecte pas : recharger la page. Le canal `/api`, lui, se reconnecte.
+- Corrigé : un `<perspective-viewer>` démonté avant la fin de l'initialisation WASM (double montage de StrictMode) n'a pas de méthode `delete()` ; l'exception dans le nettoyage faisait tomber toute l'interface (page blanche).

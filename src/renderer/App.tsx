@@ -1,47 +1,64 @@
-import { useState } from 'react';
-import { PerspectiveViewer } from './PerspectiveViewer.tsx'
-import { api, useSources } from './api.ts';
+import { useState } from "react";
+import type { Sources } from "../shared/api.ts";
+import { ChartBlock } from "./ChartBlock.tsx";
+import { SourcesPanel } from "./SourcesPanel.tsx";
+import { TabBar } from "./TabBar.tsx";
+import { dispatch, useAppState, useSources } from "./api.ts";
 
-// Temporary J2 step-1 UI: open/close folders and pick one table (tabs and blocks come next).
-function App() {
-  const sources = useSources()
-  const [tableName, setTableName] = useState<string | undefined>(undefined)
-  const [error, setError] = useState<string | undefined>(undefined)
-
-  if (sources === undefined) {
-    return <h1 className='text-block'>Connecting to the backend...</h1>
-  }
-
-  const run = (p: Promise<unknown>) => {
-    setError(undefined)
-    p.catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
-  }
-  const opened = new Set(sources.folders.map((f) => f.name))
-  const tables = [
-    ...sources.combined.map((c) => ({ table: c.table, label: `All simus / ${c.label}` })),
-    ...sources.folders.flatMap((f) => f.tables.map((t) => ({ table: t.table, label: `${f.name} / ${t.label}` }))),
-  ]
-  const current = tables.some((t) => t.table === tableName) ? tableName : undefined
-
-  return (<>
-    <div className='toolbar'>
-      {sources.available.map((name) => opened.has(name)
-        ? <button key={name} onClick={() => run(api.request('closeFolder', { name }))}>Close {name}</button>
-        : <button key={name} onClick={() => run(api.request('openFolder', { name }))}>Open {name}</button>)}
-      <label>
-        Table{' '}
-        <select value={current ?? ''} onChange={(e) => setTableName(e.target.value)}>
-          <option value=''>(choose a table)</option>
-          {tables.map((t) => <option key={t.table} value={t.table}>{t.label}</option>)}
-        </select>
-      </label>
-      <span>{tables.length} tables</span>
-      {error !== undefined && <span className='error'>{error}</span>}
-    </div>
-    {current === undefined
-      ? <p className='text-block'>Open a folder, then choose a table.</p>
-      : <PerspectiveViewer tableName={current} />}
-  </>)
+/** Readable label of a Perspective table ("Simu 1 / view_hour_area", "All simus / view_hour_area"). */
+function tableLabels(sources: Sources): Map<string, string> {
+  return new Map([
+    ...sources.combined.map((c) => [c.table, `All simus / ${c.label}`] as const),
+    ...sources.folders.flatMap((f) => f.tables.map((t) => [t.table, `${f.name} / ${t.label}`] as const)),
+  ]);
 }
 
-export default App
+function App() {
+  const sources = useSources();
+  const state = useAppState();
+  const [error, setError] = useState<string | undefined>(undefined);
+
+  if (sources === undefined || state === undefined) return <p className="text-block">Connecting to the backend...</p>;
+
+  const onError = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
+  const run = (p: Promise<unknown>) => {
+    setError(undefined);
+    p.catch(onError);
+  };
+  const labels = tableLabels(sources);
+  const tab = state.tabs.find((t) => t.id === state.activeTabId);
+  const addChart = tab === undefined ? undefined : (table: string) => run(dispatch({ type: "add_chart", tabId: tab.id, table }));
+
+  return (
+    <div className="app">
+      <SourcesPanel sources={sources} onAddChart={addChart} onError={onError} />
+      <main>
+        <TabBar state={state} onError={onError} />
+        {error !== undefined && (
+          <div className="error" onClick={() => setError(undefined)} title="Click to dismiss">
+            {error}
+          </div>
+        )}
+        {tab === undefined ? (
+          <p className="text-block">Create a tab with +, then click a table in the Sources panel to add a chart.</p>
+        ) : tab.blocks.length === 0 ? (
+          <p className="text-block">Empty tab: click a table in the Sources panel to add a chart.</p>
+        ) : (
+          <div className="grid">
+            {tab.blocks.map((b) => (
+              <ChartBlock
+                // remount on a new revision, and when its table appears or disappears (folder opened / closed)
+                key={`${b.id}:${b.revision}:${labels.has(b.table)}`}
+                block={b}
+                label={labels.get(b.table) ?? `${b.table} (not open)`}
+                onRemove={() => run(dispatch({ type: "remove_block", blockId: b.id }))}
+              />
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+export default App;
