@@ -19,7 +19,7 @@ const SAVE_DELAY_MS = 300;
 type Props = {
   block: Block;
   /** Backend connection number (the parent remounts the block when it changes). */
-  session: number;
+  session: string;
   label: string;
   onRemove: () => void;
   /** Drag handle of the header (reordering). */

@@ -40,7 +40,8 @@ class ApiClient {
 
   getSources = () => this.sources;
   getState = () => this.state;
-  getSession = () => this.session;
+  /** Backend connection and data root: a new Perspective client is needed when either changes. */
+  getSession = () => `${this.session}:${this.sources?.epoch ?? 0}`;
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -113,10 +114,10 @@ export function useAppState(): AppState | undefined {
 }
 
 /**
- * Backend connection number: changes when the control channel reconnects (backend restarted). Viewers are
- * recreated with a new Perspective client (`getClient(session)`) when it changes.
+ * Backend session: changes when the control channel reconnects (backend restarted) or the data root changes
+ * (new DuckDB instance). Viewers are recreated with a new Perspective client (`getClient(session)`).
  */
-export function useBackendSession(): number {
+export function useBackendSession(): string {
   return useSyncExternalStore(api.subscribe, api.getSession);
 }
 

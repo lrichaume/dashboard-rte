@@ -20,6 +20,10 @@ export type Sources = {
   available: string[];
   folders: FolderInfo[];
   combined: CombinedInfo[];
+  /** Changes with the data root (new DuckDB instance): Perspective clients must reconnect. */
+  epoch: number;
+  /** The data root can be changed from the UI (Electron: folder dialog). */
+  canChooseRoot: boolean;
 };
 
 /** Methods: name -> params and result. */
@@ -27,6 +31,8 @@ export type ApiMethods = {
   getSources: { params: Record<string, never>; result: Sources };
   openFolder: { params: { name: string }; result: FolderInfo };
   closeFolder: { params: { name: string }; result: null };
+  /** Asks the user for a new data root (native dialog, the path never comes from the UI); false = cancelled. */
+  chooseDataRoot: { params: Record<string, never>; result: boolean };
   getState: { params: Record<string, never>; result: AppState };
   /** `action`: an Action (actions.ts), checked by the backend. */
   dispatch: { params: { action: unknown }; result: ActionOutput };

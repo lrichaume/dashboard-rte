@@ -19,7 +19,7 @@ const backend = await startBackend({
   memoryLimit: process.env.DUCK_MEM,
 });
 console.log(`[backend] ${backend.url} (${serveStatic ? "serving dist/" : "WebSocket only, UI on Vite"})`);
-console.log(`[backend] data root: ${backend.dataRoot}`);
+console.log(`[backend] data root: ${backend.dataRoot()}`);
 
 const stop = () => {
   void backend.close().then(() => process.exit(0));

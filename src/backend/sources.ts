@@ -57,7 +57,7 @@ export class SourceRegistry {
       .sort((a, b) => a.localeCompare(b));
   }
 
-  get(): Sources {
+  get(): Omit<Sources, "epoch" | "canChooseRoot"> {
     return {
       root: this.root,
       available: this.available(),

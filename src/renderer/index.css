@@ -56,6 +56,16 @@ button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.sources .root {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sources .root .hint {
+  flex: 1;
+  min-width: 0;
+  margin: 4px 0;
+}
 .sources .folder {
   display: flex;
   justify-content: space-between;

@@ -1,9 +1,17 @@
 // Control channel (API_PATH): JSON requests from the UI, responses, and events pushed to every UI.
 // Parameters come from the network: each method checks them before use.
 import type { WebSocket } from "ws";
-import type { ApiEvent, ApiMethod, ApiMethods, ApiResponse } from "../shared/api.ts";
+import type { ApiEvent, ApiMethod, ApiMethods, ApiResponse, Sources } from "../shared/api.ts";
 import { AppStateStore } from "./appState.ts";
 import type { SourceRegistry } from "./sources.ts";
+
+/** What the control channel needs from the backend. The source registry changes with the data root. */
+export type ApiBackend = {
+  sources: () => SourceRegistry;
+  epoch: () => number;
+  /** Undefined when the data root cannot be changed (dev in a browser); resolves to false if cancelled. */
+  chooseDataRoot: (() => Promise<boolean>) | undefined;
+};
 
 type Handlers = { [M in ApiMethod]: (params: Record<string, unknown>) => Promise<ApiMethods[M]["result"]> };
 
@@ -18,22 +26,30 @@ export class ApiServer {
   private readonly handlers: Handlers;
   readonly state: AppStateStore;
 
-  constructor(sources: SourceRegistry) {
+  constructor(backend: ApiBackend) {
+    const sources = (): Sources => ({ ...backend.sources().get(), epoch: backend.epoch(), canChooseRoot: backend.chooseDataRoot !== undefined });
     this.state = new AppStateStore(
-      () => sources.tables(),
+      () => backend.sources().tables(),
       (data) => this.broadcast({ event: "state", data }),
     );
     this.handlers = {
-      getSources: () => Promise.resolve(sources.get()),
+      getSources: () => Promise.resolve(sources()),
       openFolder: async (p) => {
-        const result = await sources.openFolder(stringParam(p, "name"));
-        this.broadcast({ event: "sources", data: sources.get() });
+        const result = await backend.sources().openFolder(stringParam(p, "name"));
+        this.broadcast({ event: "sources", data: sources() });
         return result;
       },
       closeFolder: async (p) => {
-        const result = await sources.closeFolder(stringParam(p, "name"));
-        this.broadcast({ event: "sources", data: sources.get() });
+        const result = await backend.sources().closeFolder(stringParam(p, "name"));
+        this.broadcast({ event: "sources", data: sources() });
         return result;
+      },
+      chooseDataRoot: async () => {
+        if (backend.chooseDataRoot === undefined) throw new Error("the data root cannot be changed here");
+        const changed = await backend.chooseDataRoot();
+        // charts keep their table name: they show "Unknown table" until a folder providing it is opened
+        if (changed) this.broadcast({ event: "sources", data: sources() });
+        return changed;
       },
       getState: () => Promise.resolve(this.state.get()),
       dispatch: (p) => Promise.resolve(this.state.dispatch(p.action)),

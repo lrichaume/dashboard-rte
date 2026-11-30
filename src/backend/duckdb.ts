@@ -71,6 +71,11 @@ export class NodeApiConnection {
     await this.conn.run(sql);
   }
 
+  /** Stops the running query, if any (it then fails). */
+  interrupt(): void {
+    this.conn.interrupt();
+  }
+
   close(): void {
     this.conn.closeSync();
   }

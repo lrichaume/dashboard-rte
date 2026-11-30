@@ -13,7 +13,7 @@ import { VirtualServer } from "@perspective-dev/client";
 import { WebSocketServer } from "ws";
 import { API_PATH, WS_PATH } from "../shared/protocol.ts";
 import { ApiServer } from "./api.ts";
-import { NodeApiConnection, openDatabase } from "./duckdb.ts";
+import { NodeApiConnection, openDatabase, type Database } from "./duckdb.ts";
 import { HybridHandler } from "./hybridHandler.ts";
 import { SourceRegistry } from "./sources.ts";
 
@@ -30,9 +30,33 @@ export type BackendOptions = {
   extraOrigins?: string[];
   threads?: number;
   memoryLimit?: string;
+  /**
+   * Asks the user for a new data root (Electron: native folder dialog); undefined result = cancelled.
+   * When omitted (dev in a browser), the data root cannot be changed from the UI.
+   */
+  pickFolder?: () => Promise<string | undefined>;
 };
 
-export type Backend = { url: string; dataRoot: string; close: () => Promise<void> };
+export type Backend = { url: string; dataRoot: () => string; close: () => Promise<void> };
+
+/** Everything tied to a data root: allowed_directories cannot change, so a new root means a new DuckDB instance. */
+type DataLayer = { db: Database; ddl: NodeApiConnection; virtualServer: VirtualServer; sources: SourceRegistry };
+
+async function openDataLayer(root: string, options: BackendOptions): Promise<DataLayer> {
+  // real path (no 8.3 short names, no link): DuckDB compares file paths with allowed_directories as strings
+  const dataRoot = realpathSync.native(path.resolve(root));
+  const db = await openDatabase({ allowedDirectories: [dataRoot], threads: options.threads, memoryLimit: options.memoryLimit });
+  const virtualServer = new VirtualServer(new HybridHandler(db.connection));
+  // DDL on its own connection: views are shared by all connections of the instance
+  const ddl = new NodeApiConnection(await db.instance.connect());
+  return { db, ddl, virtualServer, sources: new SourceRegistry(ddl, dataRoot) };
+}
+
+function closeDataLayer(layer: DataLayer) {
+  layer.ddl.close();
+  layer.db.connection.close();
+  layer.db.instance.closeSync();
+}
 
 const CONTENT_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -70,16 +94,51 @@ async function serveStatic(staticDir: string, req: http.IncomingMessage, res: ht
   }
 }
 
+/** Calls `fn` one at a time; a call made while another runs is refused. */
+function serializeCalls<T>(fn: () => Promise<T>): () => Promise<T> {
+  let running = false;
+  return async () => {
+    if (running) throw new Error("already in progress");
+    running = true;
+    try {
+      return await fn();
+    } finally {
+      running = false;
+    }
+  };
+}
+
 export async function startBackend(options: BackendOptions): Promise<Backend> {
-  // real path (no 8.3 short names, no link): DuckDB compares file paths with allowed_directories as strings
-  const dataRoot = realpathSync.native(path.resolve(options.dataRoot));
   const staticDir = options.staticDir === undefined ? undefined : path.resolve(options.staticDir);
-  const db = await openDatabase({ allowedDirectories: [dataRoot], threads: options.threads, memoryLimit: options.memoryLimit });
-  const virtualServer = new VirtualServer(new HybridHandler(db.connection));
-  // DDL on its own connection: views are shared by all connections of the instance
-  const ddl = new NodeApiConnection(await db.instance.connect());
-  const sources = new SourceRegistry(ddl, dataRoot);
-  const api = new ApiServer(sources);
+  let layer = await openDataLayer(options.dataRoot, options);
+  /** Incremented at each data root change: the UI then recreates its Perspective client. */
+  let epoch = 0;
+  const pickFolder = options.pickFolder;
+
+  /** New data root: the new instance is opened first (the current one stays if it fails), then swapped. */
+  async function changeDataRoot(): Promise<boolean> {
+    const root = await pickFolder?.();
+    if (root === undefined) return false;
+    const next = await openDataLayer(root, options);
+    const previous = layer;
+    layer = next;
+    epoch++;
+    // Perspective clients of the previous instance: their tables no longer exist
+    for (const client of wss.clients) client.terminate();
+    previous.db.connection.interrupt();
+    previous.ddl.interrupt();
+    // let interrupted queries fail before closing their connections
+    setTimeout(() => closeDataLayer(previous), 1000);
+    console.log(`[backend] data root: ${next.sources.root}`);
+    return true;
+  }
+
+  const api = new ApiServer({
+    sources: () => layer.sources,
+    epoch: () => epoch,
+    // one dialog at a time
+    chooseDataRoot: pickFolder === undefined ? undefined : serializeCalls(changeDataRoot),
+  });
 
   const httpServer = http.createServer((req, res) => {
     // DNS rebinding protection: only accept our own host names
@@ -106,6 +165,8 @@ export async function startBackend(options: BackendOptions): Promise<Backend> {
   });
   apiWss.on("connection", (ws) => api.connect(ws));
   wss.on("connection", (ws) => {
+    // bound to the data layer of its connection: these sockets are closed when the data root changes
+    const { virtualServer } = layer;
     ws.on("message", (data: Buffer) => {
       virtualServer
         .handleRequest(new Uint8Array(data))
@@ -129,16 +190,14 @@ export async function startBackend(options: BackendOptions): Promise<Backend> {
 
   return {
     url,
-    dataRoot,
+    dataRoot: () => layer.sources.root,
     close: async () => {
       for (const client of wss.clients) client.terminate();
       api.close();
       await new Promise<void>((resolve) => wss.close(() => resolve()));
       await new Promise<void>((resolve) => apiWss.close(() => resolve()));
       await new Promise<void>((resolve) => httpServer.close(() => resolve()));
-      ddl.close();
-      db.connection.close();
-      db.instance.closeSync();
+      closeDataLayer(layer);
     },
   };
 }

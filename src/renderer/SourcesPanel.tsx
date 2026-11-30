@@ -23,9 +23,16 @@ export function SourcesPanel({ sources, onAddChart, onError }: Props) {
   return (
     <aside className="sources">
       <h2>Sources</h2>
-      <p className="hint" title={sources.root}>
-        Data root: {sources.root}
-      </p>
+      <div className="root">
+        <p className="hint" title={sources.root}>
+          Data root: {sources.root}
+        </p>
+        {sources.canChooseRoot && (
+          <button title="Choose another data root (a folder with one subfolder per simulation)" onClick={() => run(api.request("chooseDataRoot", {}))}>
+            Change...
+          </button>
+        )}
+      </div>
       {sources.available.length === 0 && <p className="hint">No folder with .parquet or .csv files.</p>}
       {sources.available.map((name) => {
         const folder = opened.get(name);

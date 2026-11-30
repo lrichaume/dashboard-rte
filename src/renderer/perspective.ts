@@ -16,11 +16,12 @@ function backendUrl(): string {
 const wasmReady = perspective_viewer.init({ server: fetch(SERVER_WASM), viewer: fetch(CLIENT_WASM) });
 
 // One client per backend connection: the Perspective websocket client does not reconnect by itself, so
-// a backend restart (dev) or a new data root would leave it on a dead connection ("Unknown table").
-let current: { session: number; client: Promise<Client> } | undefined;
+// a backend restart (dev) or a new data root (the backend closes the sockets) would leave it on a dead
+// connection ("Unknown table").
+let current: { session: string; client: Promise<Client> } | undefined;
 
 /** Perspective client for the given backend session (see `useBackendSession`); recreated when it changes. */
-export function getClient(session: number): Promise<Client> {
+export function getClient(session: string): Promise<Client> {
   if (current?.session !== session) {
     const previous = current?.client;
     current = { session, client: wasmReady.then(() => perspective.websocket(backendUrl())) };

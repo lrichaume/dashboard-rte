@@ -2,19 +2,20 @@
 // 127.0.0.1 port, then loads the UI it serves. No preload: the window only talks to the backend over WebSocket.
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { app, BrowserWindow, session, shell } from "electron";
+import { app, BrowserWindow, dialog, session, shell } from "electron";
 import { startBackend, type Backend } from "../backend/server.ts";
 
 let backend: Backend | undefined;
+let mainWindow: BrowserWindow | undefined;
 
-/** Data root. Packaged: resources/sample-data (outside the asar: DuckDB reads files natively). Dev: data/fake. */
+/** Data root at startup. Packaged: resources/sample-data (outside the asar: DuckDB reads files natively). Dev: data/fake. */
 function dataRoot(): string {
   return app.isPackaged ? path.join(process.resourcesPath, "sample-data") : path.join(app.getAppPath(), "data", "fake");
 }
 
 async function createWindow() {
-  backend = await startBackend({ port: 0, dataRoot: dataRoot(), staticDir: path.join(app.getAppPath(), "dist") });
-  console.log(`[electron] backend ${backend.url}, data root: ${backend.dataRoot}`);
+  backend = await startBackend({ port: 0, dataRoot: dataRoot(), staticDir: path.join(app.getAppPath(), "dist"), pickFolder });
+  console.log(`[electron] backend ${backend.url}, data root: ${backend.dataRoot()}`);
   const origin = backend.url;
 
   const win = new BrowserWindow({
@@ -23,6 +24,8 @@ async function createWindow() {
     title: "Dashboard RTE",
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
+  mainWindow = win;
+  win.on("closed", () => (mainWindow = undefined));
   // stay on the backend's origin; open nothing else inside the app
   win.webContents.on("will-navigate", (event, url) => {
     if (new URL(url).origin !== origin) event.preventDefault();
@@ -33,6 +36,17 @@ async function createWindow() {
   });
   await win.loadURL(origin);
   await screenshotForTests(win);
+}
+
+/** New data root chosen by the user in a native dialog (the UI only asks for it, it never sends a path). */
+async function pickFolder(): Promise<string | undefined> {
+  const options: Electron.OpenDialogOptions = {
+    title: "Choose the data root (a folder containing one subfolder per simulation)",
+    defaultPath: backend?.dataRoot(),
+    properties: ["openDirectory"],
+  };
+  const result = mainWindow ? await dialog.showOpenDialog(mainWindow, options) : await dialog.showOpenDialog(options);
+  return result.canceled ? undefined : result.filePaths[0];
 }
 
 /** Test aid: DASHBOARD_SCREENSHOT=<file.png> captures the window a few seconds after loading, then quits. */
