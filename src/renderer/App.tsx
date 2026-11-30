@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { Sources } from "../shared/api.ts";
-import { ChartBlock } from "./ChartBlock.tsx";
 import { SourcesPanel } from "./SourcesPanel.tsx";
 import { TabBar } from "./TabBar.tsx";
+import { TabView } from "./TabView.tsx";
 import { dispatch, useAppState, useSources } from "./api.ts";
 
 /** Readable label of a Perspective table ("Simu 1 / view_hour_area", "All simus / view_hour_area"). */
@@ -41,20 +41,10 @@ function App() {
         )}
         {tab === undefined ? (
           <p className="text-block">Create a tab with +, then click a table in the Sources panel to add a chart.</p>
-        ) : tab.blocks.length === 0 ? (
+        ) : tab.rows.length === 0 ? (
           <p className="text-block">Empty tab: click a table in the Sources panel to add a chart.</p>
         ) : (
-          <div className="grid">
-            {tab.blocks.map((b) => (
-              <ChartBlock
-                // remount on a new revision, and when its table appears or disappears (folder opened / closed)
-                key={`${b.id}:${b.revision}:${labels.has(b.table)}`}
-                block={b}
-                label={labels.get(b.table) ?? `${b.table} (not open)`}
-                onRemove={() => run(dispatch({ type: "remove_block", blockId: b.id }))}
-              />
-            ))}
-          </div>
+          <TabView tab={tab} labels={labels} run={run} />
         )}
       </main>
     </div>

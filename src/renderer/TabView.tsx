@@ -1,0 +1,319 @@
+// Content of a tab: rows stacked vertically, each with one block or two blocks side by side.
+// - resize with the mouse: bottom edge of a row (height), right edge of a block alone on its row (width, in %),
+//   separator between two blocks (split); or with precise values in the block's menu (⋯);
+// - reorder by drag and drop (handle ⠿ of the block header): drop between rows (own row) or on the left /
+//   right half of a block (side by side, at most two blocks per row).
+// Sizes are applied locally while dragging, then sent once as `resize_row`.
+import { useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
+import type { Action } from "../shared/actions.ts";
+import { LAYOUT, type Row, type Tab } from "../shared/state.ts";
+import { ChartBlock } from "./ChartBlock.tsx";
+import { dispatch } from "./api.ts";
+
+type Props = { tab: Tab; labels: Map<string, string>; run: (p: Promise<unknown>) => void };
+type Size = { height: number; width: number | null; split: number };
+
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+const round1 = (v: number) => Math.round(v * 10) / 10;
+
+/** Follows the pointer until it is released (pointer capture on the handle). */
+function dragPointer(e: ReactPointerEvent, onMove: (ev: PointerEvent) => void, onEnd: () => void) {
+  e.preventDefault();
+  const handle = e.currentTarget as HTMLElement;
+  handle.setPointerCapture(e.pointerId);
+  const end = () => {
+    handle.removeEventListener("pointermove", onMove);
+    handle.removeEventListener("pointerup", end);
+    handle.removeEventListener("pointercancel", end);
+    onEnd();
+  };
+  handle.addEventListener("pointermove", onMove);
+  handle.addEventListener("pointerup", end);
+  handle.addEventListener("pointercancel", end);
+}
+
+export function TabView({ tab, labels, run }: Props) {
+  const [dragging, setDragging] = useState<string | undefined>(undefined);
+  const act = (action: Action) => run(dispatch(action));
+
+  const drop = (action: Action) => (e: DragEvent) => {
+    e.preventDefault();
+    setDragging(undefined);
+    act(action);
+  };
+
+  return (
+    <div className={dragging ? "rows dragging" : "rows"}>
+      {tab.rows.map((row, i) => (
+        <div key={row.id}>
+          <DropZone visible={dragging !== undefined} onDrop={dragging ? drop({ type: "move_block", blockId: dragging, before: row.id }) : undefined} />
+          <RowView
+            row={row}
+            previous={tab.rows[i - 1]}
+            labels={labels}
+            act={act}
+            dragging={dragging}
+            setDragging={setDragging}
+            drop={drop}
+          />
+        </div>
+      ))}
+      <DropZone visible={dragging !== undefined} onDrop={dragging ? drop({ type: "move_block", blockId: dragging, before: null }) : undefined} />
+    </div>
+  );
+}
+
+function DropZone({ visible, onDrop }: { visible: boolean; onDrop: ((e: DragEvent) => void) | undefined }) {
+  const [over, setOver] = useState(false);
+  if (!visible) return <div className="dropzone-spacer" />;
+  return (
+    <div
+      className={over ? "dropzone over" : "dropzone"}
+      onDragOver={(e) => e.preventDefault()}
+      onDragEnter={() => setOver(true)}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        setOver(false);
+        onDrop?.(e);
+      }}
+    />
+  );
+}
+
+type RowProps = {
+  row: Row;
+  previous: Row | undefined;
+  labels: Map<string, string>;
+  act: (action: Action) => void;
+  dragging: string | undefined;
+  setDragging: (id: string | undefined) => void;
+  drop: (action: Action) => (e: DragEvent) => void;
+};
+
+function RowView({ row, previous, labels, act, dragging, setDragging, drop }: RowProps) {
+  const [draft, setDraft] = useState<Size | undefined>(undefined);
+  const innerRef = useRef<HTMLDivElement | null>(null);
+  const size: Size = draft ?? { height: row.height, width: row.width, split: row.split };
+  const pair = row.blocks.length === 2;
+
+  /** Live resize while dragging, then a single resize_row. */
+  const resize = (e: ReactPointerEvent, compute: (ev: PointerEvent, rect: DOMRect) => Partial<Size>) => {
+    const rect = innerRef.current?.getBoundingClientRect();
+    if (rect === undefined) return;
+    let current = size;
+    dragPointer(
+      e,
+      (ev) => {
+        current = { ...current, ...compute(ev, rect) };
+        setDraft(current);
+      },
+      () => {
+        act({ type: "resize_row", rowId: row.id, height: current.height, width: current.width, split: current.split });
+        setDraft(undefined);
+      },
+    );
+  };
+  const startHeight = (e: ReactPointerEvent) => {
+    const y0 = e.clientY;
+    const h0 = size.height;
+    resize(e, (ev) => ({ height: Math.round(clamp(h0 + ev.clientY - y0, LAYOUT.minHeight, LAYOUT.maxHeight)) }));
+  };
+  const startWidth = (e: ReactPointerEvent) =>
+    resize(e, (ev, rect) => {
+      const w = clamp(((ev.clientX - rect.left) / rect.width) * 100, LAYOUT.minWidth, 100);
+      return { width: w >= 99.5 ? null : round1(w) };
+    });
+  const startSplit = (e: ReactPointerEvent) =>
+    resize(e, (ev, rect) => ({ split: round1(clamp(((ev.clientX - rect.left) / rect.width) * 100, LAYOUT.minSplit, LAYOUT.maxSplit)) }));
+
+  const cells = row.blocks.map((block, index) => {
+    // drop beside this block: it is alone on its row, or shares the row of the dragged block
+    const canDropBeside =
+      dragging !== undefined && dragging !== block.id && (row.blocks.length === 1 || row.blocks.some((b) => b.id === dragging));
+    const besidePrevious = !pair && previous?.blocks.length === 1 ? previous.blocks[0] : undefined;
+    return (
+      <div
+        key={block.id}
+        className="cell"
+        style={pair ? { flex: index === 0 ? `0 0 calc(${size.split}% - 4px)` : "1 1 0" } : { width: `${size.width ?? 100}%` }}
+      >
+        <ChartBlock
+          key={`${block.revision}:${labels.has(block.table)}`}
+          block={block}
+          label={labels.get(block.table) ?? `${block.table} (not open)`}
+          onRemove={() => act({ type: "remove_block", blockId: block.id })}
+          onDragStart={(e) => {
+            e.dataTransfer.setData("text/plain", block.id);
+            e.dataTransfer.effectAllowed = "move";
+            const el = (e.currentTarget as HTMLElement).closest(".block");
+            if (el) e.dataTransfer.setDragImage(el, 20, 15);
+            // after the drag image is captured: overlays would otherwise be part of it
+            setTimeout(() => setDragging(block.id), 0);
+          }}
+          onDragEnd={() => setDragging(undefined)}
+          controls={
+            <BlockMenu
+              size={size}
+              pair={pair}
+              index={index}
+              onResize={(s) => act({ type: "resize_row", rowId: row.id, ...s })}
+              onBesidePrevious={besidePrevious ? () => act({ type: "move_block", blockId: block.id, beside: besidePrevious.id }) : undefined}
+              onOwnRow={pair ? () => act({ type: "move_block", blockId: block.id }) : undefined}
+            />
+          }
+          overlay={
+            canDropBeside ? (
+              <div className="drop-overlay">
+                <DropHalf label="Place on the left" onDrop={drop({ type: "move_block", blockId: dragging, beside: block.id, side: "left" })} />
+                <DropHalf label="Place on the right" onDrop={drop({ type: "move_block", blockId: dragging, beside: block.id, side: "right" })} />
+              </div>
+            ) : dragging !== undefined ? (
+              <div className="drop-overlay blocked" />
+            ) : undefined
+          }
+        />
+        {!pair && <div className="resize-x" title="Drag to change the width" onPointerDown={startWidth} />}
+      </div>
+    );
+  });
+
+  return (
+    <div className="row" style={{ height: size.height }}>
+      <div className="row-inner" ref={innerRef}>
+        {pair ? [cells[0], <div key="split" className="splitter" title="Drag to change the ratio" onPointerDown={startSplit} />, cells[1]] : cells}
+      </div>
+      <div className="resize-y" title="Drag to change the height" onPointerDown={startHeight} />
+    </div>
+  );
+}
+
+function DropHalf({ label, onDrop }: { label: string; onDrop: (e: DragEvent) => void }) {
+  const [over, setOver] = useState(false);
+  return (
+    <div
+      className={over ? "drop-half over" : "drop-half"}
+      onDragOver={(e) => e.preventDefault()}
+      onDragEnter={() => setOver(true)}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        setOver(false);
+        onDrop(e);
+      }}
+    >
+      {over && label}
+    </div>
+  );
+}
+
+type MenuProps = {
+  size: Size;
+  pair: boolean;
+  /** Position of the block in its row (0 or 1). */
+  index: number;
+  onResize: (s: { height?: number; width?: number | null; split?: number }) => void;
+  onBesidePrevious: (() => void) | undefined;
+  onOwnRow: (() => void) | undefined;
+};
+
+/** Layout menu of a block: precise sizes, and placement. */
+function BlockMenu({ size, pair, index, onResize, onBesidePrevious, onOwnRow }: MenuProps) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+
+  // in a two-block row, the width of this block is the split (first block) or the rest (second block)
+  const share = index === 0 ? size.split : 100 - size.split;
+
+  return (
+    <div className="menu" ref={ref}>
+      <button className="close" title="Layout" onClick={() => setOpen(!open)}>
+        ⋯
+      </button>
+      {open && (
+        <div className="menu-popup">
+          <label>
+            Height (px)
+            <NumberField value={size.height} min={LAYOUT.minHeight} max={LAYOUT.maxHeight} onCommit={(height) => onResize({ height })} />
+          </label>
+          {pair ? (
+            <label>
+              Width of this chart (%)
+              <NumberField
+                value={share}
+                min={LAYOUT.minSplit}
+                max={LAYOUT.maxSplit}
+                onCommit={(v) => onResize({ split: index === 0 ? v : 100 - v })}
+              />
+            </label>
+          ) : (
+            <>
+              <label className="checkbox">
+                <input type="checkbox" checked={size.width === null} onChange={(e) => onResize({ width: e.target.checked ? null : 50 })} />
+                Full width
+              </label>
+              {size.width !== null && (
+                <label>
+                  Width (%)
+                  <NumberField value={size.width} min={LAYOUT.minWidth} max={100} onCommit={(width) => onResize({ width })} />
+                </label>
+              )}
+            </>
+          )}
+          {onBesidePrevious && (
+            <button
+              onClick={() => {
+                setOpen(false);
+                onBesidePrevious();
+              }}
+            >
+              Place beside the previous chart
+            </button>
+          )}
+          {onOwnRow && (
+            <button
+              onClick={() => {
+                setOpen(false);
+                onOwnRow();
+              }}
+            >
+              Move to its own row
+            </button>
+          )}
+          <p className="hint">You can also drag the edges, and move a chart with ⠿.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Number input committed on Enter or blur (clamped). */
+function NumberField({ value, min, max, onCommit }: { value: number; min: number; max: number; onCommit: (v: number) => void }) {
+  const [text, setText] = useState<string | undefined>(undefined);
+  const commit = () => {
+    if (text === undefined) return;
+    const v = Number(text);
+    if (text.trim() !== "" && Number.isFinite(v) && round1(clamp(v, min, max)) !== value) onCommit(round1(clamp(v, min, max)));
+    setText(undefined);
+  };
+  return (
+    <input
+      type="number"
+      min={min}
+      max={max}
+      value={text ?? String(value)}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") commit();
+      }}
+    />
+  );
+}

@@ -3,7 +3,7 @@
 // - the user changes the viewer: its config is sent back as `update_chart` (origin "ui", debounced);
 // - the block's revision changes (assistant, table change): the parent remounts this component (React key),
 //   since restore() only updates the keys it is given.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 
 import "@perspective-dev/viewer";
 import "@perspective-dev/viewer-datagrid";
@@ -16,9 +16,20 @@ import { getClient } from "./perspective.ts";
 
 const SAVE_DELAY_MS = 300;
 
-type Props = { block: Block; label: string; onRemove: () => void };
+type Props = {
+  block: Block;
+  label: string;
+  onRemove: () => void;
+  /** Drag handle of the header (reordering). */
+  onDragStart: (e: DragEvent) => void;
+  onDragEnd: () => void;
+  /** Extra header controls (layout menu). */
+  controls?: ReactNode;
+  /** Drawn over the viewer (drop targets while a block is dragged). */
+  overlay?: ReactNode;
+};
 
-export function ChartBlock({ block, label, onRemove }: Props) {
+export function ChartBlock({ block, label, onRemove, onDragStart, onDragEnd, controls, overlay }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [error, setError] = useState<string | undefined>(undefined);
   // read at mount only: later changes of the block come with a new revision, hence a remount
@@ -75,15 +86,22 @@ export function ChartBlock({ block, label, onRemove }: Props) {
   return (
     <div className="block">
       <div className="block-header">
+        <span className="drag-handle" draggable title="Drag to move this chart" onDragStart={onDragStart} onDragEnd={onDragEnd}>
+          ⠿
+        </span>
         <span className="block-title" title={block.table}>
           {label}
         </span>
+        {controls}
         <button className="close" title="Remove chart" onClick={onRemove}>
           ×
         </button>
       </div>
       {error !== undefined && <div className="block-error">{error}</div>}
-      <div ref={containerRef} className="block-viewer" />
+      <div className="block-body">
+        <div ref={containerRef} className="block-viewer" />
+        {overlay}
+      </div>
     </div>
   );
 }

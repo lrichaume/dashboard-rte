@@ -25,7 +25,32 @@ export type ChartBlock = {
 /** Text blocks will come later. */
 export type Block = ChartBlock;
 
-export type Tab = { id: string; title: string; blocks: Block[] };
+/** Layout limits (shared by the actions' checks and the UI's resize handles). */
+export const LAYOUT = {
+  minHeight: 150,
+  maxHeight: 3000,
+  defaultHeight: 500,
+  /** Width of a block alone on its row, in % of the available width. */
+  minWidth: 20,
+  /** Share of the first block of a two-block row, in %. */
+  minSplit: 15,
+  maxSplit: 85,
+} as const;
+
+/** A row of a tab: one block, or two blocks side by side. Rows are stacked vertically. */
+export type Row = {
+  id: string;
+  /** Height in pixels. */
+  height: number;
+  /** One or two blocks. */
+  blocks: Block[];
+  /** One block: its width in % of the available width; null = full width. */
+  width: number | null;
+  /** Two blocks: share of the first one, in % (the second one takes the rest). */
+  split: number;
+};
+
+export type Tab = { id: string; title: string; rows: Row[] };
 
 export type AppState = {
   version: typeof STATE_VERSION;

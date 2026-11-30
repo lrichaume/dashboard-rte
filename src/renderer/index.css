@@ -147,35 +147,175 @@ button.new-tab {
   background: #fdecea;
   cursor: pointer;
 }
-.grid {
+/* Rows of blocks */
+.rows {
   flex: 1;
   overflow-y: auto;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(520px, 1fr));
-  grid-auto-rows: 460px;
-  gap: 10px;
-  padding: 10px;
+  padding: 0 10px 20px;
 }
+.row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.row-inner {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.cell {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  padding-right: 8px;
+  box-sizing: border-box;
+}
+.cell > .block {
+  flex: 1;
+  min-width: 0;
+}
+/* resize handles */
+.resize-y {
+  height: 8px;
+  flex: none;
+  cursor: ns-resize;
+  margin-right: 8px;
+}
+.resize-x {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+}
+.splitter {
+  width: 8px;
+  flex: none;
+  cursor: ew-resize;
+  margin-left: -8px;
+  /* above the cells (positioned elements are painted above) */
+  position: relative;
+  z-index: 1;
+}
+.resize-y:hover,
+.resize-x:hover,
+.splitter:hover {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 3px;
+}
+/* drag and drop */
+.dropzone-spacer {
+  height: 8px;
+}
+/* same height as the spacer (no layout jump when a drag starts); taller when hovered */
+.dropzone {
+  height: 8px;
+  margin-right: 8px;
+  border: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+.dropzone.over {
+  height: 30px;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.drop-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  z-index: 10;
+}
+.drop-overlay.blocked {
+  background: rgb(255 255 255 / 40%);
+}
+.drop-half {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  font-weight: 600;
+}
+.drop-half.over {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  outline: 2px dashed var(--accent);
+  outline-offset: -4px;
+}
+
 .block {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border);
   border-radius: 6px;
   overflow: hidden;
+  background: #fff;
 }
 .block-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 3px 4px 3px 10px;
+  gap: 4px;
+  padding: 3px 4px 3px 4px;
   background: var(--panel);
   border-bottom: 1px solid var(--border);
 }
 .block-title {
+  flex: 1;
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.drag-handle {
+  cursor: grab;
+  color: var(--muted);
+  padding: 0 4px;
+  user-select: none;
+}
+.block-body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+}
+/* layout menu */
+.menu {
+  position: relative;
+}
+.menu-popup {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  width: 230px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 15%);
+  font-size: 13px;
+}
+.menu-popup label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.menu-popup label.checkbox {
+  justify-content: flex-start;
+}
+.menu-popup input[type="number"] {
+  width: 70px;
+  font: inherit;
+}
+.menu-popup .hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
 }
 .block-error {
   padding: 4px 10px;
