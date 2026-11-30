@@ -84,9 +84,10 @@ async function writeParquet(select: string, file: string) {
 /** Bytes per row of the generator, measured on the first rows of a file of about `targetBytes`. */
 async function bytesPerRow(targetBytes: number): Promise<number> {
   const guessRows = Math.round(targetBytes / 4.5);
-  // about 10 blocks of 2M rows spread over the whole file, so that several metrics are represented
-  const block = 2_000_000;
-  const stride = Math.max(1, Math.floor(guessRows / block / 10));
+  // about 100 blocks of 500k rows spread over the whole file: with fewer blocks, the all-zero series
+  // (which compress very well) can be over-represented (10 blocks gave 2.2 bytes/row instead of ~3.5)
+  const block = 500_000;
+  const stride = Math.max(1, Math.floor(guessRows / block / 100));
   const file = path.join(outDir, "calibration.tmp.parquet");
   await writeParquet(selectRows(guessRows, 2, `WHERE (i // ${block}) % ${stride} = 0`), file);
   const sampled = (await conn.runAndReadAll(`SELECT count(*)::BIGINT AS n FROM read_parquet(${lit(file)})`)).getRowObjectsJS()[0].n;
