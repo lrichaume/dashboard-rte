@@ -38,7 +38,7 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - Fichier de description des données (règles de nommage) fourni au LLM.
 
 ## Questions ouvertes
-- Protocole du serveur Qwen interne (compatible OpenAI ? `tools` et appels de fonctions pris en charge ?).
+- ~~Protocole du serveur Qwen interne~~ : résolu le 30/11, compatible OpenAI avec `tools` (voir J3).
 - Quel LLM le client utilisera-t-il ? Le serveur interne n'est probablement pas accessible depuis chez lui.
 - L'exécutable n'est pas signé : alerte SmartScreen probable, et la politique informatique du client peut le bloquer.
 - Fichiers des « vues » : CSV, Parquet ou les deux ? (données factices en Parquet en attendant ; `read_csv` est prévu dans le backend mais non testé)
@@ -149,3 +149,21 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - Le client Perspective sous Node n'envoie pas d'en-tête `Origin` : il est refusé par le backend (voulu) ; les tests Node ajoutent `""` à `extraOrigins`.
 - Corrigé : si le backend redémarrait pendant que la page était ouverte, le client Perspective (`/ws`) ne se reconnectait pas, et tout graphe ajouté ensuite affichait « Unknown table ». Désormais, chaque reconnexion du canal `/api` crée un nouveau client Perspective (`getClient(session)`) et recrée les viewers. Cela servira aussi au changement de racine de données (étape 4). En dev, un redémarrage du backend vide toujours l'état.
 - Corrigé : un `<perspective-viewer>` démonté avant la fin de l'initialisation WASM (double montage de StrictMode) n'a pas de méthode `delete()` ; l'exception dans le nettoyage faisait tomber toute l'interface (page blanche).
+
+### J3 (30/11)
+**Décisions (cadrage du 30/11)**
+- Réglages du fournisseur LLM (URL, modèle, clé) **en mémoire seulement**, dans le backend : à ressaisir à chaque lancement.
+- « Un onglet par pays » : l'assistant **déduit et agit** (sans règle codée en dur), puis dit dans sa réponse quelle correspondance il a retenue ; il ne pose une question que s'il est vraiment bloqué.
+- Forme des graphes (une courbe par simu sur la vue combinée, ou deux graphes côte à côte) : selon la formulation de l'utilisateur.
+- Les outils de graphe prennent une **spécification structurée** (`plugin`, `group_by`, `split_by`, `columns`, `filter`, `aggregates`, `sort`) et non la configuration brute du viewer ; **pas d'`expressions`** venant du LLM (ce serait du SQL libre exécuté par le handler).
+- `perspective.validate("viewer", …)` fonctionne dans le backend Node (`@perspective-dev/client`), mais ne contrôle que la forme : il accepte un plugin ou un agrégat inexistant (`"Nope"`, `"summ"`). Contrôles à ajouter nous-mêmes : plugins, agrégats, colonnes du schéma, opérateurs de filtre.
+
+**Test du serveur Qwen (`scripts/probe-llm.mjs`, 30/11)**
+- Lancement : `node --env-file=.env.local scripts/probe-llm.mjs` (`LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` dans `.env.local`, ignoré par git). Faux outils seulement, aucune donnée lue.
+- **Compatible OpenAI** : `GET /models` (modèles `qwen` et `qwen-embedding`), `POST /chat/completions` avec `tools` ; identifiants d'appel `chatcmpl-tool-…` (serveur de type vLLM).
+- HTTPS **sans certificat supplémentaire** (le `fetch` de Node aboutit même sans `--use-system-ca`).
+- **Appels d'outils en parallèle** : plusieurs `tool_calls` dans une même réponse (3 onglets d'un coup, puis 5 graphes d'un coup) ; arguments toujours en JSON valide.
+- Boucle complète (`role: "tool"`) : 12 appels d'outils en 5 tours, **8 s au total** (1 à 3 s par tour). Une erreur renvoyée par un outil est bien lue : le modèle a refait l'appel en échec.
+- `tool_choice: "required"` accepté.
+- Le raisonnement arrive dans un champ séparé **`reasoning`** (pas de `<think>` dans `content`) ; `content` commence par des sauts de ligne (à nettoyer). `chat_template_kwargs.enable_thinking: false` est ignoré (raisonnement toujours présent, sans gêne : ~1 s par tour).
+- **À travailler dans le prompt système** : avec la consigne « un onglet par pays trouvé dans `metric_location` », le modèle a créé un onglet par valeur brute (`fr_node`, `it`, `v_me_h2_long_fr_node`…), sans regrouper par pays ni titrer les onglets avec le pays. Il faudra lui demander de raisonner sur les noms et d'annoncer la correspondance retenue (sans règle codée en dur), voire lui fournir le fichier de description des données.
