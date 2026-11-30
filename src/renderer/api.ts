@@ -1,6 +1,8 @@
 // Client of the backend control channel (API_PATH): requests, and events pushed by the backend.
 import { useSyncExternalStore } from "react";
+import type { Action, ActionOutput } from "../shared/actions.ts";
 import type { ApiEvent, ApiMessage, ApiMethod, ApiMethods, Sources } from "../shared/api.ts";
+import type { AppState } from "../shared/state.ts";
 import { API_PATH } from "../shared/protocol.ts";
 
 type Pending = { resolve: (result: unknown) => void; reject: (error: Error) => void };
@@ -16,6 +18,7 @@ class ApiClient {
   private nextId = 1;
   private readonly pending = new Map<number, Pending>();
   private sources: Sources | undefined;
+  private state: AppState | undefined;
   private readonly listeners = new Set<() => void>();
 
   constructor() {
@@ -34,6 +37,7 @@ class ApiClient {
   }
 
   getSources = () => this.sources;
+  getState = () => this.state;
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -45,8 +49,9 @@ class ApiClient {
       const ws = new WebSocket(apiUrl());
       ws.onopen = () => {
         resolve(ws);
-        // initial state, then kept up to date by "sources" events
+        // initial values, then kept up to date by "sources" and "state" events
         void this.request("getSources", {}).then((s) => this.setSources(s));
+        void this.request("getState", {}).then((s) => this.setState(s));
       };
       ws.onmessage = (e: MessageEvent<string>) => this.onMessage(JSON.parse(e.data) as ApiMessage);
       ws.onclose = () => {
@@ -72,10 +77,20 @@ class ApiClient {
 
   private onEvent(event: ApiEvent) {
     if (event.event === "sources") this.setSources(event.data);
+    else this.setState(event.data);
   }
 
   private setSources(s: Sources) {
     this.sources = s;
+    this.notify();
+  }
+
+  private setState(s: AppState) {
+    this.state = s;
+    this.notify();
+  }
+
+  private notify() {
     for (const l of this.listeners) l();
   }
 }
@@ -85,4 +100,14 @@ export const api = new ApiClient();
 /** Current data sources (undefined until the backend has answered). */
 export function useSources(): Sources | undefined {
   return useSyncExternalStore(api.subscribe, api.getSources);
+}
+
+/** Application state held by the backend (undefined until it has answered). */
+export function useAppState(): AppState | undefined {
+  return useSyncExternalStore(api.subscribe, api.getState);
+}
+
+/** Sends an action to the backend; rejects with its readable error if it is refused. */
+export function dispatch(action: Action): Promise<ActionOutput> {
+  return api.request("dispatch", { action });
 }

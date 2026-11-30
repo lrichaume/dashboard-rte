@@ -1,6 +1,8 @@
 // Control channel between the UI and the backend (JSON over the API_PATH WebSocket).
 // The Perspective protocol stays on WS_PATH; this channel carries everything else: data sources, and
-// (later) the application state and its actions.
+// the application state and its actions.
+import type { ActionOutput } from "./actions.ts";
+import type { AppState } from "./state.ts";
 
 /** One table exposed to Perspective. `table` is the name to give to `viewer.restore({table})`. */
 export type TableInfo = { table: string; label: string; file: string };
@@ -25,11 +27,14 @@ export type ApiMethods = {
   getSources: { params: Record<string, never>; result: Sources };
   openFolder: { params: { name: string }; result: FolderInfo };
   closeFolder: { params: { name: string }; result: null };
+  getState: { params: Record<string, never>; result: AppState };
+  /** `action`: an Action (actions.ts), checked by the backend. */
+  dispatch: { params: { action: unknown }; result: ActionOutput };
 };
 export type ApiMethod = keyof ApiMethods;
 
 export type ApiRequest = { [M in ApiMethod]: { id: number; method: M; params: ApiMethods[M]["params"] } }[ApiMethod];
 export type ApiResponse = { id: number; result: unknown } | { id: number; error: string };
 /** Pushed by the backend to every connected UI. */
-export type ApiEvent = { event: "sources"; data: Sources };
+export type ApiEvent = { event: "sources"; data: Sources } | { event: "state"; data: AppState };
 export type ApiMessage = ApiResponse | ApiEvent;

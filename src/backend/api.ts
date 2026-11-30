@@ -2,6 +2,7 @@
 // Parameters come from the network: each method checks them before use.
 import type { WebSocket } from "ws";
 import type { ApiEvent, ApiMethod, ApiMethods, ApiResponse } from "../shared/api.ts";
+import { AppStateStore } from "./appState.ts";
 import type { SourceRegistry } from "./sources.ts";
 
 type Handlers = { [M in ApiMethod]: (params: Record<string, unknown>) => Promise<ApiMethods[M]["result"]> };
@@ -15,8 +16,13 @@ function stringParam(params: Record<string, unknown>, key: string): string {
 export class ApiServer {
   private readonly clients = new Set<WebSocket>();
   private readonly handlers: Handlers;
+  readonly state: AppStateStore;
 
   constructor(sources: SourceRegistry) {
+    this.state = new AppStateStore(
+      () => sources.tables(),
+      (data) => this.broadcast({ event: "state", data }),
+    );
     this.handlers = {
       getSources: () => Promise.resolve(sources.get()),
       openFolder: async (p) => {
@@ -29,6 +35,8 @@ export class ApiServer {
         this.broadcast({ event: "sources", data: sources.get() });
         return result;
       },
+      getState: () => Promise.resolve(this.state.get()),
+      dispatch: (p) => Promise.resolve(this.state.dispatch(p.action)),
     };
   }
 
