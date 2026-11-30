@@ -1,8 +1,12 @@
 # Dashboard RTE : POC
 
-Application de bureau de tableaux de bord sur des fichiers de simulation du client RTE (CSV et Parquet, jusqu'à 20 Go en Parquet, plusieurs fichiers ouverts en même temps). **POC de démonstration** : la priorité est une démo qui marche de bout en bout, pas la robustesse. Interface en anglais, code et identifiants en anglais.
+Application de bureau de tableaux de bord sur des fichiers de simulation du client RTE (CSV et Parquet, jusqu'à 20 Go en Parquet, plusieurs fichiers ouverts en même temps). **POC de démonstration** : la priorité est une démo qui marche de bout en bout, pas la robustesse. Langues : voir ci-dessous.
 
 Plan et avancement : @docs/POC_PLAN.md
+
+## Langues
+- En **anglais** : code, identifiants, commentaires, messages de commit, textes de l'interface, documentation technique (README, documentation du code).
+- En **français** : les documents de suivi (`CLAUDE.md`, `docs/POC_PLAN.md`, `docs/etape3_resultats.md`…) et **toute la conversation**, sans exception : messages entre deux commandes, récapitulatifs de fin de tâche, questions. Même quand les sorties d'outils et le code sont en anglais, la réponse reste en français.
 
 ## Stack (versions figées : ne rien mettre à jour sans demander)
 - TypeScript 6.0.3, React 19.3.1, Node.js 24.21.0, Vite 8.3.8, Electron (version à choisir au moment de l'empaquetage)
