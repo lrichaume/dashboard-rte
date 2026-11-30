@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "gen:data": "node scripts/gen-fake-data.ts",
+    "gen:volume": "node scripts/gen-volume-data.ts",
     "dev:web": "vite",
     "dev:backend": "node --watch-path=src src/backend/cli.ts",
     "dev:electron": "npm run build && electron .",

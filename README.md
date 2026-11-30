@@ -9,6 +9,8 @@ npm run gen:data
 
 `gen:data` génère les dossiers factices `data/fake/Simu 1` et `data/fake/Simu 2` (Parquet), à partir des CSV de `public/data/`.
 
+Test de volume : `npm run gen:volume -- --out=C:\rte-volume` crée, hors du dépôt, `Simu 1` et `Simu 2` avec les petits fichiers, un Parquet de 20 Go et trois de 0,5 / 1 / 1,5 Go chacun (environ 46 Go, plusieurs heures ; reprise possible, options `--big-gb`, `--medium`, `--simus`).
+
 ## Lancement
 
 - `npm run dev` : backend (DuckDB, http://127.0.0.1:3001) et interface Vite (http://127.0.0.1:5173) ; ouvrir l'interface dans un navigateur.
