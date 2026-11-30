@@ -17,7 +17,7 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 ### J2. Sources, onglets et blocs
 - Ouvrir un dossier : une table (vue DuckDB) par fichier ; vue combinée par type de vue avec une colonne `simu` (`UNION ALL BY NAME`) ; liste des sources.
 - Onglets React, chaque onglet étant une liste de blocs graphe, d'après l'état JSON versionné et les actions typées. Plusieurs graphes par onglet.
-- **Test de volume (fin de J2)**, dans l'exe empaqueté. Le volume n'a été mesuré que sur le spike (étape 3), pas sur le code du POC (handler porté, DuckDB dans Electron, vues combinées).
+- **Test de volume (fin de J2)**, dans l'exe empaqueté (fait le 30/11, résultats ci-dessous). Le volume n'a été mesuré que sur le spike (étape 3), pas sur le code du POC (handler porté, DuckDB dans Electron, vues combinées).
   - Générer un gros Parquet avec `npm run gen:data -- --big-rows=N` (quelques centaines de millions de lignes, selon le disque disponible) et l'ajouter aux deux simus.
   - Mesurer le temps d'ouverture du dossier, l'affichage à plat et le défilement, un graphe groupé (`group_by`) sur la vue combinée Simu 1 + Simu 2, et plusieurs graphes dans un onglet.
   - Relever la mémoire du processus (`memory_limit` de DuckDB) et la taille du dossier temporaire.
@@ -72,7 +72,7 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - 14 vulnérabilités « modérées » signalées par `npm audit` dans l'outillage ESLint (développement uniquement), non corrigées.
 - **Reste à faire** : tester le zip sur une machine sans Node (Windows Sandbox ou autre poste), réseau coupé.
 
-### J2 (en cours, 30/11)
+### J2 (30/11)
 **Fait**
 - `npm run gen:volume -- --out=<racine>` : données du test de volume, hors dépôt (par simu : 10 petits fichiers, un Parquet de 20 Go, trois de 0,5 / 1 / 1,5 Go ; ~3,5 octets/ligne, ~6 milliards de lignes pour 20 Go). Écriture plafonnée à ~1,5 M lignes/s quel que soit le réglage (compression, taille des groupes de lignes, ordre) : ~2 h 30 pour l'ensemble.
 - Canal de contrôle `/api` (JSON sur WebSocket, mêmes contrôles `Origin`/`Host` que `/ws`, routage des deux WebSockets sur l'`upgrade`).
@@ -91,6 +91,35 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 **Vérifié (test Node, changement de racine, 14 vérifications)** : dialogue annulé sans effet ; passage de `data/fake` à `C:te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservés dans l'état ; ouverture de Simu 1 (volume) en 255 ms ; requête du nouveau client sur `view_hour_mid_1` (154 M lignes) ; `../Simu 1` toujours refusé. Le dialogue natif lui-même n'a pas été testé automatiquement.
 
 **Vérifié (navigateur)** : deux graphes dans un onglet ; graphe en lignes LOAD (somme) par simu sur la vue combinée, conservé après un aller-retour d'onglet et après rechargement de la page ; mise à jour « assistant » envoyée par une autre connexion `/api` appliquée au viewer ; fermeture de Simu 1 : erreur « Unknown table » dans le bloc concerné, sans casser le reste, et rétablissement à la réouverture. Agencement (test Node : 45 vérifications, dont 21 sur les rangées) : hauteur, largeur et ratio à la souris, menu (350 px, pleine largeur), trois déplacements par glisser-déposer, agencement conservé au rechargement. Le glisser-déposer n'a pu être testé qu'avec des événements `DragEvent` simulés : l'outil d'automatisation fait le glisser en un seul saut, avant l'apparition des zones de dépôt.
+
+**Test de volume (30/11, exe empaqueté)**
+- Script : `node scripts/measure-volume.mjs <exe> <libellé> [memoryLimit] [threads]`. Il lance l'exe sur `C:\rte-volume` (`DASHBOARD_DATA_ROOT`), puis pilote son backend comme l'interface : canal `/api` et clients Perspective, avec l'origine du backend. Il échantillonne toutes les 0,5 s la mémoire du processus principal (où tourne DuckDB) et le dossier `%TEMP%\dashboard-rte-duckdb`. Variables de test de l'exe : `DASHBOARD_DATA_ROOT`, `DASHBOARD_DUCKDB_MEMORY`, `DASHBOARD_DUCKDB_THREADS`.
+- Données : par simu, `view_hour_big` (18 Go, 6,75 milliards de lignes), trois fichiers moyens (0,5 / 1 / 1,6 Go) et les 10 petits fichiers. La vue combinée `all__view_hour_big` compte 13,5 milliards de lignes.
+- Machine : i9-13980HX (24 cœurs, 32 threads), 31,6 Go de RAM, SSD. Passe **A** : réglages DuckDB par défaut (32 threads, `memory_limit` à 80 % de la RAM). Passe **B** : 8 threads et `memory_limit` à 4 Go, pour approcher le portable de 16 Go du client. Les 36 Go de gros fichiers dépassent la RAM : les lectures se font en partie depuis le disque ; le cache de fichiers de Windows a pu aider la passe B.
+
+| Mesure (temps jusqu'au premier écran de données) | A | B |
+|---|---|---|
+| Ouverture de Simu 1, puis de Simu 2 (14 vues, vues combinées) | 0,4 / 0,5 s | 0,4 / 0,5 s |
+| Affichage à plat de `all__view_hour_big` | 3,4 s | 3,9 s |
+| Défilement à 25 % / 50 % / fin | 8,9 / 16,8 / 33 s | 9,1 / 16,6 / 34 s |
+| Série LOAD `de_node` (`group_by view_date`, somme) sur un gros fichier | 0,6 s | 0,6 s |
+| Même série par simu (`split_by simu`) sur la vue combinée | 1,6 s | 1,9 s |
+| `group_by simu, metric_id` (somme) sur les 13,5 milliards de lignes | 25,5 s | 40 s |
+| 4 graphes lancés ensemble (à plat moyen, série, groupé moyen, groupé gros) | 14,9 s pour les 4 | 19,4 s pour les 4 |
+| Pic de mémoire du processus principal (privée) | 1,85 Gio | 1,08 Gio |
+| Dossier temporaire de DuckDB | vide | vide |
+
+- **Comparaison avec l'étape 3** (spike, 2 milliards de lignes, 2 cœurs, 4,7 Gio) :
+  - le regroupement sur tout le fichier prenait 35 à 42 s ; ici, sur 6,75 fois plus de lignes, il prend 25 s sur 32 threads et 40 s sur 8 ;
+  - la mémoire reste faible et ne dépend pas de la taille des données (spike : 370 à 480 Mio ; ici, 1,1 à 1,9 Gio en tout, client Perspective et graphes compris) ;
+  - la série filtrée reste rapide (spike : 1 s) grâce au tri des données par série.
+- Le temps d'affichage ressenti par l'utilisatrice (moins d'une minute pour `view_hour_big` en tableau, test manuel) est cohérent avec ces mesures, et ne tient pas compte du rendu du viewer.
+
+**Problèmes trouvés par le test de volume (non corrigés)**
+- **Requêtes en série** : tout le backend passe par **une seule connexion DuckDB**. Une requête lourde bloque donc tous les graphes, y compris ceux des autres onglets : une série qui prend 0,5 s seule a pris 32 s (A) et 69 s (B) pendant un gros `group_by`, et les 4 graphes lancés ensemble se terminent au même instant. Une piste serait un ensemble de connexions, mais les tables et vues temporaires du handler sont propres à une connexion : à concevoir, puis à valider avec l'utilisatrice avant J3, car l'assistant peut créer plusieurs graphes lourds d'un coup.
+- **Taille de table plafonnée à 2³²−1** : `table.size()` renvoie 4 294 967 295 pour 13,5 milliards de lignes (compteur sur 32 bits côté Perspective), et `view.num_rows()` d'une vue à plat renvoie -1. La grille ne peut donc pas atteindre les lignes au-delà de la 4,29 milliardième. Affichage seulement : filtres et regroupements portent sur toutes les lignes.
+- **Défilement lointain lent** : chaque page est lue par `LIMIT/OFFSET`, et le coût croît avec la position (33 s en fin de vue). Sans gravité si on filtre avant d'afficher à plat, ce qui est l'usage attendu.
+- Une requête abandonnée (viewer modifié ou fermé) n'est pas interrompue : elle continue d'occuper la connexion (lié au premier point, non mesuré séparément).
 
 **Vérifié**
 - `UNION ALL BY NAME` promeut BIGINT + VARCHAR en VARCHAR ; une vue combinée remplacée reste utilisable par un viewer déjà ouvert (les vues DuckDB sont résolues à l'exécution).

@@ -8,13 +8,25 @@ import { startBackend, type Backend } from "../backend/server.ts";
 let backend: Backend | undefined;
 let mainWindow: BrowserWindow | undefined;
 
-/** Data root at startup. Packaged: resources/sample-data (outside the asar: DuckDB reads files natively). Dev: data/fake. */
+/**
+ * Data root at startup. Packaged: resources/sample-data (outside the asar: DuckDB reads files natively). Dev: data/fake.
+ * Test aid: DASHBOARD_DATA_ROOT=<folder> starts on another root (volume test, no folder dialog).
+ */
 function dataRoot(): string {
+  if (process.env.DASHBOARD_DATA_ROOT) return process.env.DASHBOARD_DATA_ROOT;
   return app.isPackaged ? path.join(process.resourcesPath, "sample-data") : path.join(app.getAppPath(), "data", "fake");
 }
 
 async function createWindow() {
-  backend = await startBackend({ port: 0, dataRoot: dataRoot(), staticDir: path.join(app.getAppPath(), "dist"), pickFolder });
+  backend = await startBackend({
+    port: 0,
+    dataRoot: dataRoot(),
+    staticDir: path.join(app.getAppPath(), "dist"),
+    pickFolder,
+    // test aids (volume test): DuckDB memory limit (e.g. "4GB") and threads; DuckDB defaults otherwise
+    memoryLimit: process.env.DASHBOARD_DUCKDB_MEMORY || undefined,
+    threads: Number(process.env.DASHBOARD_DUCKDB_THREADS) || undefined,
+  });
   console.log(`[electron] backend ${backend.url}, data root: ${backend.dataRoot()}`);
   const origin = backend.url;
 
