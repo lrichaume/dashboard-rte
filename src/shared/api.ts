@@ -26,6 +26,25 @@ export type Sources = {
   canChooseRoot: boolean;
 };
 
+/** LLM provider protocols (the Claude API will come later). */
+export type ProviderKind = "openai";
+
+/** LLM provider settings as shown to the UI: the API key itself is never sent back. */
+export type ProviderInfo = { kind: ProviderKind; baseUrl: string; model: string; hasKey: boolean };
+
+/**
+ * New LLM provider settings, kept in the backend's memory only. `apiKey` omitted: the current key is
+ * kept if the URL does not change (a key is never sent to another URL than the one it was entered for).
+ */
+export type ProviderInput = { kind: ProviderKind; baseUrl: string; model: string; apiKey?: string };
+
+export type ProviderCheck = {
+  /** Models listed by the server (empty if it cannot list them). */
+  models: string[];
+  /** The configured model is in that list (undefined if the server cannot list its models). */
+  modelFound: boolean | undefined;
+};
+
 /** Methods: name -> params and result. */
 export type ApiMethods = {
   getSources: { params: Record<string, never>; result: Sources };
@@ -36,6 +55,11 @@ export type ApiMethods = {
   getState: { params: Record<string, never>; result: AppState };
   /** `action`: an Action (actions.ts), checked by the backend. */
   dispatch: { params: { action: unknown }; result: ActionOutput };
+  /** Null until the user has set a provider. */
+  getProvider: { params: Record<string, never>; result: ProviderInfo | null };
+  setProvider: { params: ProviderInput; result: ProviderInfo };
+  /** Checks the URL and the key (lists the server's models); rejects with a readable error. */
+  testProvider: { params: Record<string, never>; result: ProviderCheck };
 };
 export type ApiMethod = keyof ApiMethods;
 

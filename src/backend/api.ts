@@ -1,8 +1,10 @@
 // Control channel (API_PATH): JSON requests from the UI, responses, and events pushed to every UI.
 // Parameters come from the network: each method checks them before use.
 import type { WebSocket } from "ws";
-import type { ApiEvent, ApiMethod, ApiMethods, ApiResponse, Sources } from "../shared/api.ts";
+import type { ApiEvent, ApiMethod, ApiMethods, ApiResponse, ProviderInput, Sources } from "../shared/api.ts";
 import { AppStateStore } from "./appState.ts";
+import { ProviderStore } from "./llm/settings.ts";
+import type { FetchFn } from "./llm/types.ts";
 import type { SourceRegistry } from "./sources.ts";
 
 /** What the control channel needs from the backend. The source registry changes with the data root. */
@@ -11,6 +13,10 @@ export type ApiBackend = {
   epoch: () => number;
   /** Undefined when the data root cannot be changed (dev in a browser); resolves to false if cancelled. */
   chooseDataRoot: (() => Promise<boolean>) | undefined;
+  /** `fetch` for the LLM requests (Electron: net.fetch, which uses the system proxy). */
+  llmFetch: FetchFn;
+  /** LLM provider at startup (development: environment variables); none otherwise. */
+  initialProvider?: ProviderInput;
 };
 
 type Handlers = { [M in ApiMethod]: (params: Record<string, unknown>) => Promise<ApiMethods[M]["result"]> };
@@ -25,8 +31,10 @@ export class ApiServer {
   private readonly clients = new Set<WebSocket>();
   private readonly handlers: Handlers;
   readonly state: AppStateStore;
+  readonly llm: ProviderStore;
 
   constructor(backend: ApiBackend) {
+    this.llm = new ProviderStore(backend.llmFetch, backend.initialProvider);
     const sources = (): Sources => ({ ...backend.sources().get(), epoch: backend.epoch(), canChooseRoot: backend.chooseDataRoot !== undefined });
     this.state = new AppStateStore(
       () => backend.sources().tables(),
@@ -53,6 +61,9 @@ export class ApiServer {
       },
       getState: () => Promise.resolve(this.state.get()),
       dispatch: (p) => Promise.resolve(this.state.dispatch(p.action)),
+      getProvider: () => Promise.resolve(this.llm.info()),
+      setProvider: (p) => Promise.resolve(this.llm.set(p)),
+      testProvider: () => this.llm.provider().check(),
     };
   }
 

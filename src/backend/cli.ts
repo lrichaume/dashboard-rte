@@ -18,6 +18,11 @@ const backend = await startBackend({
   staticDir: serveStatic ? path.join(root, "dist") : undefined,
   extraOrigins: [`http://127.0.0.1:${DEV_WEB_PORT}`, `http://localhost:${DEV_WEB_PORT}`],
   memoryLimit: process.env.DUCK_MEM,
+  // development only: LLM provider from .env.local (ignored by git), so that a backend restart keeps it
+  llmProvider:
+    process.env.LLM_BASE_URL && process.env.LLM_MODEL
+      ? { kind: "openai", baseUrl: process.env.LLM_BASE_URL, model: process.env.LLM_MODEL, apiKey: process.env.LLM_API_KEY ?? "" }
+      : undefined,
 });
 console.log(`[backend] ${backend.url} (${serveStatic ? "serving dist/" : "WebSocket only, UI on Vite"})`);
 console.log(`[backend] data root: ${backend.dataRoot()}`);

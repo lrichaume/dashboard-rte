@@ -11,10 +11,12 @@ import type { Duplex } from "node:stream";
 import path from "node:path";
 import { VirtualServer } from "@perspective-dev/client";
 import { WebSocketServer } from "ws";
+import type { ProviderInput } from "../shared/api.ts";
 import { API_PATH, WS_PATH } from "../shared/protocol.ts";
 import { ApiServer } from "./api.ts";
 import { NodeApiConnection, openDatabase, type Database } from "./duckdb.ts";
 import { HybridHandler } from "./hybridHandler.ts";
+import type { FetchFn } from "./llm/types.ts";
 import { SourceRegistry } from "./sources.ts";
 
 const HOST = "127.0.0.1";
@@ -35,6 +37,10 @@ export type BackendOptions = {
    * When omitted (dev in a browser), the data root cannot be changed from the UI.
    */
   pickFolder?: () => Promise<string | undefined>;
+  /** `fetch` for the LLM requests (Electron: net.fetch, with the system proxy); Node's fetch by default. */
+  llmFetch?: FetchFn;
+  /** LLM provider at startup (development only); the user sets it in the app otherwise. */
+  llmProvider?: ProviderInput;
 };
 
 export type Backend = { url: string; dataRoot: () => string; close: () => Promise<void> };
@@ -141,6 +147,8 @@ export async function startBackend(options: BackendOptions): Promise<Backend> {
     epoch: () => epoch,
     // one dialog at a time
     chooseDataRoot: pickFolder === undefined ? undefined : serializeCalls(changeDataRoot),
+    llmFetch: options.llmFetch ?? ((url, init) => fetch(url, init)),
+    initialProvider: options.llmProvider,
   });
 
   const httpServer = http.createServer((req, res) => {

@@ -2,7 +2,7 @@
 // 127.0.0.1 port, then loads the UI it serves. No preload: the window only talks to the backend over WebSocket.
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { app, BrowserWindow, dialog, session, shell } from "electron";
+import { app, BrowserWindow, dialog, net, session, shell } from "electron";
 import { startBackend, type Backend } from "../backend/server.ts";
 
 let backend: Backend | undefined;
@@ -26,6 +26,9 @@ async function createWindow() {
     // test aids (volume test): DuckDB memory limit (e.g. "4GB") and threads; DuckDB defaults otherwise
     memoryLimit: process.env.DASHBOARD_DUCKDB_MEMORY || undefined,
     threads: Number(process.env.DASHBOARD_DUCKDB_THREADS) || undefined,
+    // Chromium's network stack: system proxy and Windows certificate store (Node's fetch uses neither).
+    // No LLM provider at startup: the user enters it in the app (nothing internal is shipped).
+    llmFetch: (url, init) => net.fetch(url, init),
   });
   console.log(`[electron] backend ${backend.url}, data root: ${backend.dataRoot()}`);
   const origin = backend.url;
