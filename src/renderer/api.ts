@@ -19,6 +19,8 @@ class ApiClient {
   private readonly pending = new Map<number, Pending>();
   private sources: Sources | undefined;
   private state: AppState | undefined;
+  /** Number of the current backend connection (a reconnection means the backend may have restarted). */
+  private session = 0;
   private readonly listeners = new Set<() => void>();
 
   constructor() {
@@ -38,6 +40,7 @@ class ApiClient {
 
   getSources = () => this.sources;
   getState = () => this.state;
+  getSession = () => this.session;
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -49,6 +52,8 @@ class ApiClient {
       const ws = new WebSocket(apiUrl());
       ws.onopen = () => {
         resolve(ws);
+        this.session++;
+        this.notify();
         // initial values, then kept up to date by "sources" and "state" events
         void this.request("getSources", {}).then((s) => this.setSources(s));
         void this.request("getState", {}).then((s) => this.setState(s));
@@ -105,6 +110,14 @@ export function useSources(): Sources | undefined {
 /** Application state held by the backend (undefined until it has answered). */
 export function useAppState(): AppState | undefined {
   return useSyncExternalStore(api.subscribe, api.getState);
+}
+
+/**
+ * Backend connection number: changes when the control channel reconnects (backend restarted). Viewers are
+ * recreated with a new Perspective client (`getClient(session)`) when it changes.
+ */
+export function useBackendSession(): number {
+  return useSyncExternalStore(api.subscribe, api.getSession);
 }
 
 /** Sends an action to the backend; rejects with its readable error if it is refused. */

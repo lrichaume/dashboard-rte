@@ -92,5 +92,5 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 **Problèmes connus**
 - **L'agrégat par défaut du serveur virtuel DuckDB n'est pas une somme** : sans `aggregates` explicite, un `group_by` renvoie une valeur quelconque du groupe (lignes de total comprises). L'assistant (J3) devra toujours préciser l'agrégat.
 - Le client Perspective sous Node n'envoie pas d'en-tête `Origin` : il est refusé par le backend (voulu) ; les tests Node ajoutent `""` à `extraOrigins`.
-- Si le backend redémarre pendant que la page est ouverte (dev seulement), le client Perspective (`/ws`) ne se reconnecte pas : recharger la page. Le canal `/api`, lui, se reconnecte.
+- Corrigé : si le backend redémarrait pendant que la page était ouverte, le client Perspective (`/ws`) ne se reconnectait pas, et tout graphe ajouté ensuite affichait « Unknown table ». Désormais, chaque reconnexion du canal `/api` crée un nouveau client Perspective (`getClient(session)`) et recrée les viewers. Cela servira aussi au changement de racine de données (étape 4). En dev, un redémarrage du backend vide toujours l'état.
 - Corrigé : un `<perspective-viewer>` démonté avant la fin de l'initialisation WASM (double montage de StrictMode) n'a pas de méthode `delete()` ; l'exception dans le nettoyage faisait tomber toute l'interface (page blanche).

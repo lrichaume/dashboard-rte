@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type DragEvent, type PointerEvent as React
 import type { Action } from "../shared/actions.ts";
 import { LAYOUT, type Row, type Tab } from "../shared/state.ts";
 import { ChartBlock } from "./ChartBlock.tsx";
-import { dispatch } from "./api.ts";
+import { dispatch, useBackendSession } from "./api.ts";
 
 type Props = { tab: Tab; labels: Map<string, string>; run: (p: Promise<unknown>) => void };
 type Size = { height: number; width: number | null; split: number };
@@ -92,6 +92,7 @@ type RowProps = {
 
 function RowView({ row, previous, labels, act, dragging, setDragging, drop }: RowProps) {
   const [draft, setDraft] = useState<Size | undefined>(undefined);
+  const session = useBackendSession();
   const innerRef = useRef<HTMLDivElement | null>(null);
   const size: Size = draft ?? { height: row.height, width: row.width, split: row.split };
   const pair = row.blocks.length === 2;
@@ -138,8 +139,9 @@ function RowView({ row, previous, labels, act, dragging, setDragging, drop }: Ro
         style={pair ? { flex: index === 0 ? `0 0 calc(${size.split}% - 4px)` : "1 1 0" } : { width: `${size.width ?? 100}%` }}
       >
         <ChartBlock
-          key={`${block.revision}:${labels.has(block.table)}`}
+          key={`${session}:${block.revision}:${labels.has(block.table)}`}
           block={block}
+          session={session}
           label={labels.get(block.table) ?? `${block.table} (not open)`}
           onRemove={() => act({ type: "remove_block", blockId: block.id })}
           onDragStart={(e) => {

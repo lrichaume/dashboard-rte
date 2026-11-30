@@ -13,10 +13,22 @@ function backendUrl(): string {
 }
 
 // The in-memory Perspective engine is not used for data: tables live in DuckDB, in the backend.
-const clientPromise = perspective_viewer
-  .init({ server: fetch(SERVER_WASM), viewer: fetch(CLIENT_WASM) })
-  .then(() => perspective.websocket(backendUrl()));
+const wasmReady = perspective_viewer.init({ server: fetch(SERVER_WASM), viewer: fetch(CLIENT_WASM) });
 
-export function getClient(): Promise<Client> {
-  return clientPromise;
+// One client per backend connection: the Perspective websocket client does not reconnect by itself, so
+// a backend restart (dev) or a new data root would leave it on a dead connection ("Unknown table").
+let current: { session: number; client: Promise<Client> } | undefined;
+
+/** Perspective client for the given backend session (see `useBackendSession`); recreated when it changes. */
+export function getClient(session: number): Promise<Client> {
+  if (current?.session !== session) {
+    const previous = current?.client;
+    current = { session, client: wasmReady.then(() => perspective.websocket(backendUrl())) };
+    previous
+      ?.then((c) => {
+        c.terminate();
+      })
+      .catch(() => undefined);
+  }
+  return current.client;
 }

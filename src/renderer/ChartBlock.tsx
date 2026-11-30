@@ -2,7 +2,7 @@
 // - mount: restore({table, ...config});
 // - the user changes the viewer: its config is sent back as `update_chart` (origin "ui", debounced);
 // - the block's revision changes (assistant, table change): the parent remounts this component (React key),
-//   since restore() only updates the keys it is given.
+//   since restore() only updates the keys it is given; likewise when the backend connection changes.
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 
 import "@perspective-dev/viewer";
@@ -18,6 +18,8 @@ const SAVE_DELAY_MS = 300;
 
 type Props = {
   block: Block;
+  /** Backend connection number (the parent remounts the block when it changes). */
+  session: number;
   label: string;
   onRemove: () => void;
   /** Drag handle of the header (reordering). */
@@ -29,16 +31,16 @@ type Props = {
   overlay?: ReactNode;
 };
 
-export function ChartBlock({ block, label, onRemove, onDragStart, onDragEnd, controls, overlay }: Props) {
+export function ChartBlock({ block, session, label, onRemove, onDragStart, onDragEnd, controls, overlay }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [error, setError] = useState<string | undefined>(undefined);
   // read at mount only: later changes of the block come with a new revision, hence a remount
-  const initial = useRef(block);
+  const initial = useRef({ block, session });
 
   useEffect(() => {
     const container = containerRef.current;
     if (container === null) return;
-    const { id, table, config } = initial.current;
+    const { id, table, config } = initial.current.block;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let last = JSON.stringify(config);
@@ -62,7 +64,7 @@ export function ChartBlock({ block, label, onRemove, onDragStart, onDragEnd, con
     });
 
     const load = async () => {
-      const client = await getClient();
+      const client = await getClient(initial.current.session);
       if (cancelled) return;
       await viewer.load(client);
       if (cancelled) return;
