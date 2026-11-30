@@ -2,24 +2,32 @@
 // - flat view (no group_by / split_by): a SQL view, nothing is copied (the stock DuckDBHandler would copy
 //   the whole file into a temporary table);
 // - grouped view: the stock DuckDBHandler (temporary table: the aggregate is small and not recomputed on scroll).
-// Relies on DuckDBHandler internals (`sqlBuilder`): re-check on every Perspective update.
+// One DuckDB connection per view: a connection runs one query at a time, so with a single connection a heavy
+// chart blocked every other one (volume test, J2). A view's temporary table or view only exists on the
+// connection that created it, so the view keeps it until it is deleted; deleting a view interrupts its
+// running query. Table-level calls (list, schema, size) each use a short-lived connection.
+// Relies on DuckDBHandler internals (`sqlBuilder`, and the fact that it holds no other per-view state):
+// re-check on every Perspective update.
 import { wasmModule, type VirtualServerHandler } from "@perspective-dev/client";
 import { DuckDBHandler } from "@perspective-dev/client/virtual_servers/duckdb";
 import type { NodeApiConnection } from "./duckdb.ts";
 
-type Internals = { sqlBuilder: InstanceType<typeof wasmModule.GenericSQLVirtualServerModel> };
+type SqlBuilder = InstanceType<typeof wasmModule.GenericSQLVirtualServerModel>;
+type Internals = { sqlBuilder: SqlBuilder };
 type H = DuckDBHandler;
+/** The two methods DuckDBHandler calls on its connection. */
+type SqlConnection = Pick<NodeApiConnection, "query" | "useUnsafe">;
 
-function makeStockHandler(conn: NodeApiConnection): H {
+function makeStockHandler(conn: SqlConnection): H {
   // DuckDBHandler is typed for duckdb-wasm (not installed, so `any`); NodeApiConnection mimics what it uses.
   return new DuckDBHandler(conn, wasmModule as unknown as ConstructorParameters<typeof DuckDBHandler>[1]);
 }
 
-function makeViewHandler(conn: NodeApiConnection): H {
+function makeViewHandler(conn: SqlConnection): H {
   const h = makeStockHandler(conn);
   const internals = h as unknown as Internals;
-  // TEMPORARY VIEW (not VIEW): DuckDBHandler.getHostedTables() hides temporary relations, so per-viewer
-  // views do not show up as tables.
+  internals.sqlBuilder.free();
+  // TEMPORARY VIEW (not VIEW): DuckDBHandler.getHostedTables() hides temporary relations.
   internals.sqlBuilder = new wasmModule.GenericSQLVirtualServerModel({
     create_entity: "TEMPORARY VIEW",
     column_separator: "|",
@@ -42,44 +50,112 @@ function makeViewHandler(conn: NodeApiConnection): H {
   return h;
 }
 
+/** Each query on a new connection, closed afterwards: never waits behind a view's query. */
+function shortLived(connect: () => Promise<NodeApiConnection>): SqlConnection {
+  const once = async <T>(fn: (c: NodeApiConnection) => Promise<T>): Promise<T> => {
+    const c = await connect();
+    try {
+      return await fn(c);
+    } finally {
+      c.close();
+    }
+  };
+  return {
+    query: (sql) => once((c) => c.query(sql)),
+    useUnsafe: (fn) => once((c) => c.useUnsafe(fn)),
+  };
+}
+
+/** A view, its connection, and its calls in flight (a connection is only closed once idle). */
+type ViewEntry = { conn: NodeApiConnection; handler: H; pending: Set<Promise<unknown>>; deleting: boolean };
+
 export class HybridHandler implements VirtualServerHandler {
-  private readonly grouped: H;
-  private readonly flat: H;
-  private readonly kind = new Map<string, "flat" | "grouped">();
+  private readonly connect: () => Promise<NodeApiConnection>;
+  /** Table-level calls (no view state): short-lived connections. */
+  private readonly tables: H;
+  private readonly views = new Map<string, ViewEntry>();
 
-  constructor(conn: NodeApiConnection) {
-    this.grouped = makeStockHandler(conn);
-    this.flat = makeViewHandler(conn);
+  /** `connect`: a new connection to the DuckDB instance (cheap). */
+  constructor(connect: () => Promise<NodeApiConnection>) {
+    this.connect = connect;
+    this.tables = makeStockHandler(shortLived(connect));
   }
 
-  private pick(viewId: string): H {
-    return this.kind.get(viewId) === "flat" ? this.flat : this.grouped;
+  /** Runs a call of a view on its handler, tracked until it settles. */
+  private run<T>(viewId: string, fn: (h: H) => Promise<T>): Promise<T> {
+    const entry = this.views.get(viewId);
+    if (entry === undefined || entry.deleting) return Promise.reject(new Error(`unknown view "${viewId}"`));
+    const p = fn(entry.handler);
+    entry.pending.add(p);
+    const done = () => entry.pending.delete(p);
+    p.then(done, done);
+    return p;
   }
 
-  getFeatures() { return this.grouped.getFeatures(); }
-  getHostedTables() { return this.grouped.getHostedTables(); }
-  tableSchema(...a: Parameters<H["tableSchema"]>) { return this.grouped.tableSchema(...a); }
-  tableSize(...a: Parameters<H["tableSize"]>) { return this.grouped.tableSize(...a); }
-  tableDescribe(...a: Parameters<H["tableDescribe"]>) { return this.grouped.tableDescribe(...a); }
+  getFeatures() { return this.tables.getFeatures(); }
+  getHostedTables() { return this.tables.getHostedTables(); }
+  // the virtual server also calls these with a view id (schema of a view): its temporary relation only
+  // exists on the view's connection
+  tableSchema(...a: Parameters<H["tableSchema"]>) {
+    return this.views.has(a[0]) ? this.run(a[0], (h) => h.tableSchema(...a)) : this.tables.tableSchema(...a);
+  }
+  tableSize(...a: Parameters<H["tableSize"]>) {
+    return this.views.has(a[0]) ? this.run(a[0], (h) => h.tableSize(...a)) : this.tables.tableSize(...a);
+  }
+  tableDescribe(...a: Parameters<H["tableDescribe"]>) {
+    return this.views.has(a[0]) ? this.run(a[0], (h) => h.tableDescribe(...a)) : this.tables.tableDescribe(...a);
+  }
 
-  tableMakeView(...a: Parameters<H["tableMakeView"]>) {
+  async tableMakeView(...a: Parameters<H["tableMakeView"]>) {
     const [, viewId, config] = a;
     const flat = !config.group_by?.length && !config.split_by?.length;
-    this.kind.set(viewId, flat ? "flat" : "grouped");
-    return this.pick(viewId).tableMakeView(...a);
+    const conn = await this.connect();
+    const handler = flat ? makeViewHandler(conn) : makeStockHandler(conn);
+    this.views.set(viewId, { conn, handler, pending: new Set(), deleting: false });
+    try {
+      await this.run(viewId, (h) => h.tableMakeView(...a));
+    } catch (e) {
+      await this.release(viewId);
+      throw e;
+    }
   }
 
-  viewColumnSize(...a: Parameters<H["viewColumnSize"]>) { return this.pick(a[0]).viewColumnSize(...a); }
-  viewSize(...a: Parameters<H["viewSize"]>) { return this.pick(a[0]).viewSize(...a); }
-  viewExpand(...a: Parameters<H["viewExpand"]>) { return this.pick(a[0]).viewExpand(...a); }
-  viewCollapse(...a: Parameters<H["viewCollapse"]>) { return this.pick(a[0]).viewCollapse(...a); }
-  viewSetDepth(...a: Parameters<H["viewSetDepth"]>) { return this.pick(a[0]).viewSetDepth(...a); }
-  viewMakeTable(...a: Parameters<H["viewMakeTable"]>) { return this.pick(a[0]).viewMakeTable(...a); }
-  viewGetMinMax(...a: Parameters<H["viewGetMinMax"]>) { return this.pick(a[0]).viewGetMinMax(...a); }
-  viewGetData(...a: Parameters<H["viewGetData"]>) { return this.pick(a[0]).viewGetData(...a); }
+  viewColumnSize(...a: Parameters<H["viewColumnSize"]>) { return this.run(a[0], (h) => h.viewColumnSize(...a)); }
+  viewSize(...a: Parameters<H["viewSize"]>) { return this.run(a[0], (h) => h.viewSize(...a)); }
+  viewExpand(...a: Parameters<H["viewExpand"]>) { return this.run(a[0], (h) => h.viewExpand(...a)); }
+  viewCollapse(...a: Parameters<H["viewCollapse"]>) { return this.run(a[0], (h) => h.viewCollapse(...a)); }
+  viewSetDepth(...a: Parameters<H["viewSetDepth"]>) { return this.run(a[0], (h) => h.viewSetDepth(...a)); }
+  viewMakeTable(...a: Parameters<H["viewMakeTable"]>) { return this.run(a[0], (h) => h.viewMakeTable(...a)); }
+  viewGetMinMax(...a: Parameters<H["viewGetMinMax"]>) { return this.run(a[0], (h) => h.viewGetMinMax(...a)); }
+  viewGetData(...a: Parameters<H["viewGetData"]>) { return this.run(a[0], (h) => h.viewGetData(...a)); }
 
+  /**
+   * Closed or replaced chart: stops the view's running query, waits for its calls to settle, then closes its
+   * connection (its temporary table or view goes with it).
+   */
   async viewDelete(viewId: string) {
-    await this.pick(viewId).viewDelete(viewId);
-    this.kind.delete(viewId);
+    await this.release(viewId);
+  }
+
+  /** Stops the running queries of all views (data root change, shutdown). */
+  interrupt() {
+    for (const { conn } of this.views.values()) conn.interrupt();
+  }
+
+  /** Closes all view connections, once idle (data root change, shutdown). */
+  async close() {
+    await Promise.all([...this.views.keys()].map((viewId) => this.release(viewId)));
+    (this.tables as unknown as Internals).sqlBuilder.free();
+  }
+
+  private async release(viewId: string) {
+    const entry = this.views.get(viewId);
+    if (entry === undefined || entry.deleting) return;
+    entry.deleting = true;
+    entry.conn.interrupt();
+    await Promise.allSettled([...entry.pending]);
+    this.views.delete(viewId);
+    (entry.handler as unknown as Internals).sqlBuilder.free();
+    entry.conn.close();
   }
 }

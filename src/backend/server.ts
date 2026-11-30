@@ -40,19 +40,25 @@ export type BackendOptions = {
 export type Backend = { url: string; dataRoot: () => string; close: () => Promise<void> };
 
 /** Everything tied to a data root: allowed_directories cannot change, so a new root means a new DuckDB instance. */
-type DataLayer = { db: Database; ddl: NodeApiConnection; virtualServer: VirtualServer; sources: SourceRegistry };
+type DataLayer = { db: Database; ddl: NodeApiConnection; handler: HybridHandler; virtualServer: VirtualServer; sources: SourceRegistry };
 
 async function openDataLayer(root: string, options: BackendOptions): Promise<DataLayer> {
   // real path (no 8.3 short names, no link): DuckDB compares file paths with allowed_directories as strings
   const dataRoot = realpathSync.native(path.resolve(root));
   const db = await openDatabase({ allowedDirectories: [dataRoot], threads: options.threads, memoryLimit: options.memoryLimit });
-  const virtualServer = new VirtualServer(new HybridHandler(db.connection));
+  // one connection per Perspective view (see hybridHandler.ts)
+  const handler = new HybridHandler(async () => new NodeApiConnection(await db.instance.connect()));
+  const virtualServer = new VirtualServer(handler);
   // DDL on its own connection: views are shared by all connections of the instance
   const ddl = new NodeApiConnection(await db.instance.connect());
-  return { db, ddl, virtualServer, sources: new SourceRegistry(ddl, dataRoot) };
+  return { db, ddl, handler, virtualServer, sources: new SourceRegistry(ddl, dataRoot) };
 }
 
-function closeDataLayer(layer: DataLayer) {
+/** Interrupts the running queries, then closes the connections once idle, then the instance. */
+async function closeDataLayer(layer: DataLayer) {
+  layer.handler.interrupt();
+  layer.ddl.interrupt();
+  await layer.handler.close();
   layer.ddl.close();
   layer.db.connection.close();
   layer.db.instance.closeSync();
@@ -125,10 +131,7 @@ export async function startBackend(options: BackendOptions): Promise<Backend> {
     epoch++;
     // Perspective clients of the previous instance: their tables no longer exist
     for (const client of wss.clients) client.terminate();
-    previous.db.connection.interrupt();
-    previous.ddl.interrupt();
-    // let interrupted queries fail before closing their connections
-    setTimeout(() => closeDataLayer(previous), 1000);
+    void closeDataLayer(previous).catch((e: unknown) => console.error("[backend] closing the previous data root:", e));
     console.log(`[backend] data root: ${next.sources.root}`);
     return true;
   }
@@ -197,7 +200,7 @@ export async function startBackend(options: BackendOptions): Promise<Backend> {
       await new Promise<void>((resolve) => wss.close(() => resolve()));
       await new Promise<void>((resolve) => apiWss.close(() => resolve()));
       await new Promise<void>((resolve) => httpServer.close(() => resolve()));
-      closeDataLayer(layer);
+      await closeDataLayer(layer);
     },
   };
 }

@@ -115,11 +115,30 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
   - la série filtrée reste rapide (spike : 1 s) grâce au tri des données par série.
 - Le temps d'affichage ressenti par l'utilisatrice (moins d'une minute pour `view_hour_big` en tableau, test manuel) est cohérent avec ces mesures, et ne tient pas compte du rendu du viewer.
 
-**Problèmes trouvés par le test de volume (non corrigés)**
-- **Requêtes en série** : tout le backend passe par **une seule connexion DuckDB**. Une requête lourde bloque donc tous les graphes, y compris ceux des autres onglets : une série qui prend 0,5 s seule a pris 32 s (A) et 69 s (B) pendant un gros `group_by`, et les 4 graphes lancés ensemble se terminent au même instant. Une piste serait un ensemble de connexions, mais les tables et vues temporaires du handler sont propres à une connexion : à concevoir, puis à valider avec l'utilisatrice avant J3, car l'assistant peut créer plusieurs graphes lourds d'un coup.
+**Problèmes trouvés par le test de volume**
+- **Corrigé : requêtes en série.** Tout le backend passait par **une seule connexion DuckDB**, et une connexion exécute ses requêtes une par une. Une requête lourde bloquait donc tous les graphes, y compris ceux des autres onglets : une série qui prend 0,5 s seule a pris 32 s (A) et 69 s (B) pendant un gros `group_by`, et les 4 graphes lancés ensemble se terminaient au même instant. Un test a montré que le serveur virtuel de Perspective, lui, envoie bien les requêtes en parallèle : le blocage venait de la connexion.
+  - **Solution : une connexion DuckDB par vue Perspective** (`hybridHandler.ts`). Une connexion est ouverte à la création de la vue et garde sa table ou vue temporaire. Les appels sur une table (liste, schéma, taille) utilisent une connexion de courte durée. Le serveur virtuel appelle aussi `tableSchema` et les autres méthodes de table avec l'identifiant d'une vue : ces appels passent alors par la connexion de cette vue. À la suppression d'une vue, sa requête en cours est interrompue (`interrupt`), puis sa connexion est fermée une fois inactive. Fermer une connexion qui a encore une requête en file provoquait des erreurs `bad_weak_ptr` : les appels en cours sont donc suivis vue par vue. Au changement de racine, les requêtes de toutes les vues sont interrompues, puis leurs connexions fermées.
+  - Vérifié (test Node sur `C:\rte-volume`) :
+    - une série lancée pendant le gros `group_by` répond en 1,8 s ;
+    - une petite table à plat s'affiche en 0,3 s pendant ce même calcul ;
+    - le `group_by` seul n'est pas plus lent qu'avec l'ancien code (58 à 70 s contre 66 à 76 s, mesurés le même jour) ;
+    - sur une connexion de vue, les réglages de sécurité sont bien appliqués (`enable_external_access=false`, `lock_configuration=true`, ordre des nuls), et la lecture de `C:/Windows/win.ini` est refusée.
+  - Vérifié dans l'exe (`scripts/measure-volume.mjs`, passes A2 et B2, le même jour) : la machine était ce jour-là environ deux fois plus lente que lors des passes A et B (série seule : 1,2 s au lieu de 0,6 s ; `group_by` complet : 48 s en A2, 77 s en B2), donc seuls les écarts relatifs comptent.
+
+    | Mesure | A2 | B2 |
+    |---|---|---|
+    | 4 graphes lancés ensemble (à plat moyen / série / groupé moyen / groupé gros) | 0,2 / 3,6 / 0,5 / 20,6 s | 0,2 / 4,3 / 0,6 / 29 s |
+    | Série rapide lancée pendant le gros `group_by` | 5,6 s | 1,6 s |
+    | Pic de mémoire (privée) | 1,70 Gio | 1,21 Gio |
+    | Dossier temporaire | vide | vide |
+
+    Avant ce correctif, les 4 graphes se terminaient tous ensemble, et la série rapide attendait la fin du gros calcul.
+- **Supprimer une vue pendant qu'une de ses lectures est en cours fait planter le backend** (`attempted to take ownership of Rust value while it was borrowed`, dans le WASM du serveur virtuel). C'est un défaut de Perspective, qui existait déjà avant la connexion par vue : l'ancien code plante de la même façon. Supprimer une *autre* vue pendant la lecture ne pose aucun problème, même depuis un autre client. Reproduit avec un client Node qui appelle `view.delete()` pendant un `to_columns` ; je n'ai pas vérifié si le vrai viewer peut le déclencher (fermer un graphe pendant un défilement lent, par exemple). **À tester dans l'exe avant la démo** ; parade possible : sérialiser les requêtes de chaque client WebSocket et donner un client Perspective à chaque viewer.
+- **Grille à plat au-delà de 2³² lignes** : dans le navigateur de test, `view_hour_big` (6,75 milliards de lignes) et `all__view_hour_big` restent vides. Le viewer compte les lignes (`COUNT(*)`) mais ne demande jamais de données, avec l'ancien code comme avec le nouveau. `view_hour_mid_1` (154 millions de lignes) s'affiche normalement. Plafonner le compte à 2 milliards n'a rien changé, et j'ai retiré cet essai. Or l'utilisatrice avait vu `view_hour_big` s'afficher dans l'exe : c'est peut-être un effet de la très petite fenêtre du navigateur de test. **À revérifier dans l'exe.**
 - **Taille de table plafonnée à 2³²−1** : `table.size()` renvoie 4 294 967 295 pour 13,5 milliards de lignes (compteur sur 32 bits côté Perspective), et `view.num_rows()` d'une vue à plat renvoie -1. La grille ne peut donc pas atteindre les lignes au-delà de la 4,29 milliardième. Affichage seulement : filtres et regroupements portent sur toutes les lignes.
 - **Défilement lointain lent** : chaque page est lue par `LIMIT/OFFSET`, et le coût croît avec la position (33 s en fin de vue). Sans gravité si on filtre avant d'afficher à plat, ce qui est l'usage attendu.
-- Une requête abandonnée (viewer modifié ou fermé) n'est pas interrompue : elle continue d'occuper la connexion (lié au premier point, non mesuré séparément).
+- Corrigé avec la connexion par vue : une requête abandonnée (viewer modifié ou fermé) n'était pas interrompue. Elle est désormais interrompue à la suppression de sa vue.
+- Développement : `DASHBOARD_PORT=<port> node src/backend/cli.ts <racine> --static` lance un second backend à côté de `npm run dev`, sans le toucher.
 
 **Vérifié**
 - `UNION ALL BY NAME` promeut BIGINT + VARCHAR en VARCHAR ; une vue combinée remplacée reste utilisable par un viewer déjà ouvert (les vues DuckDB sont résolues à l'exécution).

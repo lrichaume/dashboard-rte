@@ -1,6 +1,7 @@
 // Standalone backend for development: `npm run dev` (with Vite) or `node src/backend/cli.ts [dataRoot]`.
 // The UI is served by Vite (http://127.0.0.1:5173), which proxies the WebSocket to this process.
 // With `--static`, the built UI (dist/) is served too: open the printed URL without Vite.
+// DASHBOARD_PORT=<port> runs a second backend next to `npm run dev` (e.g. with --static on other data).
 import path from "node:path";
 import { DEV_BACKEND_PORT, DEV_WEB_PORT } from "../shared/protocol.ts";
 import { startBackend } from "./server.ts";
@@ -12,7 +13,7 @@ const dataRoot = args.find((a) => !a.startsWith("--")) ?? path.join(root, "data"
 const serveStatic = args.includes("--static");
 
 const backend = await startBackend({
-  port: DEV_BACKEND_PORT,
+  port: Number(process.env.DASHBOARD_PORT) || DEV_BACKEND_PORT,
   dataRoot,
   staticDir: serveStatic ? path.join(root, "dist") : undefined,
   extraOrigins: [`http://127.0.0.1:${DEV_WEB_PORT}`, `http://localhost:${DEV_WEB_PORT}`],
