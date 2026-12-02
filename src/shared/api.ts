@@ -45,6 +45,18 @@ export type ProviderCheck = {
   modelFound: boolean | undefined;
 };
 
+/** One line of the assistant panel. */
+export type ChatEntry =
+  | { kind: "user"; text: string }
+  | { kind: "assistant"; text: string }
+  /** A tool call made by the assistant: readable label, and the error sent back to the model if it failed. */
+  | { kind: "action"; tool: string; label: string; ok: boolean; error?: string; warning?: string }
+  /** The run stopped (provider error, limit reached, cancelled). */
+  | { kind: "error"; text: string };
+
+/** Conversation with the assistant (one, kept in the backend's memory). */
+export type AssistantInfo = { entries: ChatEntry[]; busy: boolean };
+
 /** Methods: name -> params and result. */
 export type ApiMethods = {
   getSources: { params: Record<string, never>; result: Sources };
@@ -60,11 +72,21 @@ export type ApiMethods = {
   setProvider: { params: ProviderInput; result: ProviderInfo };
   /** Checks the URL and the key (lists the server's models); rejects with a readable error. */
   testProvider: { params: Record<string, never>; result: ProviderCheck };
+  getAssistant: { params: Record<string, never>; result: AssistantInfo };
+  /** Starts a run on a user message (refused while another runs); progress comes as "assistant" events. */
+  assistantSend: { params: { text: string }; result: null };
+  /** Cancels the current run (the LLM request is aborted; the actions already applied stay). */
+  assistantStop: { params: Record<string, never>; result: null };
+  /** Starts a new conversation (cancels the current run). */
+  assistantReset: { params: Record<string, never>; result: null };
 };
 export type ApiMethod = keyof ApiMethods;
 
 export type ApiRequest = { [M in ApiMethod]: { id: number; method: M; params: ApiMethods[M]["params"] } }[ApiMethod];
 export type ApiResponse = { id: number; result: unknown } | { id: number; error: string };
 /** Pushed by the backend to every connected UI. */
-export type ApiEvent = { event: "sources"; data: Sources } | { event: "state"; data: AppState };
+export type ApiEvent =
+  | { event: "sources"; data: Sources }
+  | { event: "state"; data: AppState }
+  | { event: "assistant"; data: AssistantInfo };
 export type ApiMessage = ApiResponse | ApiEvent;

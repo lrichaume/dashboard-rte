@@ -5,7 +5,8 @@ import type { ApiEvent, ApiMethod, ApiMethods, ApiResponse, ProviderInput, Sourc
 import { AppStateStore } from "./appState.ts";
 import type { ChartContext } from "./assistant/chartSpec.ts";
 import { ToolError } from "./assistant/errors.ts";
-import type { ToolHost } from "./assistant/tools.ts";
+import { Assistant } from "./assistant/loop.ts";
+import { ALL_TOOLS, type ToolHost } from "./assistant/tools.ts";
 import type { HybridHandler } from "./hybridHandler.ts";
 import { ProviderStore } from "./llm/settings.ts";
 import type { FetchFn } from "./llm/types.ts";
@@ -58,6 +59,7 @@ export class ApiServer {
   readonly llm: ProviderStore;
   /** Backend access for the assistant tools: same sources and state as the UI. */
   readonly toolHost: ToolHost;
+  readonly assistant: Assistant;
 
   constructor(backend: ApiBackend) {
     this.llm = new ProviderStore(backend.llmFetch, backend.initialProvider);
@@ -78,6 +80,7 @@ export class ApiServer {
       dispatch: (action) => this.state.dispatch(action),
       chartContext: (table) => chartContext(backend.sources(), backend.handler(), table),
     };
+    this.assistant = new Assistant(ALL_TOOLS, this.toolHost, () => this.llm.provider(), (data) => this.broadcast({ event: "assistant", data }));
     this.handlers = {
       getSources: () => Promise.resolve(sources()),
       openFolder: (p) => openFolder(stringParam(p, "name")),
@@ -98,6 +101,10 @@ export class ApiServer {
       getProvider: () => Promise.resolve(this.llm.info()),
       setProvider: (p) => Promise.resolve(this.llm.set(p)),
       testProvider: () => this.llm.provider().check(),
+      getAssistant: () => Promise.resolve(this.assistant.info()),
+      assistantSend: (p) => Promise.resolve(this.assistant.send(p.text)).then(() => null),
+      assistantStop: () => Promise.resolve(this.assistant.stop()).then(() => null),
+      assistantReset: () => Promise.resolve(this.assistant.reset()).then(() => null),
     };
   }
 

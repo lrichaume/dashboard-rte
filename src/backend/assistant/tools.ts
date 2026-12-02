@@ -194,6 +194,43 @@ function specOf(input: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.keys(SPEC_PROPERTIES).filter((k) => input[k] !== undefined).map((k) => [k, input[k]]));
 }
 
+const MIXING_TIMEOUT_MS = 10_000;
+
+/**
+ * Generic check of a grouped chart (no business rule): a dimension column that is neither grouped, split
+ * nor filtered to one value, and has several values under the chart's filters, is mixed into each point by
+ * the aggregate (e.g. two scenarios summed). Returns a warning for the model, or undefined. Only `==` and
+ * `in` filters narrow the rows here (others are ignored: the check may then over-warn). Never fails the call.
+ */
+async function mixingWarning(table: string, config: Record<string, unknown>, host: ToolHost): Promise<string | undefined> {
+  const list = (key: string) => (Array.isArray(config[key]) ? (config[key] as unknown[]) : []);
+  if (list("group_by").length === 0) return undefined;
+  try {
+    const schema = await host.sources().schema(table);
+    const where: { column: string; values: (string | number | boolean)[] }[] = [];
+    const single = new Set<string>();
+    for (const f of list("filter")) {
+      const [column, op, value] = f as [string, string, unknown];
+      const values = op === "==" ? [value] : op === "in" && Array.isArray(value) ? value : undefined;
+      if (values === undefined || !values.every((v) => ["string", "number", "boolean"].includes(typeof v))) continue;
+      where.push({ column, values: values as (string | number | boolean)[] });
+      if (values.length === 1) single.add(column);
+    }
+    const used = new Set([...list("group_by"), ...list("split_by")].map(String));
+    const candidates = schema.filter((c) => !isMeasureType(c.type) && !used.has(c.name) && !single.has(c.name)).map((c) => c.name);
+    const counts = await host.sources().distinctCounts(table, candidates, where, MIXING_TIMEOUT_MS);
+    const mixed = Object.entries(counts).filter(([, n]) => n > 1);
+    if (mixed.length === 0) return undefined;
+    return (
+      `under this chart's filters, ${mixed.map(([c, n]) => `"${c}" has ${n} values`).join(", ")}: ` +
+      "each point aggregates all of them together. If they are different cases (e.g. scenarios, statistics), " +
+      "fix the chart with update_chart: filter one value (see distinct_values), or add the column to split_by, or explain to the user why mixing them is intended."
+    );
+  } catch {
+    return undefined; // too slow on a very large table, or anything else: no warning
+  }
+}
+
 const tabIdParam = { type: "string", description: "tab_id from create_tab or get_dashboard." };
 const blockIdParam = { type: "string", description: "block_id from add_chart or get_dashboard." };
 
@@ -254,7 +291,8 @@ const addChart: Tool = {
     if (!host.state().tabs.some((t) => t.id === tabId)) throw new ToolError(`tab "${tabId}" does not exist (see get_dashboard)`);
     const config = await chartConfig(specOf(input), await host.chartContext(table));
     const out = host.dispatch({ type: "add_chart", tabId, table, config, ...(beside === undefined ? {} : { beside }) });
-    return { tab_id: out.tabId, block_id: out.blockId, chart: chartSummary(config) };
+    const warning = await mixingWarning(table, config, host);
+    return { tab_id: out.tabId, block_id: out.blockId, chart: chartSummary(config), ...(warning === undefined ? {} : { warning }) };
   },
 };
 
@@ -274,7 +312,8 @@ const updateChart: Tool = {
     if (Object.keys(spec).length === 0 && table === block.table) throw new ToolError("nothing to change: give at least one chart setting or a table");
     const config = await chartConfig(spec, await host.chartContext(table), block.config);
     host.dispatch({ type: "update_chart", blockId, config, origin: "assistant", ...(table === block.table ? {} : { table }) });
-    return { block_id: blockId, table, chart: chartSummary(config) };
+    const warning = await mixingWarning(table, config, host);
+    return { block_id: blockId, table, chart: chartSummary(config), ...(warning === undefined ? {} : { warning }) };
   },
 };
 

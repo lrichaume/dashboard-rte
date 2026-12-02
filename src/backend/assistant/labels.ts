@@ -1,0 +1,57 @@
+// Readable labels of the assistant's tool calls, shown in the chat panel ("Created tab FR", "Added a Y Line chart...").
+import type { ToolHost, ToolOutcome } from "./tools.ts";
+
+const s = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v));
+/** "memory.all__view_hour_area" -> "all__view_hour_area". */
+const table = (v: unknown) => s(v).replace(/^memory\./, "");
+
+function tabTitle(host: ToolHost, id: unknown): string {
+  return host.state().tabs.find((t) => t.id === id)?.title ?? s(id);
+}
+
+function filters(v: unknown): string {
+  if (!Array.isArray(v) || v.length === 0) return "";
+  const parts = v.map((f: unknown) => {
+    const { column, op, value } = (f ?? {}) as Record<string, unknown>;
+    return `${s(column)} ${s(op)}${value === undefined ? "" : ` ${s(value)}`}`;
+  });
+  return `, where ${parts.join(" and ")}`;
+}
+
+function chart(input: Record<string, unknown>): string {
+  const by = (key: string, word: string) => (Array.isArray(input[key]) && input[key].length > 0 ? `, ${word} ${input[key].join(", ")}` : "");
+  return `${s(input.plugin ?? "chart")} of ${Array.isArray(input.columns) ? input.columns.join(", ") : "?"}${by("group_by", "by")}${by("split_by", "split by")}${filters(input.filter)}`;
+}
+
+export function actionLabel(name: string, rawInput: unknown, outcome: ToolOutcome, host: ToolHost): string {
+  const input = (typeof rawInput === "object" && rawInput !== null ? rawInput : {}) as Record<string, unknown>;
+  const result = (outcome.ok ? outcome.result : {}) as Record<string, unknown>;
+  switch (name) {
+    case "list_sources":
+      return "Listed the data sources";
+    case "open_folder":
+      return `Opened folder ${s(input.folder)}`;
+    case "get_schema":
+      return `Read the columns of ${table(input.table)}`;
+    case "distinct_values":
+      return `Listed the values of ${s(input.column)} in ${table(input.table)}${Array.isArray(input.where) ? filters(input.where.map((w: unknown) => ({ ...(w as object), op: "==" }))) : ""}`;
+    case "get_dashboard":
+      return "Read the dashboard";
+    case "create_tab":
+      return `Created tab "${s(input.title)}"`;
+    case "rename_tab":
+      return `Renamed a tab to "${s(input.title)}"`;
+    case "select_tab":
+      return `Showed tab "${tabTitle(host, input.tab_id)}"`;
+    case "remove_tab":
+      return `Removed tab ${s(input.tab_id)}`;
+    case "add_chart":
+      return `Added to "${tabTitle(host, result.tab_id ?? input.tab_id)}": ${chart(input)} (${table(input.table)})`;
+    case "update_chart":
+      return `Changed a chart${input.table === undefined ? "" : ` (table ${table(input.table)})`}: ${Object.keys(input).filter((k) => k !== "block_id").join(", ")}`;
+    case "remove_block":
+      return "Removed a chart";
+    default:
+      return `Called ${name}`;
+  }
+}

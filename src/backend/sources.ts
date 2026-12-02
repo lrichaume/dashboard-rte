@@ -105,6 +105,27 @@ export class SourceRegistry {
     return { values: values.slice(0, limit), truncated: values.length > limit };
   }
 
+  /**
+   * Number of distinct values of each of `columns` (dimension columns) among the rows where each `where`
+   * column takes one of the given values. Counts only: no value is returned. Names must be columns of the
+   * table (the caller checks them against the schema); values are bound parameters, compared as text.
+   */
+  async distinctCounts(
+    table: string,
+    columns: string[],
+    where: { column: string; values: (string | number | boolean)[] }[],
+    timeoutMs: number,
+  ): Promise<Record<string, number>> {
+    if (columns.length === 0) return {};
+    const view = this.viewOf(table);
+    const conditions = where.map((w) => `CAST(${sqlIdent(w.column)} AS VARCHAR) IN (${w.values.map(() => "?").join(", ")})`);
+    const sql =
+      `SELECT ${columns.map((c, i) => `count(DISTINCT ${sqlIdent(c)}) AS c${i}`).join(", ")} FROM ${sqlIdent(view)}` +
+      (conditions.length > 0 ? ` WHERE ${conditions.join(" AND ")}` : "");
+    const [row] = await this.read((c) => c.rows(sql, where.flatMap((w) => w.values.map(String))), timeoutMs);
+    return Object.fromEntries(columns.map((c, i) => [c, Number(row[`c${i}`])]));
+  }
+
   /** Runs a read query on a short-lived connection, interrupted after `timeoutMs`. */
   private async read<T>(fn: (c: NodeApiConnection) => Promise<T>, timeoutMs: number): Promise<T> {
     const c = await this.connect();
