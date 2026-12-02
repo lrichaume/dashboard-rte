@@ -35,6 +35,7 @@ async function chartContext(sources: SourceRegistry, handler: HybridHandler, tab
     schema: (await handler.tableSchema(table)),
     aggregates: features.aggregates as ChartContext["aggregates"],
     filterOps: features.filter_ops as ChartContext["filterOps"],
+    parseSql: (sql) => sources.parseSql(sql),
     describe: async (viewConfig) => {
       const result = await handler.tableDescribe(table, viewConfig as unknown as Parameters<HybridHandler["tableDescribe"]>[1]);
       if ("config_error" in result) return { error: result.config_error, expressionSchema: {} };

@@ -20,8 +20,8 @@ export const SYSTEM_PROMPT = `You are the assistant of a dashboard application o
 - Time series: plugin "Y Line", columns ["metric_value"], group_by ["view_date"], an explicit aggregate (e.g. {"metric_value": "sum"}), filters on metric_id and metric_location.
 - With group_by, every shown column needs an aggregate.
 - Several simulations: one chart on the combined table with split_by ["simu"] (one line per simulation), unless the user asks for separate charts: then one chart per simulation table, the second placed beside the first (beside_block_id).
-- Parts of a date (the day without the time, the hour of the day, the day of the week, the month...): declare them in "derived", then use their names like columns.
-- Heatmap: group_by gives the X axis, split_by the Y axis, columns the colour (with an aggregate). E.g. dates on X and hours of the day on Y: derived {"name": "day", "part": "date"} and {"name": "hour", "part": "hour"} from view_date, group_by ["day"], split_by ["hour"], columns ["metric_value"].
+- Computed columns: when the user needs something that is not a column as is (the date without the time, the hour of the day, the day of the week, a unit conversion, a category built with CASE, part of a code...), declare it in "expressions" as a DuckDB SQL expression on the table's columns (column names in double quotes), then use its name like a column. Examples: CAST("view_date" AS DATE), hour("view_date"), isodow("view_date") (1 = Monday), date_trunc('month', "view_date"), "metric_value" / 1000, CASE WHEN hour("view_date") BETWEEN 8 AND 19 THEN 'peak' ELSE 'off-peak' END. No aggregate inside an expression: aggregates go in "aggregates". If an expression is refused, read the reason and rewrite it.
+- Heatmap: group_by gives the X axis, split_by the Y axis, columns the colour (with an aggregate). E.g. dates on X and hours of the day on Y: expressions {"day": "CAST(\\"view_date\\" AS DATE)", "hour": "hour(\\"view_date\\")"}, group_by ["day"], split_by ["hour"], columns ["metric_value"].
 - Charts one below the other: add_chart without beside_block_id (each chart gets its own row).
 - Give charts a short title.
 

@@ -196,6 +196,12 @@ function specOf(input: Record<string, unknown>): Record<string, unknown> {
 
 const MIXING_TIMEOUT_MS = 10_000;
 
+/** Whether an expression mentions a column, quoted or not (a mention inside a text constant also counts: fewer warnings). */
+function mentions(expression: string, column: string): boolean {
+  const name = column.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![A-Za-z0-9_])"?${name}"?(?![A-Za-z0-9_])`).test(expression);
+}
+
 /**
  * Generic check of a grouped chart (no business rule): a dimension column that is neither grouped, split
  * nor filtered to one value, and has several values under the chart's filters, is mixed into each point by
@@ -222,7 +228,7 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
     // a computed column in group_by / split_by (e.g. day, hour) uses the column it is computed from
     const expressions = (typeof config.expressions === "object" && config.expressions !== null ? config.expressions : {}) as Record<string, unknown>;
     for (const name of [...used])
-      if (typeof expressions[name] === "string") for (const c of inTable) if ((expressions[name]).includes(`"${c.replaceAll('"', '""')}"`)) used.add(c);
+      if (typeof expressions[name] === "string") for (const c of inTable) if (mentions(expressions[name], c)) used.add(c);
     const candidates = schema.filter((c) => !isMeasureType(c.type) && !used.has(c.name) && !single.has(c.name)).map((c) => c.name);
     const counts = await host.sources().distinctCounts(table, candidates, where, MIXING_TIMEOUT_MS);
     const mixed = Object.entries(counts).filter(([, n]) => n > 1);

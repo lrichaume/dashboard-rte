@@ -72,6 +72,20 @@ export class SourceRegistry {
   }
 
   /**
+   * DuckDB's parse tree of a SQL statement (json_serialize_sql: parsing only, nothing is bound or run) and
+   * the SQL regenerated from that tree (no comments, canonical quoting). The text is a bound parameter.
+   */
+  async parseSql(sql: string): Promise<{ ast: Record<string, unknown>; canonical: string | undefined }> {
+    return this.read(async (c) => {
+      const text = (await c.rows("SELECT json_serialize_sql(?) AS ast", [sql]))[0].ast as string;
+      const ast = JSON.parse(text) as Record<string, unknown>;
+      if (ast.error !== false) return { ast, canonical: undefined }; // syntax error: described in `ast`
+      const canonical = (await c.rows("SELECT json_deserialize_sql(?::JSON) AS s", [text]))[0].s as string;
+      return { ast, canonical };
+    }, DESCRIBE_TIMEOUT_MS);
+  }
+
+  /**
    * Distinct values of one column (at most `limit`, sorted), optionally among the rows where other columns
    * equal given values. Only for dimension columns: measures (floating-point or decimal columns) are refused,
    * as their values are confidential. Stops after `timeoutMs` on very large tables.

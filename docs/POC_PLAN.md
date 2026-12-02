@@ -249,6 +249,7 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - Demande testée : une heatmap par simu sur `view_hour_area`, le jour en X et l'heure de la journée en Y. Deux problèmes, une même cause : l'assistant ne pouvait pas séparer le jour et l'heure de `view_date` (aucune colonne calculée autorisée).
   - Les axes étaient faux : le modèle se rabattait sur `view_date` brut.
   - **Le délai de 180 s était dépassé** : le modèle tournait en rond dans son raisonnement, et rien ne limitait la longueur de sa réponse. Reproduit hors de l'application : plus de 300 s sans réponse du serveur, sur la demande comme sur la correction.
+- **Remplacé le jour même par les expressions SQL contrôlées (voir plus bas)**, trop limité : les colonnes dérivées ne couvraient que des parties de date.
 - **Colonnes dérivées** (`derived` dans la spécification de graphe) : `{name, column, part}`. Valeurs de `part` : `date` (le jour calendaire), `hour`, `day_of_week` (1 = lundi), `week`, `month`, `year`.
   - Le backend écrit lui-même le SQL DuckDB à partir de modèles fixes (`CAST(... AS DATE)`, `CAST(hour(...) AS INTEGER)`…) et le place dans `expressions`. **Le LLM ne fournit toujours aucun SQL.**
   - Contrôles : format du nom (lettres, chiffres, `_`), pas de collision avec une colonne existante, colonne source de type date, aucune clé inconnue. Les types des colonnes calculées viennent de l'essai à blanc (`expression_schema`) ; filtres, tris et agrégats s'y appliquent ensuite comme aux autres colonnes.
@@ -268,3 +269,30 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - Contre Qwen, la demande d'origine : deux heatmaps l'une sous l'autre, date en X, heure en Y, `scenario_id = 0` après vérification, résumé clair. 62 s, tour le plus long 20 s.
   - Rejouée alors que les axes étaient déjà justes, la phrase de correction (« l'axe X ne doit prendre en compte que le jour ») a été comprise comme le jour de la semaine. Formulation ambiguë : écrire « la date » ou « le jour de la semaine ».
 - Navigateur : les deux heatmaps s'affichent (date en X, heure en Y) et sont restaurées à l'identique après rechargement.
+
+**Fait : expressions SQL contrôlées pour les colonnes calculées (02/12)**
+- **Décision** : le LLM écrit lui-même les colonnes calculées en SQL DuckDB (clé `expressions` des graphes, `{nom: expression}`). Sans cela, il ne peut que refaire des graphes « simples », alors que l'outil doit permettre d'en créer de nouveaux. Cela remplace les colonnes dérivées, trop limitées. **La règle de CLAUDE.md est assouplie en conséquence** : c'est la seule exception au « jamais de SQL libre ».
+- **Contrôle** (`src/backend/assistant/expressions.ts`) :
+  - DuckDB analyse `SELECT <expression>` (`json_serialize_sql`, analyse seule, texte passé en paramètre lié).
+  - L'arbre doit contenir une seule instruction, sans `FROM`, `WHERE`, `GROUP BY`, modificateur, `WITH` ni alias, et un seul élément sélectionné.
+  - Chaque nœud doit être autorisé : colonnes de la table (noms non qualifiés), constantes, opérateurs, comparaisons, `AND`/`OR`/`NOT`, `CASE`, `CAST`, `BETWEEN`, `IN`, `IS NULL`, `COALESCE`, et fonctions scalaires d'une liste blanche (dates, calcul, texte, conditions).
+  - Tout le reste est refusé, avec un message qui nomme l'élément : sous-requête, fonction de table, lecture de fichier, réglage, environnement, agrégat (le message renvoie vers `aggregates`), fenêtre, lambda, paramètre, `*`, `COLUMNS()`, fonction qualifiée, `DISTINCT`/`FILTER` dans une fonction.
+  - **Le SQL stocké est celui que DuckDB régénère à partir de l'arbre** (`json_deserialize_sql`), jamais le texte du LLM : un commentaire `--` ne peut donc pas masquer la suite de la requête de Perspective.
+  - Ensuite, l'essai à blanc existant donne le type des colonnes calculées et attrape les erreurs de type.
+  - Limites : 10 expressions, 500 caractères chacune, nom sans guillemet ni collision avec une colonne.
+- Les expressions créées par l'utilisateur dans le viewer ne passent pas par ce contrôle (ce sont les siennes) ; `update_chart` les conserve tant que `expressions` n'est pas fourni.
+- Avertissement de mélange : une colonne citée dans une expression de `group_by` ou `split_by` compte comme utilisée, avec ou sans guillemets.
+- Prompt : quand l'utiliser, exemples (date, heure, jour de la semaine, mois, conversion d'unité, `CASE` heures pleines / creuses), pas d'agrégat dans une expression, réécrire après un refus.
+
+**Vérifié (02/12)**
+- Test Node, 52 vérifications.
+  - 9 expressions acceptées, chacune rendue par une vraie vue Perspective : heatmap jour × heure (24 heures, 7 jours), `CASE`, conversion, `regexp_extract`, `date_trunc`, `time_bucket`, `IN`/`NOT`/`LIKE`/`||`/`COALESCE`, constante contenant `--` et `;`.
+  - Une expression peut servir de mesure agrégée et de filtre.
+  - Le SQL est stocké sous sa forme canonique, sans commentaire.
+  - 28 refus, dont des sous-requêtes sur une autre table, `read_text`, `getenv`, `current_setting`, `query()`, `FROM read_csv` caché derrière un commentaire, et une seconde instruction.
+  - L'état n'est pas modifié après un refus.
+- Autres tests : outils d'écriture 38, outils de lecture 30, boucle 22.
+- Contre Qwen, deux demandes enchaînées, **56 s en tout, tour le plus long 14 s** :
+  - la heatmap date × heure par simu ;
+  - « heures pleines (8h-20h) / creuses de la France, en GWh, pour les deux simus » : `CASE`, `/ 1000`, une barre par simu, `scenario_id = 0` annoncé.
+- Navigateur : heatmap avec `hour()` brut (BIGINT), axe correct ; `viewer.save()` contient bien le SQL canonique.
