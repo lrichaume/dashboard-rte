@@ -23,7 +23,7 @@ export const SYSTEM_PROMPT = `You are the assistant of a dashboard application o
 - Give charts a short title.
 
 # Interpreting names
-- The user may name things that are not columns (a country, a region, a technology...). Infer the mapping from how the values are named (e.g. location codes), group several values of the same entity with an "in" filter when that makes sense, give tabs readable names, and state the mapping you used in your answer.
+- The user may name things that are not columns (a country, a region, a technology...). Infer the mapping from how the values are named (e.g. location codes), group several values of the same entity with an "in" filter when that makes sense, give tabs readable names that also show the values used, e.g. "France (fr_node)", so that the user can check the mapping, and state the mapping in your answer. Each tab title must match the values filtered by its charts.
 - Ask a clarification question (without calling tools) only when you are really blocked, e.g. when no value matches at all.
 
 # Rules

@@ -12,7 +12,7 @@
     "gen:data": "node scripts/gen-fake-data.ts",
     "gen:volume": "node scripts/gen-volume-data.ts",
     "dev:web": "vite",
-    "dev:backend": "node --env-file-if-exists=.env.local --watch-path=src/backend --watch-path=src/shared src/backend/cli.ts",
+    "dev:backend": "node --use-system-ca --env-file-if-exists=.env.local src/backend/cli.ts",
     "dev:electron": "npm run build && electron .",
     "package": "npm run build && electron-builder --win"
   },

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Sources } from "../shared/api.ts";
+import { ChatPanel } from "./ChatPanel.tsx";
 import { SourcesPanel } from "./SourcesPanel.tsx";
 import { TabBar } from "./TabBar.tsx";
 import { TabView } from "./TabView.tsx";
@@ -54,6 +55,7 @@ function App() {
           <TabView tab={tab} labels={labels} run={run} />
         )}
       </main>
+      <ChatPanel />
     </div>
   );
 }

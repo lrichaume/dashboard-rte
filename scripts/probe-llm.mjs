@@ -3,7 +3,7 @@
 //   node --env-file=.env.local scripts/probe-llm.mjs
 // with LLM_BASE_URL (e.g. https://host/v1), LLM_MODEL and LLM_API_KEY. The key is never printed.
 // Fake tools only: no data file is read, nothing is sent but the prompts below.
-// Corporate certificate errors: add --use-system-ca (Windows certificate store).
+// The internal server needs the corporate CA of the Windows certificate store: run with --use-system-ca.
 
 const base = (process.env.LLM_BASE_URL ?? "").replace(/\/+$/, "").replace(/\/chat\/completions$/, "");
 const model = process.env.LLM_MODEL ?? "";
