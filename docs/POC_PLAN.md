@@ -231,4 +231,16 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - Scénario de démo saisi dans le panneau : 7 onglets « Pays (code) », chaque graphe filtre le lieu de son titre (vérifié par `viewer.save()`), une courbe par simu et par `scenario_id` (choix du modèle après l'avertissement, annoncé dans sa réponse). Durée très variable selon la charge du serveur : 28 à 102 s sur quatre essais.
 - Réglages : modèle inexistant signalé avec la liste des modèles du serveur ; retour au bon modèle : « Connected », clé conservée.
 - **Erreur constatée une fois sur cinq essais** (avant la consigne sur les titres) : le modèle a créé un onglet « Autriche » et décalé toute la correspondance d'un cran dans sa réponse. Le modèle n'est pas totalement déterministe malgré `temperature: 0`. Les titres avec code rendent maintenant une telle erreur visible.
-- Pas encore testé : l'écran de réglages au premier lancement (sans fournisseur), qui ne se produit que dans l'exe (en dev, `.env.local` configure le fournisseur).
+- Premier lancement sans fournisseur : vérifié dans l'exe le 02/12 (étape 8), par le canal `/api` seulement (voir ci-dessous).
+
+**Vérifié dans l'exe empaqueté (étape 8, 02/12)**
+- Script : `node --env-file=.env.local scripts/check-exe-assistant.mjs . "release/win-unpacked/Dashboard RTE.exe" [--demo]`. Il lance l'exe sans aucune variable `LLM_*` ni `NODE_USE_SYSTEM_CA`, puis le pilote par `/api` comme l'interface. Avec `--demo`, il saisit le fournisseur comme l'écran de réglages, à partir de son propre environnement (la clé n'est jamais affichée).
+- Premier lancement : aucun fournisseur (`getProvider` renvoie `null`), et l'envoi d'un message est refusé avec un message lisible.
+- Fournisseur saisi : la clé n'est pas renvoyée. `testProvider` passe par `net.fetch` en 0,4 s : le certificat de l'entreprise est bien trouvé dans le magasin Windows, sans réglage.
+- **Scénario de démo dans l'exe : 56 s, 28 actions, aucun refus.**
+  - 7 onglets « Pays (code) » sur la table combinée `all__view_hour_area`, avec les bons filtres de lieu, `scenario_id = 0` et une courbe par simu.
+  - La correspondance retenue est annoncée dans la réponse.
+
+**Problèmes connus (étape 8)**
+- **La capture d'écran de test (`DASHBOARD_SCREENSHOT`) ne fonctionne plus** : `capturePage` échoue (`UnknownVizError`), même avec `--disable-gpu`. Elle fonctionnait en J1 et J2. La cause est probablement l'environnement (session Windows) et non le code. Le panneau de l'assistant dans l'exe n'a donc pas été vu en capture : il a été vérifié dans le navigateur (même interface, construite par `vite build`) et par `/api` dans l'exe. **À regarder à la main avant la démo.**
+- L'onglet vide « Tab 1 » de démarrage reste en tête quand l'assistant crée ses onglets. Gêne mineure : on peut le fermer, ou demander à l'assistant de le supprimer.
