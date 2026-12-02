@@ -53,11 +53,12 @@ async function openDataLayer(root: string, options: BackendOptions): Promise<Dat
   const dataRoot = realpathSync.native(path.resolve(root));
   const db = await openDatabase({ allowedDirectories: [dataRoot], threads: options.threads, memoryLimit: options.memoryLimit });
   // one connection per Perspective view (see hybridHandler.ts)
-  const handler = new HybridHandler(async () => new NodeApiConnection(await db.instance.connect()));
+  const connect = async () => new NodeApiConnection(await db.instance.connect());
+  const handler = new HybridHandler(connect);
   const virtualServer = new VirtualServer(handler);
   // DDL on its own connection: views are shared by all connections of the instance
   const ddl = new NodeApiConnection(await db.instance.connect());
-  return { db, ddl, handler, virtualServer, sources: new SourceRegistry(ddl, dataRoot) };
+  return { db, ddl, handler, virtualServer, sources: new SourceRegistry(ddl, dataRoot, connect) };
 }
 
 /** Interrupts the running queries, then closes the connections once idle, then the instance. */

@@ -7,6 +7,7 @@
 import { readdirSync, realpathSync, type Dirent } from "node:fs";
 import path from "node:path";
 import type { CombinedInfo, FolderInfo, Sources } from "../shared/api.ts";
+import type { Json } from "@duckdb/node-api";
 import { sqlIdent, sqlString, type NodeApiConnection } from "./duckdb.ts";
 
 const READERS: Record<string, string> = { ".parquet": "read_parquet", ".csv": "read_csv" };
@@ -27,7 +28,14 @@ function unique(id: string, taken: Set<string>): string {
   return out;
 }
 
-const perspectiveTable = (view: string) => `memory.${view}`;
+const PERSPECTIVE_SCHEMA = "memory.";
+const perspectiveTable = (view: string) => `${PERSPECTIVE_SCHEMA}${view}`;
+const DESCRIBE_TIMEOUT_MS = 10_000;
+
+export type ColumnInfo = { name: string; type: string };
+
+/** Floating-point and decimal columns hold measures (e.g. metric_value): their values are never listed. */
+export const isMeasureType = (type: string) => /^(DOUBLE|FLOAT|REAL|DECIMAL)/i.test(type);
 
 function dataFiles(dir: string): Dirent[] {
   return readdirSync(dir, { withFileTypes: true })
@@ -43,10 +51,83 @@ export class SourceRegistry {
   /** DDL statements are serialized: two concurrent openFolder calls would race on the combined views. */
   private queue: Promise<unknown> = Promise.resolve();
 
-  /** `conn` should be a dedicated connection (views it creates are visible to the handler's connection). */
-  constructor(conn: NodeApiConnection, root: string) {
+  private readonly connect: () => Promise<NodeApiConnection>;
+
+  /**
+   * `conn` should be a dedicated connection (views it creates are visible to the handler's connection);
+   * `connect` opens a short-lived connection for read queries (schema, distinct values), which then never
+   * wait behind a DDL statement or a chart's query.
+   */
+  constructor(conn: NodeApiConnection, root: string, connect: () => Promise<NodeApiConnection>) {
     this.conn = conn;
     this.root = realpathSync.native(root);
+    this.connect = connect;
+  }
+
+  /** Columns of an exposed table, in file order, with their DuckDB types. */
+  async schema(table: string): Promise<ColumnInfo[]> {
+    const view = this.viewOf(table);
+    const rows = await this.read((c) => c.rows(`DESCRIBE SELECT * FROM ${sqlIdent(view)}`), DESCRIBE_TIMEOUT_MS);
+    return rows.map((r) => ({ name: r.column_name as string, type: r.column_type as string }));
+  }
+
+  /**
+   * Distinct values of one column (at most `limit`, sorted), optionally among the rows where other columns
+   * equal given values. Only for dimension columns: measures (floating-point or decimal columns) are refused,
+   * as their values are confidential. Stops after `timeoutMs` on very large tables.
+   */
+  async distinctValues(
+    table: string,
+    column: string,
+    where: { column: string; value: string | number | boolean }[],
+    limit: number,
+    timeoutMs: number,
+  ): Promise<{ values: Json[]; truncated: boolean }> {
+    const view = this.viewOf(table);
+    const columns = await this.schema(table);
+    const typeOf = (name: string) => {
+      const col = columns.find((c) => c.name === name);
+      if (col === undefined) throw new Error(`column "${name}" does not exist in ${table} (columns: ${columns.map((c) => c.name).join(", ")})`);
+      return col.type;
+    };
+    if (isMeasureType(typeOf(column))) throw new Error(`column "${column}" holds measures (${typeOf(column)}): its values cannot be listed`);
+    const conditions = where.map((w) => {
+      if (isMeasureType(typeOf(w.column))) throw new Error(`column "${w.column}" holds measures: it cannot be used as a condition`);
+      // compared as text: the value comes from the LLM and the column type may differ between files
+      return `CAST(${sqlIdent(w.column)} AS VARCHAR) = ?`;
+    });
+    const sql =
+      `SELECT DISTINCT ${sqlIdent(column)} AS v FROM ${sqlIdent(view)}` +
+      (conditions.length > 0 ? ` WHERE ${conditions.join(" AND ")}` : "") +
+      ` ORDER BY 1 NULLS LAST LIMIT ${limit + 1}`;
+    const rows = await this.read((c) => c.rows(sql, where.map((w) => String(w.value))), timeoutMs);
+    const values = rows.map((r) => r.v);
+    return { values: values.slice(0, limit), truncated: values.length > limit };
+  }
+
+  /** Runs a read query on a short-lived connection, interrupted after `timeoutMs`. */
+  private async read<T>(fn: (c: NodeApiConnection) => Promise<T>, timeoutMs: number): Promise<T> {
+    const c = await this.connect();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      c.interrupt();
+    }, timeoutMs);
+    try {
+      return await fn(c);
+    } catch (e) {
+      if (timedOut) throw new Error(`query stopped after ${timeoutMs / 1000} s (table too large): add conditions to narrow it`, { cause: e });
+      throw e;
+    } finally {
+      clearTimeout(timer);
+      c.close();
+    }
+  }
+
+  /** DuckDB view of an exposed Perspective table (`memory.<view>`); throws if it is not exposed. */
+  private viewOf(table: string): string {
+    if (!this.tables().has(table)) throw new Error(`table "${table}" does not exist (is its folder open? see list_sources)`);
+    return table.slice(PERSPECTIVE_SCHEMA.length);
   }
 
   /** Direct subfolders of the root that contain at least one data file. */
@@ -156,7 +237,7 @@ export class SourceRegistry {
     }
     const kept = new Set(next.map((c) => c.table));
     for (const old of this.combined)
-      if (!kept.has(old.table)) await this.conn.run(`DROP VIEW IF EXISTS ${sqlIdent(old.table.slice("memory.".length))}`);
+      if (!kept.has(old.table)) await this.conn.run(`DROP VIEW IF EXISTS ${sqlIdent(old.table.slice(PERSPECTIVE_SCHEMA.length))}`);
     this.combined = next;
   }
 }

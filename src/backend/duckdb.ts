@@ -4,7 +4,7 @@
 // Ported from reference/spike/duckdb_native_server.mjs (tested on 2 billion rows, undocumented by Perspective).
 import os from "node:os";
 import path from "node:path";
-import { DuckDBInstance, type DuckDBConnection, type DuckDBResultReader, type DuckDBType } from "@duckdb/node-api";
+import { DuckDBInstance, type DuckDBConnection, type DuckDBResultReader, type DuckDBType, type Json } from "@duckdb/node-api";
 import * as arrow from "apache-arrow";
 
 export type DuckDBOptions = {
@@ -69,6 +69,17 @@ export class NodeApiConnection {
   /** Runs a statement built by the backend (never by the LLM). */
   async run(sql: string): Promise<void> {
     await this.conn.run(sql);
+  }
+
+  /**
+   * Rows as JSON objects, for the backend's own small queries (schema, distinct values). The SQL is built by
+   * the backend; values from outside (LLM, UI) are passed as bound parameters, never in the SQL text.
+   */
+  async rows(sql: string, values: (string | number | boolean)[] = []): Promise<Record<string, Json>[]> {
+    const t0 = performance.now();
+    const reader = await this.conn.runAndReadAll(sql, values);
+    if (this.log) console.log(`[sql ${(performance.now() - t0).toFixed(0)} ms] ${sql.slice(0, 160)}`);
+    return reader.getRowObjectsJson();
   }
 
   /** Stops the running query, if any (it then fails). */

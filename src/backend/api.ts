@@ -3,6 +3,7 @@
 import type { WebSocket } from "ws";
 import type { ApiEvent, ApiMethod, ApiMethods, ApiResponse, ProviderInput, Sources } from "../shared/api.ts";
 import { AppStateStore } from "./appState.ts";
+import type { ToolHost } from "./assistant/tools.ts";
 import { ProviderStore } from "./llm/settings.ts";
 import type { FetchFn } from "./llm/types.ts";
 import type { SourceRegistry } from "./sources.ts";
@@ -32,6 +33,8 @@ export class ApiServer {
   private readonly handlers: Handlers;
   readonly state: AppStateStore;
   readonly llm: ProviderStore;
+  /** Backend access for the assistant tools: same sources and state as the UI. */
+  readonly toolHost: ToolHost;
 
   constructor(backend: ApiBackend) {
     this.llm = new ProviderStore(backend.llmFetch, backend.initialProvider);
@@ -40,13 +43,15 @@ export class ApiServer {
       () => backend.sources().tables(),
       (data) => this.broadcast({ event: "state", data }),
     );
+    const openFolder = async (name: string) => {
+      const result = await backend.sources().openFolder(name);
+      this.broadcast({ event: "sources", data: sources() });
+      return result;
+    };
+    this.toolHost = { sources: backend.sources, openFolder, state: () => this.state.get() };
     this.handlers = {
       getSources: () => Promise.resolve(sources()),
-      openFolder: async (p) => {
-        const result = await backend.sources().openFolder(stringParam(p, "name"));
-        this.broadcast({ event: "sources", data: sources() });
-        return result;
-      },
+      openFolder: (p) => openFolder(stringParam(p, "name")),
       closeFolder: async (p) => {
         const result = await backend.sources().closeFolder(stringParam(p, "name"));
         this.broadcast({ event: "sources", data: sources() });
