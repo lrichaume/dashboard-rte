@@ -150,6 +150,7 @@ export async function startBackend(options: BackendOptions): Promise<Backend> {
     chooseDataRoot: pickFolder === undefined ? undefined : serializeCalls(changeDataRoot),
     llmFetch: options.llmFetch ?? ((url, init) => fetch(url, init)),
     initialProvider: options.llmProvider,
+    handler: () => layer.handler,
   });
 
   const httpServer = http.createServer((req, res) => {

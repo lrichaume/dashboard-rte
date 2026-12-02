@@ -3,7 +3,10 @@
 import type { WebSocket } from "ws";
 import type { ApiEvent, ApiMethod, ApiMethods, ApiResponse, ProviderInput, Sources } from "../shared/api.ts";
 import { AppStateStore } from "./appState.ts";
+import type { ChartContext } from "./assistant/chartSpec.ts";
+import { ToolError } from "./assistant/errors.ts";
 import type { ToolHost } from "./assistant/tools.ts";
+import type { HybridHandler } from "./hybridHandler.ts";
 import { ProviderStore } from "./llm/settings.ts";
 import type { FetchFn } from "./llm/types.ts";
 import type { SourceRegistry } from "./sources.ts";
@@ -18,7 +21,27 @@ export type ApiBackend = {
   llmFetch: FetchFn;
   /** LLM provider at startup (development: environment variables); none otherwise. */
   initialProvider?: ProviderInput;
+  /** Virtual server handler of the current data root (chart checks: schema, features, dry run). */
+  handler: () => HybridHandler;
 };
+
+/** What the chart checks need about a table, from the virtual server handler (the same one the charts use). */
+async function chartContext(sources: SourceRegistry, handler: HybridHandler, table: string): Promise<ChartContext> {
+  if (!sources.tables().has(table)) throw new ToolError(`table "${table}" does not exist (is its folder open? see list_sources)`);
+  const features = handler.getFeatures();
+  return {
+    table,
+    schema: (await handler.tableSchema(table)),
+    aggregates: features.aggregates as ChartContext["aggregates"],
+    filterOps: features.filter_ops as ChartContext["filterOps"],
+    describe: async (viewConfig) => {
+      const result = await handler.tableDescribe(table, viewConfig as unknown as Parameters<HybridHandler["tableDescribe"]>[1]);
+      if ("config_error" in result) return result.config_error;
+      if ("expression_errors" in result) return Object.values(result.expression_errors).map((e) => e.error_message).join("; ");
+      return undefined;
+    },
+  };
+}
 
 type Handlers = { [M in ApiMethod]: (params: Record<string, unknown>) => Promise<ApiMethods[M]["result"]> };
 
@@ -48,7 +71,13 @@ export class ApiServer {
       this.broadcast({ event: "sources", data: sources() });
       return result;
     };
-    this.toolHost = { sources: backend.sources, openFolder, state: () => this.state.get() };
+    this.toolHost = {
+      sources: backend.sources,
+      openFolder,
+      state: () => this.state.get(),
+      dispatch: (action) => this.state.dispatch(action),
+      chartContext: (table) => chartContext(backend.sources(), backend.handler(), table),
+    };
     this.handlers = {
       getSources: () => Promise.resolve(sources()),
       openFolder: (p) => openFolder(stringParam(p, "name")),

@@ -3,10 +3,15 @@
 // source registry, which only takes table and column names it knows and binds values as parameters.
 // What goes back to the LLM: folder and table names, schemas, distinct values of dimension columns and the
 // dashboard layout. Never measure values (metric_value), never the local path of the data root.
+import type { Action, ActionOutput } from "../../shared/actions.ts";
 import type { FolderInfo } from "../../shared/api.ts";
-import type { AppState } from "../../shared/state.ts";
+import type { AppState, ChartBlock } from "../../shared/state.ts";
 import type { ToolDefinition } from "../llm/types.ts";
 import { isMeasureType, type SourceRegistry } from "../sources.ts";
+import { chartConfig, chartSummary, SPEC_PROPERTIES, type ChartContext } from "./chartSpec.ts";
+import { ToolError } from "./errors.ts";
+
+export { ToolError };
 
 /** What the tools need from the backend. */
 export type ToolHost = {
@@ -14,15 +19,16 @@ export type ToolHost = {
   /** Opens a folder of the data root and tells the UI (same path as the UI's Open button). */
   openFolder: (name: string) => Promise<FolderInfo>;
   state: () => AppState;
+  /** Applies a state action, like the UI does; throws an Error with a readable message if it is refused. */
+  dispatch: (action: Action) => ActionOutput;
+  /** What the chart checks need about a table (schema and virtual server features, dry run). */
+  chartContext: (table: string) => Promise<ChartContext>;
 };
 
 export type Tool = {
   definition: ToolDefinition;
   run: (input: Record<string, unknown>, host: ToolHost) => Promise<unknown>;
 };
-
-/** Error caused by the tool's input or by the request itself: sent back to the LLM as is, so that it can fix its call. */
-export class ToolError extends Error {}
 
 const DISTINCT_DEFAULT = 100;
 const DISTINCT_MAX = 200;
@@ -141,8 +147,6 @@ const distinctValues: Tool = {
   },
 };
 
-/** Keys of a viewer config worth showing to the LLM (the rest is styling). */
-const CHART_KEYS = ["plugin", "columns", "group_by", "split_by", "filter", "aggregates", "sort"];
 
 const getDashboard: Tool = {
   definition: {
@@ -164,7 +168,7 @@ const getDashboard: Tool = {
           blocks: r.blocks.map((b) => ({
             block_id: b.id,
             table: b.table,
-            chart: Object.fromEntries(CHART_KEYS.filter((k) => b.config[k] !== undefined).map((k) => [k, b.config[k]])),
+            chart: chartSummary(b.config),
           })),
         })),
       })),
@@ -173,6 +177,117 @@ const getDashboard: Tool = {
 };
 
 export const READ_TOOLS: Tool[] = [listSources, openFolder, getSchema, distinctValues, getDashboard];
+
+// --- write tools: every change goes through the same state actions as the UI
+
+function findChart(state: AppState, blockId: string): ChartBlock {
+  for (const tab of state.tabs)
+    for (const row of tab.rows) {
+      const block = row.blocks.find((b) => b.id === blockId);
+      if (block) return block;
+    }
+  throw new ToolError(`block "${blockId}" does not exist (see get_dashboard)`);
+}
+
+/** Only the spec keys of the tool input (the others are the tool's own parameters). */
+function specOf(input: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.keys(SPEC_PROPERTIES).filter((k) => input[k] !== undefined).map((k) => [k, input[k]]));
+}
+
+const tabIdParam = { type: "string", description: "tab_id from create_tab or get_dashboard." };
+const blockIdParam = { type: "string", description: "block_id from add_chart or get_dashboard." };
+
+const createTab: Tool = {
+  definition: {
+    name: "create_tab",
+    description: "Creates a dashboard tab (it becomes the active one) and returns its tab_id.",
+    parameters: object({ title: { type: "string" } }, ["title"]),
+  },
+  run: (input, host) => {
+    const out = host.dispatch({ type: "create_tab", title: str(input, "title", 100) });
+    return Promise.resolve({ tab_id: out.tabId });
+  },
+};
+
+const renameTab: Tool = {
+  definition: { name: "rename_tab", description: "Renames a tab.", parameters: object({ tab_id: tabIdParam, title: { type: "string" } }, ["tab_id", "title"]) },
+  run: (input, host) => {
+    host.dispatch({ type: "rename_tab", tabId: str(input, "tab_id"), title: str(input, "title", 100) });
+    return Promise.resolve({ done: true });
+  },
+};
+
+const selectTab: Tool = {
+  definition: { name: "select_tab", description: "Shows a tab (makes it the active one).", parameters: object({ tab_id: tabIdParam }, ["tab_id"]) },
+  run: (input, host) => {
+    host.dispatch({ type: "select_tab", tabId: str(input, "tab_id") });
+    return Promise.resolve({ done: true });
+  },
+};
+
+const removeTab: Tool = {
+  definition: { name: "remove_tab", description: "Removes a tab and its charts.", parameters: object({ tab_id: tabIdParam }, ["tab_id"]) },
+  run: (input, host) => {
+    host.dispatch({ type: "remove_tab", tabId: str(input, "tab_id") });
+    return Promise.resolve({ done: true });
+  },
+};
+
+const addChart: Tool = {
+  definition: {
+    name: "add_chart",
+    description:
+      "Adds a chart to a tab, on a new row at the bottom, or beside a chart that is alone on its row (at most two per row). " +
+      'Example, one line per simulation of the LOAD metric at one location: {table: "memory.all__view_hour_area", plugin: "Y Line", ' +
+      'columns: ["metric_value"], group_by: ["view_date"], split_by: ["simu"], aggregates: {"metric_value": "sum"}, ' +
+      'filter: [{column: "metric_id", op: "==", value: "LOAD"}, {column: "metric_location", op: "==", value: "fr_node"}]}. ' +
+      "The settings are checked against the table: fix the call from the error message if it is refused.",
+    parameters: object(
+      { tab_id: tabIdParam, table: tableParam, beside_block_id: { type: "string", description: "Optional: put the chart beside this one." }, ...SPEC_PROPERTIES },
+      ["tab_id", "table", "plugin", "columns"],
+    ),
+  },
+  run: async (input, host) => {
+    const tabId = str(input, "tab_id");
+    const table = str(input, "table");
+    const beside = input.beside_block_id === undefined ? undefined : str(input, "beside_block_id");
+    if (!host.state().tabs.some((t) => t.id === tabId)) throw new ToolError(`tab "${tabId}" does not exist (see get_dashboard)`);
+    const config = await chartConfig(specOf(input), await host.chartContext(table));
+    const out = host.dispatch({ type: "add_chart", tabId, table, config, ...(beside === undefined ? {} : { beside }) });
+    return { tab_id: out.tabId, block_id: out.blockId, chart: chartSummary(config) };
+  },
+};
+
+const updateChart: Tool = {
+  definition: {
+    name: "update_chart",
+    description:
+      "Changes a chart: only the given settings are replaced (e.g. only `filter`), the others are kept. `table` moves the chart to another table. " +
+      "A list setting is replaced as a whole: give the complete new list.",
+    parameters: object({ block_id: blockIdParam, table: { ...tableParam, description: "Optional: new table." }, ...SPEC_PROPERTIES }, ["block_id"]),
+  },
+  run: async (input, host) => {
+    const blockId = str(input, "block_id");
+    const block = findChart(host.state(), blockId);
+    const table = input.table === undefined ? block.table : str(input, "table");
+    const spec = specOf(input);
+    if (Object.keys(spec).length === 0 && table === block.table) throw new ToolError("nothing to change: give at least one chart setting or a table");
+    const config = await chartConfig(spec, await host.chartContext(table), block.config);
+    host.dispatch({ type: "update_chart", blockId, config, origin: "assistant", ...(table === block.table ? {} : { table }) });
+    return { block_id: blockId, table, chart: chartSummary(config) };
+  },
+};
+
+const removeBlock: Tool = {
+  definition: { name: "remove_block", description: "Removes a chart.", parameters: object({ block_id: blockIdParam }, ["block_id"]) },
+  run: (input, host) => {
+    host.dispatch({ type: "remove_block", blockId: str(input, "block_id") });
+    return Promise.resolve({ done: true });
+  },
+};
+
+export const WRITE_TOOLS: Tool[] = [createTab, renameTab, selectTab, removeTab, addChart, updateChart, removeBlock];
+export const ALL_TOOLS: Tool[] = [...READ_TOOLS, ...WRITE_TOOLS];
 
 /** Result of a tool call, as sent back to the LLM (JSON text). */
 export type ToolOutcome = { ok: true; result: unknown } | { ok: false; error: string };
@@ -186,6 +301,11 @@ export async function runTool(tools: Tool[], name: string, input: unknown, host:
   if (tool === undefined) return { ok: false, error: `unknown tool "${name}" (tools: ${tools.map((t) => t.definition.name).join(", ")})` };
   if (input === undefined || typeof input !== "object" || input === null || Array.isArray(input))
     return { ok: false, error: "the tool arguments must be a JSON object" };
+  // an unknown argument is refused, not ignored: the model must not believe it was applied (e.g. "expressions")
+  const known = Object.keys((tool.definition.parameters.properties ?? {}));
+  const unknown = Object.keys(input).filter((k) => !known.includes(k));
+  if (unknown.length > 0)
+    return { ok: false, error: `unknown argument(s) ${unknown.map((k) => `"${k}"`).join(", ")}; ${name} accepts: ${known.join(", ") || "no argument"}` };
   try {
     return { ok: true, result: await tool.run(input as Record<string, unknown>, host) };
   } catch (e) {
