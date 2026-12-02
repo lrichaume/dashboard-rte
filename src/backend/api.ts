@@ -37,9 +37,10 @@ async function chartContext(sources: SourceRegistry, handler: HybridHandler, tab
     filterOps: features.filter_ops as ChartContext["filterOps"],
     describe: async (viewConfig) => {
       const result = await handler.tableDescribe(table, viewConfig as unknown as Parameters<HybridHandler["tableDescribe"]>[1]);
-      if ("config_error" in result) return result.config_error;
-      if ("expression_errors" in result) return Object.values(result.expression_errors).map((e) => e.error_message).join("; ");
-      return undefined;
+      if ("config_error" in result) return { error: result.config_error, expressionSchema: {} };
+      if ("expression_errors" in result)
+        return { error: Object.values(result.expression_errors).map((e) => e.error_message).join("; "), expressionSchema: {} };
+      return { expressionSchema: (result.expression_schema ?? {}) };
     },
   };
 }

@@ -27,6 +27,8 @@ export type ChatRequest = {
   system: string;
   messages: ChatMessage[];
   tools: ToolDefinition[];
+  /** Cap on the generated tokens, reasoning included: a model stuck in its reasoning stops instead of hanging. */
+  maxTokens?: number;
   signal?: AbortSignal;
 };
 

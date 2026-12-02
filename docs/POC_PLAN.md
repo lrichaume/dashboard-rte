@@ -244,3 +244,27 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 **Problèmes connus (étape 8)**
 - **La capture d'écran de test (`DASHBOARD_SCREENSHOT`) ne fonctionne plus** : `capturePage` échoue (`UnknownVizError`), même avec `--disable-gpu`. Elle fonctionnait en J1 et J2. La cause est probablement l'environnement (session Windows) et non le code. Le panneau de l'assistant dans l'exe n'a donc pas été vu en capture : il a été vérifié dans le navigateur (même interface, construite par `vite build`) et par `/api` dans l'exe. **À regarder à la main avant la démo.**
 - L'onglet vide « Tab 1 » de démarrage reste en tête quand l'assistant crée ses onglets. Gêne mineure : on peut le fermer, ou demander à l'assistant de le supprimer.
+
+**Retour de test (02/12) : heatmaps jour × heure, et délai de 180 s**
+- Demande testée : une heatmap par simu sur `view_hour_area`, le jour en X et l'heure de la journée en Y. Deux problèmes, une même cause : l'assistant ne pouvait pas séparer le jour et l'heure de `view_date` (aucune colonne calculée autorisée).
+  - Les axes étaient faux : le modèle se rabattait sur `view_date` brut.
+  - **Le délai de 180 s était dépassé** : le modèle tournait en rond dans son raisonnement, et rien ne limitait la longueur de sa réponse. Reproduit hors de l'application : plus de 300 s sans réponse du serveur, sur la demande comme sur la correction.
+- **Colonnes dérivées** (`derived` dans la spécification de graphe) : `{name, column, part}`. Valeurs de `part` : `date` (le jour calendaire), `hour`, `day_of_week` (1 = lundi), `week`, `month`, `year`.
+  - Le backend écrit lui-même le SQL DuckDB à partir de modèles fixes (`CAST(... AS DATE)`, `CAST(hour(...) AS INTEGER)`…) et le place dans `expressions`. **Le LLM ne fournit toujours aucun SQL.**
+  - Contrôles : format du nom (lettres, chiffres, `_`), pas de collision avec une colonne existante, colonne source de type date, aucune clé inconnue. Les types des colonnes calculées viennent de l'essai à blanc (`expression_schema`) ; filtres, tris et agrégats s'y appliquent ensuite comme aux autres colonnes.
+  - Pour le modèle, `get_dashboard` et les résultats d'outils redonnent `derived`, et non le SQL. Une expression ajoutée par l'utilisateur dans le viewer est conservée telle quelle et montrée à part.
+  - `update_chart` garde les colonnes dérivées si `derived` n'est pas fourni, et les remplace toutes sinon.
+  - L'avertissement de mélange ignore les filtres sur des colonnes calculées. Il considère aussi comme utilisée la colonne source d'une colonne dérivée placée dans `group_by` ou `split_by` (sinon, il signalait `view_date`).
+  - `part` s'appelait d'abord `day` : le modèle le confondait avec le jour de la semaine. D'où le nom `date`.
+- **Heatmap** (vérifié dans le navigateur) : `group_by` donne l'axe X et `split_by` l'axe Y ; les heures sont dans l'ordre numérique. Règle écrite dans le prompt et dans la description du plugin.
+- **Plafond de réponse** : `max_tokens` = 4 096 par réponse, raisonnement compris. Qwen produit environ 100 tokens par seconde, et le plus long raisonnement normal mesuré est d'environ 1 000 tokens. Une réponse coupée (`finish_reason = length`) est écartée, puis le modèle est relancé une fois avec la consigne d'agir ou de dire ce qui bloque ; à la seconde coupure, un message lisible s'affiche. Consigne ajoutée au prompt : raisonner brièvement, et dire ce qui n'est pas possible au lieu d'hésiter.
+- **Réponse vide après des actions** (vue avec Qwen) : le résumé est redemandé une fois, au lieu d'afficher « empty answer ».
+
+**Vérifié (02/12)**
+- Tests Node :
+  - colonnes dérivées : 17 vérifications (SQL écrit par le backend, rendu par une vraie vue Perspective avec 24 heures entières et une ligne par jour, filtres sur une heure et sur une date, `update_chart`, 6 refus dont une tentative d'injection par le nom et une clé `expression` libre) ;
+  - boucle : 22 vérifications, dont la coupure une fois, la coupure deux fois et le résumé redemandé ;
+  - outils d'écriture et de lecture : toujours 38 et 30.
+- Contre Qwen, la demande d'origine : deux heatmaps l'une sous l'autre, date en X, heure en Y, `scenario_id = 0` après vérification, résumé clair. 62 s, tour le plus long 20 s.
+  - Rejouée alors que les axes étaient déjà justes, la phrase de correction (« l'axe X ne doit prendre en compte que le jour ») a été comprise comme le jour de la semaine. Formulation ambiguë : écrire « la date » ou « le jour de la semaine ».
+- Navigateur : les deux heatmaps s'affichent (date en X, heure en Y) et sont restaurées à l'identique après rechargement.

@@ -207,16 +207,22 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
   if (list("group_by").length === 0) return undefined;
   try {
     const schema = await host.sources().schema(table);
+    const inTable = new Set(schema.map((c) => c.name));
     const where: { column: string; values: (string | number | boolean)[] }[] = [];
     const single = new Set<string>();
     for (const f of list("filter")) {
       const [column, op, value] = f as [string, string, unknown];
+      if (!inTable.has(column)) continue; // a computed column: not counted
       const values = op === "==" ? [value] : op === "in" && Array.isArray(value) ? value : undefined;
       if (values === undefined || !values.every((v) => ["string", "number", "boolean"].includes(typeof v))) continue;
       where.push({ column, values: values as (string | number | boolean)[] });
       if (values.length === 1) single.add(column);
     }
     const used = new Set([...list("group_by"), ...list("split_by")].map(String));
+    // a computed column in group_by / split_by (e.g. day, hour) uses the column it is computed from
+    const expressions = (typeof config.expressions === "object" && config.expressions !== null ? config.expressions : {}) as Record<string, unknown>;
+    for (const name of [...used])
+      if (typeof expressions[name] === "string") for (const c of inTable) if ((expressions[name]).includes(`"${c.replaceAll('"', '""')}"`)) used.add(c);
     const candidates = schema.filter((c) => !isMeasureType(c.type) && !used.has(c.name) && !single.has(c.name)).map((c) => c.name);
     const counts = await host.sources().distinctCounts(table, candidates, where, MIXING_TIMEOUT_MS);
     const mixed = Object.entries(counts).filter(([, n]) => n > 1);

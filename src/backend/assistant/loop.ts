@@ -9,6 +9,12 @@ import { SYSTEM_PROMPT } from "./prompt.ts";
 import { runTool, type Tool, type ToolHost } from "./tools.ts";
 
 const MAX_TURNS = 20;
+/** Per model answer, reasoning included. Normal answers measured with Qwen: up to ~1,000 tokens (~100 tokens/s). */
+const MAX_OUTPUT_TOKENS = 4096;
+const CUT_NUDGE =
+  "(Automatic note: your previous answer was cut because it was too long. Think briefly, then act now: " +
+  "call the tools you need, or answer and say plainly what is not possible with the tools.)";
+const SUMMARY_NUDGE = "(Automatic note: your answer was empty. Tell the user briefly what you did and the assumptions you made.)";
 const MAX_TOOL_CALLS = 60;
 const MAX_USER_TEXT = 5000;
 
@@ -89,11 +95,30 @@ export class Assistant {
   private async loop(provider: LlmProvider, messages: ChatMessage[], emit: (entry: ChatEntry) => void, signal: AbortSignal) {
     const definitions = this.tools.map((t) => t.definition);
     let calls = 0;
+    let cut = false;
+    let askedSummary = false;
     for (let turn = 0; turn < MAX_TURNS; turn++) {
-      const response = await provider.chat({ system: SYSTEM_PROMPT, messages, tools: definitions, signal });
+      const response = await provider.chat({ system: SYSTEM_PROMPT, messages, tools: definitions, maxTokens: MAX_OUTPUT_TOKENS, signal });
       if (signal.aborted) throw new Error("stopped");
+      // cut by the cap (usually reasoning that goes round in circles): the answer is dropped (its last tool
+      // call may be incomplete) and the model is asked once to act or to say what blocks it
+      if (response.finishReason === "length") {
+        if (cut) {
+          emit({ kind: "error", text: "The model's answer was too long and was cut twice. Rephrase the request, or split it into smaller steps." });
+          return;
+        }
+        cut = true;
+        messages.push({ role: "user", content: CUT_NUDGE });
+        continue;
+      }
       messages.push({ role: "assistant", content: response.text, toolCalls: response.toolCalls });
       if (response.toolCalls.length === 0) {
+        // empty answer after some actions (seen with Qwen): ask once for the summary the user needs
+        if (response.text === "" && calls > 0 && !askedSummary) {
+          askedSummary = true;
+          messages.push({ role: "user", content: SUMMARY_NUDGE });
+          continue;
+        }
         if (response.text !== "") emit({ kind: "assistant", text: response.text });
         else emit({ kind: "error", text: `The model returned an empty answer (${response.finishReason || "no reason given"}).` });
         return;

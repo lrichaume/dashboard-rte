@@ -59,6 +59,7 @@ export class OpenAiProvider implements LlmProvider {
     const body = {
       model: this.settings.model,
       temperature: 0,
+      ...(request.maxTokens !== undefined ? { max_tokens: request.maxTokens } : {}),
       messages: [{ role: "system", content: request.system }, ...request.messages.map(toWire)],
       ...(request.tools.length > 0
         ? {
