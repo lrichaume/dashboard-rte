@@ -109,6 +109,8 @@ main {
   padding: 6px 8px 0;
   border-bottom: 1px solid var(--border);
   overflow-x: auto;
+  /* the active tab overlaps the bottom border by 1px: without this, overflow-x makes it a vertical scrollbar */
+  overflow-y: hidden;
   flex: none;
 }
 .tab {
