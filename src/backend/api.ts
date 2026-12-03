@@ -2,7 +2,9 @@
 // Parameters come from the network: each method checks them before use.
 import type { WebSocket } from "ws";
 import type { ApiEvent, ApiMethod, ApiMethods, ApiResponse, ProviderInput, Sources } from "../shared/api.ts";
+import type { PluginCatalog } from "../shared/plugins.ts";
 import { AppStateStore } from "./appState.ts";
+import { parseCatalog } from "./assistant/catalog.ts";
 import type { ChartContext } from "./assistant/chartSpec.ts";
 import { ToolError } from "./assistant/errors.ts";
 import { Assistant } from "./assistant/loop.ts";
@@ -27,7 +29,7 @@ export type ApiBackend = {
 };
 
 /** What the chart checks need about a table, from the virtual server handler (the same one the charts use). */
-async function chartContext(sources: SourceRegistry, handler: HybridHandler, table: string): Promise<ChartContext> {
+async function chartContext(sources: SourceRegistry, handler: HybridHandler, table: string, plugins: PluginCatalog | undefined): Promise<ChartContext> {
   if (!sources.tables().has(table)) throw new ToolError(`table "${table}" does not exist (is its folder open? see list_sources)`);
   const features = handler.getFeatures();
   return {
@@ -35,6 +37,8 @@ async function chartContext(sources: SourceRegistry, handler: HybridHandler, tab
     schema: (await handler.tableSchema(table)),
     aggregates: features.aggregates as ChartContext["aggregates"],
     filterOps: features.filter_ops as ChartContext["filterOps"],
+    windowAggregates: (features.window_aggregates ?? {}),
+    plugins,
     parseSql: (sql) => sources.parseSql(sql),
     describe: async (viewConfig) => {
       const result = await handler.tableDescribe(table, viewConfig as unknown as Parameters<HybridHandler["tableDescribe"]>[1]);
@@ -62,6 +66,8 @@ export class ApiServer {
   /** Backend access for the assistant tools: same sources and state as the UI. */
   readonly toolHost: ToolHost;
   readonly assistant: Assistant;
+  /** Plugin catalog sent by the UI (the latest one). */
+  private plugins: PluginCatalog | undefined;
 
   constructor(backend: ApiBackend) {
     this.llm = new ProviderStore(backend.llmFetch, backend.initialProvider);
@@ -80,7 +86,8 @@ export class ApiServer {
       openFolder,
       state: () => this.state.get(),
       dispatch: (action) => this.state.dispatch(action),
-      chartContext: (table) => chartContext(backend.sources(), backend.handler(), table),
+      chartContext: (table) => chartContext(backend.sources(), backend.handler(), table, this.plugins),
+      plugins: () => this.plugins,
     };
     this.assistant = new Assistant(ALL_TOOLS, this.toolHost, () => this.llm.provider(), (data) => this.broadcast({ event: "assistant", data }));
     this.handlers = {
@@ -107,6 +114,10 @@ export class ApiServer {
       assistantSend: (p) => Promise.resolve(this.assistant.send(p.text)).then(() => null),
       assistantStop: () => Promise.resolve(this.assistant.stop()).then(() => null),
       assistantReset: () => Promise.resolve(this.assistant.reset()).then(() => null),
+      setPluginCatalog: (p) => {
+        this.plugins = parseCatalog(p.catalog);
+        return Promise.resolve(null);
+      },
     };
   }
 

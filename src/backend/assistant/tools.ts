@@ -5,9 +5,11 @@
 // dashboard layout. Never measure values (metric_value), never the local path of the data root.
 import type { Action, ActionOutput } from "../../shared/actions.ts";
 import type { FolderInfo } from "../../shared/api.ts";
+import type { PluginCatalog } from "../../shared/plugins.ts";
 import type { AppState, ChartBlock } from "../../shared/state.ts";
 import type { ToolDefinition } from "../llm/types.ts";
 import { isMeasureType, type SourceRegistry } from "../sources.ts";
+import { styleSchema } from "./catalog.ts";
 import { chartConfig, chartSummary, SPEC_PROPERTIES, type ChartContext } from "./chartSpec.ts";
 import { ToolError } from "./errors.ts";
 
@@ -23,6 +25,8 @@ export type ToolHost = {
   dispatch: (action: Action) => ActionOutput;
   /** What the chart checks need about a table (schema and virtual server features, dry run). */
   chartContext: (table: string) => Promise<ChartContext>;
+  /** Plugin catalog sent by the UI (undefined until a UI has connected). */
+  plugins: () => PluginCatalog | undefined;
 };
 
 export type Tool = {
@@ -176,7 +180,25 @@ const getDashboard: Tool = {
   },
 };
 
-export const READ_TOOLS: Tool[] = [listSources, openFolder, getSchema, distinctValues, getDashboard];
+const getStyleSchema: Tool = {
+  definition: {
+    name: "get_style_schema",
+    description:
+      "Styling settings of a plugin: plugin_config (legend, axes, line width, fonts...) and columns_config per column position and type " +
+      "(number format, colors, bars in a Datagrid, chart type of a series...). Call it before setting plugin_config or columns_config.",
+    parameters: object({ plugin: { type: "string", description: 'Plugin name, e.g. "Y Line" or "Datagrid".' } }, ["plugin"]),
+  },
+  run: (input, host) => {
+    const catalog = host.plugins();
+    if (catalog === undefined) throw new ToolError("styling settings are not available yet (the application window has not sent the plugin list)");
+    const name = str(input, "plugin");
+    const plugin = catalog.find((p) => p.name === name);
+    if (plugin === undefined) throw new ToolError(`plugin "${name}" does not exist (plugins: ${catalog.map((p) => p.name).join(", ")})`);
+    return Promise.resolve(styleSchema(plugin));
+  },
+};
+
+export const READ_TOOLS: Tool[] = [listSources, openFolder, getSchema, distinctValues, getDashboard, getStyleSchema];
 
 // --- write tools: every change goes through the same state actions as the UI
 
@@ -206,7 +228,8 @@ function mentions(expression: string, column: string): boolean {
  * Generic check of a grouped chart (no business rule): a dimension column that is neither grouped, split
  * nor filtered to one value, and has several values under the chart's filters, is mixed into each point by
  * the aggregate (e.g. two scenarios summed). Returns a warning for the model, or undefined. Only `==` and
- * `in` filters narrow the rows here (others are ignored: the check may then over-warn). Never fails the call.
+ * `in` filters narrow the rows here (others are ignored: the check may then over-warn). Date columns are not
+ * checked (a total over the period is not a mix). Never fails the call.
  */
 async function mixingWarning(table: string, config: Record<string, unknown>, host: ToolHost): Promise<string | undefined> {
   const list = (key: string) => (Array.isArray(config[key]) ? (config[key] as unknown[]) : []);
@@ -229,7 +252,9 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
     const expressions = (typeof config.expressions === "object" && config.expressions !== null ? config.expressions : {}) as Record<string, unknown>;
     for (const name of [...used])
       if (typeof expressions[name] === "string") for (const c of inTable) if (mentions(expressions[name], c)) used.add(c);
-    const candidates = schema.filter((c) => !isMeasureType(c.type) && !used.has(c.name) && !single.has(c.name)).map((c) => c.name);
+    // dates are a time axis, not different cases: summing over them is a total over the period
+    const isTime = (type: string) => /^(DATE|TIME)/i.test(type);
+    const candidates = schema.filter((c) => !isMeasureType(c.type) && !isTime(c.type) && !used.has(c.name) && !single.has(c.name)).map((c) => c.name);
     const counts = await host.sources().distinctCounts(table, candidates, where, MIXING_TIMEOUT_MS);
     const mixed = Object.entries(counts).filter(([, n]) => n > 1);
     if (mixed.length === 0) return undefined;

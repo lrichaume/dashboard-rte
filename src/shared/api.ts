@@ -79,6 +79,8 @@ export type ApiMethods = {
   assistantStop: { params: Record<string, never>; result: null };
   /** Starts a new conversation (cancels the current run). */
   assistantReset: { params: Record<string, never>; result: null };
+  /** Catalog of the viewer plugins (shared/plugins.ts), read by the UI from the plugins; sent once per connection. */
+  setPluginCatalog: { params: { catalog: unknown }; result: null };
 };
 export type ApiMethod = keyof ApiMethods;
 

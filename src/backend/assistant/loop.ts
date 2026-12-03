@@ -5,7 +5,7 @@
 import type { AssistantInfo, ChatEntry } from "../../shared/api.ts";
 import type { ChatMessage, LlmProvider } from "../llm/types.ts";
 import { actionLabel } from "./labels.ts";
-import { SYSTEM_PROMPT } from "./prompt.ts";
+import { systemPrompt } from "./prompt.ts";
 import { runTool, type Tool, type ToolHost } from "./tools.ts";
 
 const MAX_TURNS = 20;
@@ -94,11 +94,12 @@ export class Assistant {
 
   private async loop(provider: LlmProvider, messages: ChatMessage[], emit: (entry: ChatEntry) => void, signal: AbortSignal) {
     const definitions = this.tools.map((t) => t.definition);
+    const system = systemPrompt(this.host.plugins());
     let calls = 0;
     let cut = false;
     let askedSummary = false;
     for (let turn = 0; turn < MAX_TURNS; turn++) {
-      const response = await provider.chat({ system: SYSTEM_PROMPT, messages, tools: definitions, maxTokens: MAX_OUTPUT_TOKENS, signal });
+      const response = await provider.chat({ system, messages, tools: definitions, maxTokens: MAX_OUTPUT_TOKENS, signal });
       if (signal.aborted) throw new Error("stopped");
       // cut by the cap (usually reasoning that goes round in circles): the answer is dropped (its last tool
       // call may be incomplete) and the model is asked once to act or to say what blocks it

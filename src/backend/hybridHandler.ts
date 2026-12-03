@@ -52,6 +52,26 @@ function makeStockHandler(conn: SqlConnection): H {
   return new DuckDBHandler(conn, wasmModule as unknown as ConstructorParameters<typeof DuckDBHandler>[1]);
 }
 
+/**
+ * Grouped view with windows: the stock SQL builder selects `rowid` in the window's subquery, which our
+ * tables (DuckDB views over files) do not have (Binder Error). The unordered builder leaves it out; a
+ * grouped result is ordered by its row path anyway.
+ */
+function makeGroupedWindowHandler(conn: SqlConnection): H {
+  const h = makeStockHandler(conn);
+  const internals = h as unknown as Internals;
+  internals.sqlBuilder.free();
+  internals.sqlBuilder = new wasmModule.GenericSQLVirtualServerModel({
+    create_entity: "TEMPORARY TABLE",
+    column_separator: "|",
+    like_escape_clause: "\\",
+    regex_fn: "regexp_matches",
+    expand_collapse: true,
+    unordered: true,
+  });
+  return h;
+}
+
 function makeViewHandler(conn: SqlConnection): H {
   const h = makeStockHandler(conn);
   const internals = h as unknown as Internals;
@@ -135,7 +155,14 @@ export class HybridHandler implements VirtualServerHandler {
     const [id, raw] = a;
     if (this.views.has(id)) return this.run(id, (h) => h.tableDescribe(...a));
     const config = await withDateFilters(raw, () => this.tables.tableSchema(id));
-    return this.tables.tableDescribe(id, config);
+    if (Object.keys(config.windows ?? {}).length === 0) return this.tables.tableDescribe(id, config);
+    // windows: same builder as the view will use (no rowid)
+    const h = makeGroupedWindowHandler(shortLived(this.connect));
+    try {
+      return await h.tableDescribe(id, config);
+    } finally {
+      (h as unknown as Internals).sqlBuilder.free();
+    }
   }
 
   async tableMakeView(...a: Parameters<H["tableMakeView"]>) {
@@ -143,7 +170,8 @@ export class HybridHandler implements VirtualServerHandler {
     const config = await withDateFilters(a[2], () => this.tables.tableSchema(tableId));
     const flat = !config.group_by?.length && !config.split_by?.length;
     const conn = await this.connect();
-    const handler = flat ? makeViewHandler(conn) : makeStockHandler(conn);
+    const windows = Object.keys(config.windows ?? {}).length > 0;
+    const handler = flat ? makeViewHandler(conn) : windows ? makeGroupedWindowHandler(conn) : makeStockHandler(conn);
     this.views.set(viewId, { conn, handler, pending: new Set(), deleting: false });
     try {
       await this.run(viewId, (h) => h.tableMakeView(tableId, viewId, config));

@@ -4,6 +4,7 @@ import type { Action, ActionOutput } from "../shared/actions.ts";
 import type { ApiEvent, ApiMessage, ApiMethod, ApiMethods, AssistantInfo, Sources } from "../shared/api.ts";
 import type { AppState } from "../shared/state.ts";
 import { API_PATH } from "../shared/protocol.ts";
+import { buildPluginCatalog } from "./pluginCatalog.ts";
 
 type Pending = { resolve: (result: unknown) => void; reject: (error: Error) => void };
 
@@ -64,6 +65,10 @@ class ApiClient {
           this.assistant = a;
           this.notify();
         });
+        // what the plugins accept, for the assistant (a restarted backend has lost it)
+        void buildPluginCatalog()
+          .then((catalog) => this.request("setPluginCatalog", { catalog }))
+          .catch((e: unknown) => console.warn("plugin catalog not sent", e));
       };
       ws.onmessage = (e: MessageEvent<string>) => this.onMessage(JSON.parse(e.data) as ApiMessage);
       ws.onclose = () => {

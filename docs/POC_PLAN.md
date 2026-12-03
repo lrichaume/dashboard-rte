@@ -36,6 +36,8 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - Blocs de texte.
 - Sauvegarde et rechargement de l'état JSON.
 - Fichier de description des données (règles de nommage) fourni au LLM.
+- Graphes liés (`perspective-workspace` : un clic ou une sélection dans un graphe filtre les autres).
+- Cartes (plugins Map Scatter, Map Line, Map Density) : points placés par longitude et latitude ; l'assistant pourrait écrire un `CASE` des centres des pays à partir des noms de lieux. Le fond de carte est chargé depuis Internet (`osm` ou `versatiles-satellite`) : à valider avec le client. Pas de carte choroplèthe (remplissage des pays) dans Perspective.
 
 ## Questions ouvertes
 - ~~Protocole du serveur Qwen interne~~ : résolu le 30/11, compatible OpenAI avec `tools` (voir J3).
@@ -296,3 +298,51 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
   - la heatmap date × heure par simu ;
   - « heures pleines (8h-20h) / creuses de la France, en GWh, pour les deux simus » : `CASE`, `/ 1000`, une barre par simu, `scenario_id = 0` annoncé.
 - Navigateur : heatmap avec `hour()` brut (BIGINT), axe correct ; `viewer.save()` contient bien le SQL canonique.
+
+**Fait : fonctionnalités de Perspective exposées à l'assistant (« plan B », 02-03/12)**
+- Inventaire (02/12) des réglages de Perspective que notre spécification de graphe masquait. Décisions de l'utilisatrice : repli des groupes abandonné ; graphes liés et cartes notés comme évolutions (voir plus haut) ; le reste ci-dessous.
+- **Catalogue des plugins** (`src/shared/plugins.ts`, `src/renderer/pluginCatalog.ts`) : à chaque connexion, l'interface lit les plugins eux-mêmes (`get_static_config`, `plugin_config_schema`, `column_config_schema`), sans graphe ouvert (un élément de plugin répond sans être attaché à un viewer), et l'envoie au backend (méthode `/api` `setPluginCatalog`, contrôlée à l'arrivée par `assistant/catalog.ts`). 14 plugins (cartes exclues), 44 Ko. Les schémas de style dépendent des valeurs courantes (une couleur n'est proposée qu'une fois un mode choisi) : chaque schéma est lu sans valeur, puis avec chaque valeur de ses listes, et les champs sont fusionnés.
+  - Le LLM reçoit **une ligne par plugin** dans le prompt système (rôle des positions de `columns`, de `group_by` et de `split_by`, modes de totaux) et le **détail des réglages de style à la demande**, avec le nouvel outil `get_style_schema(plugin)` (même principe que `list_plugins` / `get_style_schema` de l'agent intégré de Perspective). Avant l'arrivée du catalogue : liste de plugins de repli, et pas de mise en forme.
+  - `plugin_config` est un objet **plat** (`include_zero`, `legend_mode`… : les groupes ne servent qu'à l'affichage de l'onglet Style) ; `columns_config` est `{colonne: {réglage: valeur}}`, avec les réglages de la position (emplacement) et du type de la colonne.
+- **Spécification de graphe** (`chartSpec.ts`) :
+  - `columns` par position, avec `null` pour une position vide (X/Y Scatter, Treemap…) ; nombre minimal de colonnes du plugin ;
+  - **fenêtres** (`windows` : cumul, moyenne glissante `rows`, `diff`/`lag`/`lead` avec `offset`, rangs), contrôlées d'après `window_aggregates` du serveur virtuel (agrégat selon le type, cadres permis, `order_by` exigé quand il le faut). Une fenêtre non affichée (ni dans `columns`, ni dans `sort`, ni dans `filter`) est refusée : le modèle la déclarait et laissait `metric_value` dans `columns` ;
+  - **totaux** : `group_rollup_mode` (`rollup` ou `flat`, Datagrid seulement : les graphes n'acceptent que `flat`) et `split_rollup_mode` ;
+  - **tris** : tous les sens (`col asc` / `col desc` trient les colonnes issues de `split_by`, `abs` par valeur absolue) ;
+  - **mise en forme** : `plugin_config` et `columns_config` validés contre les schémas du catalogue (listes, bornes des nombres, couleurs `#rrggbb` ou `linear-gradient(...)`, formats de nombre et de date passés à `Intl`, options inconnues refusées). Seuls les réglages fournis par le LLM sont contrôlés : ceux faits dans le viewer restent ceux de l'utilisatrice ;
+  - limites relevées : 6 `group_by`, 3 `split_by` (chaque valeur devient une colonne), 50 colonnes, 30 filtres, 10 fenêtres.
+- **Fenêtres et filtres** : le générateur SQL de Perspective calcule la fenêtre sur les lignes de la table **avant** les filtres. Sans précaution, le résultat est faux (le cumul de la France inclurait les autres lieux), et DuckDB calcule la fenêtre sur toute la table. Le backend ajoute donc à `partition_by` :
+  - les colonnes filtrées par `==` (même résultat pour les lignes gardées ; vérifié avec `EXPLAIN` : DuckDB applique alors les filtres à la lecture du Parquet) ;
+  - les colonnes de `split_by` et de `group_by` (hors colonne d'ordre) : une fenêtre par série.
+
+  Un autre filtre sur une colonne hors partition est refusé, avec un message qui propose la correction.
+- **Corrigé dans le handler** : une vue groupée avec fenêtre échouait (`Referenced column "rowid" not found`). Le générateur SQL standard lit `rowid`, que nos tables (vues DuckDB sur des fichiers) n'ont pas. Le handler utilise alors le générateur « unordered », pour la vue comme pour l'essai à blanc.
+- **Non exposé** : `filter_op: "or"` est ignoré par le générateur SQL de Perspective (il fait un ET) ; `group_rollup_mode: "total"` échoue avec un `group_by`. Pour « A ou B », le modèle a `in` et les expressions.
+- **Corrigé : modification de l'assistant écrasée par le viewer.** Quand l'assistant modifiait un graphe dont le viewer n'avait pas fini son `restore()`, l'ancien viewer, déjà démonté, émettait encore sa configuration, renvoyée 300 ms plus tard : la modification était perdue. Vu à l'essai : le filtre `scenario_id = 0` ajouté par le modèle avait disparu. Défaut présent depuis J2. Correctif en deux parties :
+  - l'interface ignore les événements d'un viewer démonté ;
+  - une modification venant du viewer porte la révision du graphe sur laquelle elle a été faite, et le backend la refuse si le graphe a changé depuis.
+- **Format de nombre** : `notation: "compact"` sans `compactDisplay` est abandonné par le viewer. Une seule borne de décimales se combine avec la valeur par défaut de l'autre (2), ce qui peut donner une paire invalide : le Datagrid ne dessinait plus rien. Le backend complète donc le format (`compactDisplay: "short"`, borne manquante cohérente).
+- **Avertissement de mélange** : les colonnes de date ne sont plus signalées (sommer sur la période donne un total, pas un mélange de cas différents).
+- Prompt : une fenêtre est une nouvelle colonne à mettre dans `columns` ; sur des données horaires, agréger un cumul par date avec `max` ou `last` ; totaux du Datagrid ; mise en forme seulement sur demande, après `get_style_schema`.
+
+**Vérifié (02-03/12)**
+- Sondes du serveur virtuel sur `data/fake` :
+  - fonctionnent : fenêtres à plat et groupées (après correctif), fenêtre sur une expression, tris `col` et `abs`, `split_rollup_mode: "rollup"` ;
+  - écartés : `filter_op: "or"` (ignoré) et `total` (en erreur).
+- Test Node du plan B, **61 vérifications** :
+  - catalogue invalide refusé ; ligne de rôles dans le prompt (et liste de repli sans catalogue) ; `get_style_schema` ;
+  - fenêtres : cumul égal à la somme cumulée de la série, croissant, une série par scénario quand `scenario_id` est en `split_by` ; moyenne glissante ; `diff` dans un Datagrid ; 9 refus ;
+  - totaux `flat` sans lignes de total ; `col desc` ; positions avec `null` ;
+  - 10 refus de mise en forme (réglage inconnu, borne, liste, couleur avec du CSS, option de format, fuseau horaire inexistant, colonne non affichée, réglage d'un autre type…) ;
+  - révision périmée refusée.
+- Autres tests : outils d'écriture 38, expressions 52, outils de lecture 30, boucle 22.
+- Navigateur (configurations construites par les outils, puis rendues par le vrai viewer) :
+  - cumul par simu et par scénario, croissant, légende flottante en haut à gauche, trait épais, format compact ;
+  - moyenne glissante sur 24 h ;
+  - tableau du total par lieu et par simu : barres dans les cellules, sans ligne de total, trié.
+- Contre Qwen, deux essais complets avant les derniers correctifs (environ 2 min chacun) : le modèle utilise `windows`, `group_rollup_mode: "flat"`, `get_style_schema` et `fg_mode: "bar"`. Ses erreurs ont conduit aux correctifs ci-dessus (forme de `windows`, fenêtre non affichée, partitions, modification écrasée).
+
+**À faire**
+- **Rejouer les demandes contre Qwen avec la version finale** : le serveur interne est devenu injoignable depuis le poste pendant les essais (`ENOTFOUND`, hors de l'application aussi).
+- Reconstruire l'exe (`npm run package`) et le vérifier.
+- Le `date_format` des colonnes accepte `timeZone: "UTC"` : piste pour le décalage d'une heure à l'affichage (problème connu de J1).
