@@ -346,3 +346,32 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - **Rejouer les demandes contre Qwen avec la version finale** : le serveur interne est devenu injoignable depuis le poste pendant les essais (`ENOTFOUND`, hors de l'application aussi).
 - Reconstruire l'exe (`npm run package`) et le vérifier.
 - Le `date_format` des colonnes accepte `timeZone: "UTC"` : piste pour le décalage d'une heure à l'affichage (problème connu de J1).
+
+**Fait : fournisseur Claude API (03/12)**
+- Thoth injoignable en télétravail : on avance sur le fournisseur secondaire, qui sera sans doute celui du client.
+- SDK officiel **`@anthropic-ai/sdk` 1.16.0** (version exacte, ajout validé par l'utilisatrice), dans `src/backend/llm/claude.ts`, derrière l'interface commune `LlmProvider`. Le SDK reçoit le `fetch` du backend : `net.fetch` dans l'exe (proxy et certificats Windows).
+- Réglages : type de fournisseur `openai` ou `claude` (`ProviderKind`), choisi dans l'écran de réglages, qui préremplit `https://api.anthropic.com` et **`claude-opus-5-5`**. Changer de type remet les valeurs par défaut du nouveau type : l'URL de l'ancien serveur ne doit pas être gardée par erreur, sinon la clé y serait envoyée. La clé est effacée si l'URL **ou le type** change. En dev : `LLM_KIND=claude` dans `.env.local`.
+- Requêtes :
+  - raisonnement adaptatif (il ne peut pas être coupé sur Opus 5.5), effort `medium`, `max_tokens` ≥ 16 000 (le plafond de 4 096 de Qwen est trop bas, car le raisonnement compte) ;
+  - **mise en cache du prompt** sur tout le préfixe (prompt système, outils, historique) ;
+  - **repli côté serveur** en cas de refus de sécurité (`fallbacks: "default"`, bêta `server-side-fallback-2026-07-01`) ; un refus final devient un message lisible ;
+  - 2 nouvelles tentatives sur 429, 5xx et erreurs réseau (SDK).
+- **Historique** : l'API exige qu'on lui renvoie les blocs de raisonnement tels quels. Le contenu brut de chaque réponse est donc gardé dans `providerData` (nouveau champ optionnel, opaque pour la boucle) et renvoyé sans changement. Les résultats d'outils qui se suivent sont regroupés dans un seul message, et ceux en erreur sont marqués `is_error`.
+- **Sécurité** : sans clé explicite, le SDK irait chercher des identifiants dans l'environnement (`ANTHROPIC_API_KEY`…) ou dans les profils sur disque. Une clé vide est donc refusée : seule la clé saisie dans l'application est utilisée. Avec le SDK 1.x, la clé part dans l'en-tête `Authorization: Bearer`.
+
+**Vérifié (03/12)**
+- Test Node avec un faux `fetch`, **48 vérifications** :
+  - forme de la requête (URL, en-têtes, outils, cache, repli, effort) ;
+  - raisonnement et texte, deux appels d'outils, usage avec le cache ;
+  - historique renvoyé tel quel, résultats groupés, erreurs marquées, message vide retiré ;
+  - `max_tokens` → `length`, refus lisible ;
+  - 401, 404, 400, 429 (3 essais), réseau (`ENOTFOUND`, 3 essais), annulation, jamais de clé dans les messages ;
+  - liste des modèles ; règles de conservation de la clé ; clé vide refusée.
+- Autres tests : boucle 22, plan B 61.
+- **Contre l'API Claude (Opus 5.5), dans le navigateur** :
+  - « Save and test » : modèle trouvé ;
+  - **scénario de démo en 31 s, 24 actions, aucun refus** : vérification de `scenario_id`, `scenario_stat`, `breakdown_properties` et `scenario_aggregation` sous `LOAD`, 7 onglets « Pays (code) », une courbe par simu et par scénario (il le dit et propose de filtrer), correspondance annoncée avec une réserve sur `al_node` ;
+  - graphe France affiché (capture).
+- Un seul scénario a été joué, pour respecter le budget de test.
+
+**Problème vu une fois** : après l'enregistrement par l'utilisatrice, l'en-tête du panneau affichait encore « qwen » alors que le backend utilisait Claude. Non reproduit : un nouvel enregistrement met bien l'en-tête à jour.

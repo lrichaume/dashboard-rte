@@ -26,8 +26,8 @@ export type Sources = {
   canChooseRoot: boolean;
 };
 
-/** LLM provider protocols (the Claude API will come later). */
-export type ProviderKind = "openai";
+/** LLM provider protocols: OpenAI-compatible server (chat completions) or Claude API. */
+export type ProviderKind = "openai" | "claude";
 
 /** LLM provider settings as shown to the UI: the API key itself is never sent back. */
 export type ProviderInfo = { kind: ProviderKind; baseUrl: string; model: string; hasKey: boolean };

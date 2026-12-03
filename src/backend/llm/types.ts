@@ -1,4 +1,4 @@
-// Common interface of the LLM providers (OpenAI-compatible server, Claude API later).
+// Common interface of the LLM providers (OpenAI-compatible server, Claude API).
 // The assistant loop only sees these types: each provider converts them to its own protocol.
 import type { ProviderCheck } from "../../shared/api.ts";
 
@@ -16,7 +16,8 @@ export type ToolCall = {
 
 export type ChatMessage =
   | { role: "user"; content: string }
-  | { role: "assistant"; content: string; toolCalls: ToolCall[] }
+  /** `providerData`: the raw answer, opaque to the loop, sent back as is by the provider that produced it. */
+  | { role: "assistant"; content: string; toolCalls: ToolCall[]; providerData?: unknown }
   /** Result of one tool call, as JSON text. */
   | { role: "tool"; toolCallId: string; content: string };
 
@@ -39,6 +40,8 @@ export type ChatResponse = {
   /** Why the model stopped ("stop", "tool_calls", "length"...), as reported by the server. */
   finishReason: string;
   usage?: { inputTokens: number; outputTokens: number };
+  /** Raw answer to keep in the history (Claude: thinking blocks that must be sent back unchanged). */
+  providerData?: unknown;
 };
 
 export interface LlmProvider {

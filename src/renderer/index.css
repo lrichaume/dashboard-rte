@@ -393,7 +393,8 @@ button.new-tab {
   color: var(--muted);
   gap: 2px;
 }
-.provider-settings input {
+.provider-settings input,
+.provider-settings select {
   font: inherit;
   padding: 3px 6px;
   border: 1px solid var(--border);

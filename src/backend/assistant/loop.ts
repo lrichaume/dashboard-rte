@@ -112,7 +112,7 @@ export class Assistant {
         messages.push({ role: "user", content: CUT_NUDGE });
         continue;
       }
-      messages.push({ role: "assistant", content: response.text, toolCalls: response.toolCalls });
+      messages.push({ role: "assistant", content: response.text, toolCalls: response.toolCalls, providerData: response.providerData });
       if (response.toolCalls.length === 0) {
         // empty answer after some actions (seen with Qwen): ask once for the summary the user needs
         if (response.text === "" && calls > 0 && !askedSummary) {

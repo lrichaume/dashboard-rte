@@ -17,6 +17,7 @@
     "package": "npm run build && electron-builder --win"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.16.0",
     "@duckdb/node-api": "2.0.1-r.1",
     "@perspective-dev/client": "5.9.3",
     "apache-arrow": "21.2.0",
