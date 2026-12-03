@@ -12,7 +12,8 @@ export type Action =
   /** New row at the bottom of the tab, or `beside` a block that is alone on its row. */
   | { type: "add_chart"; tabId: string; table: string; config?: ViewerConfig; beside?: string }
   /** `origin: "ui"`: the config comes from the viewer itself (no restore needed); `table` changes the table. */
-  | { type: "update_chart"; blockId: string; config: ViewerConfig; table?: string; origin: "ui" | "assistant" }
+  /** `revision` (ui): the block revision the viewer was built from; refused if the block has changed since. */
+  | { type: "update_chart"; blockId: string; config: ViewerConfig; table?: string; origin: "ui" | "assistant"; revision?: number }
   | { type: "remove_block"; blockId: string }
   /** Height in px; width in % (block alone on its row, null = full width); split in % (two blocks). */
   | { type: "resize_row"; rowId: string; height?: number; width?: number | null; split?: number }
@@ -99,6 +100,7 @@ export function parseAction(raw: unknown): Action {
         config: viewerConfig(a.config),
         ...optionalField(a, "table", MAX_ID),
         origin: a.origin,
+        ...(Number.isInteger(a.revision) ? { revision: a.revision as number } : {}),
       };
     }
     case "remove_block":
@@ -223,6 +225,9 @@ function apply(state: AppState, action: Action, ctx: ActionContext): { state: Ap
     }
     case "update_chart": {
       const { tab, row, block } = findBlock(state, action.blockId);
+      // a viewer's change based on an older revision (the assistant changed the chart meanwhile) is outdated
+      if (action.revision !== undefined && action.revision !== block.revision)
+        throw new ActionError(`chart "${block.id}" has changed since (revision ${block.revision}): outdated change ignored`);
       const table = action.table ?? block.table;
       const tableChanged = table !== block.table;
       if (tableChanged) checkTable(table, ctx);

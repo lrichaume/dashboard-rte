@@ -40,7 +40,7 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
   useEffect(() => {
     const container = containerRef.current;
     if (container === null) return;
-    const { id, table, config } = initial.current.block;
+    const { id, table, config, revision } = initial.current.block;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let last = JSON.stringify(config);
@@ -49,6 +49,9 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
     container.appendChild(viewer);
 
     viewer.addEventListener("perspective-config-update", (e) => {
+      // a viewer replaced by a newer revision (e.g. changed by the assistant) can still finish its restore()
+      // and emit its config: sent back, that outdated config would overwrite the newer one
+      if (cancelled) return;
       // getConfig() is only valid during the event dispatch
       const saved = e.detail.getConfig() as Record<string, unknown>;
       delete saved.table;
@@ -57,7 +60,8 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
       last = text;
       clearTimeout(timer);
       timer = setTimeout(() => {
-        dispatch({ type: "update_chart", blockId: id, config: JSON.parse(text) as Record<string, unknown>, origin: "ui" }).catch(
+        if (cancelled) return;
+        dispatch({ type: "update_chart", blockId: id, config: JSON.parse(text) as Record<string, unknown>, origin: "ui", revision }).catch(
           (err: unknown) => console.error(err),
         );
       }, SAVE_DELAY_MS);
