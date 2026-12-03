@@ -375,3 +375,7 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - Un seul scénario a été joué, pour respecter le budget de test.
 
 **Problème vu une fois** : après l'enregistrement par l'utilisatrice, l'en-tête du panneau affichait encore « qwen » alors que le backend utilisait Claude. Non reproduit : un nouvel enregistrement met bien l'en-tête à jour.
+
+**Exe reconstruit (03/12)** : `npm run package`, zip de 189 Mo, avec le fournisseur Claude. **La capture de test (`DASHBOARD_SCREENSHOT`) fonctionne de nouveau** après un redémarrage du poste : le problème de l'étape 8 venait bien de la session Windows. Capture : panneau Sources (bouton « Change... »), onglet vide, panneau de l'assistant non configuré avec le choix du fournisseur. L'assistant n'a pas été rejoué dans l'exe (budget de test Claude, Thoth injoignable).
+
+**Fait : mode d'emploi pour le client (`docs/MODE_EMPLOI.md`, 03/12)** : installation (zip, alerte SmartScreen), choix de la racine de données, onglets et graphes à la main, configuration du fournisseur LLM (Claude API ou serveur compatible OpenAI), exemples de demandes, ce qui est envoyé ou non au LLM, limites connues.
