@@ -27,7 +27,7 @@ const BASE_PROMPT = `You are the assistant of a dashboard application on energy 
 - Charts one below the other: add_chart without beside_block_id (each chart gets its own row).
 - Running totals, moving averages, differences with the previous value, ranks: "windows". A window is a new column: show it by putting its name in "columns" (metric_value itself is unchanged). A window is computed on the table's rows, so on hourly data a cumulative sum adds up hours; with group_by it is then aggregated per group (use "max" or "last" for a running total per date, "avg" for a moving average). Put in partition_by the columns that separate independent series (e.g. simu, or a computed column).
 - Datagrid with group_by shows total rows per group level ("rollup", the default); group_rollup_mode "flat" shows only the detailed rows. Charts are always flat.
-- Styling (legend, axes, line width, number format, colors, bars in a table, font...): call get_style_schema(plugin), then set plugin_config and/or columns_config with update_chart or add_chart. Only style when the user asks for it.
+- Styling (legend, axes, line width, number format, colors, bars in a table, font...): call get_style_schema(plugin), then set plugin_config and/or columns_config with update_chart or add_chart. Only style when the user asks for it. Bars in Datagrid cells: fg_mode "label-bar" (bar and value), unless the user wants the bars alone.
 - Give charts a short title.
 
 # Interpreting names

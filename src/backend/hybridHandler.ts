@@ -10,7 +10,7 @@
 // re-check on every Perspective update.
 import { wasmModule, type VirtualServerHandler } from "@perspective-dev/client";
 import { DuckDBHandler } from "@perspective-dev/client/virtual_servers/duckdb";
-import type { NodeApiConnection } from "./duckdb.ts";
+import { sqlIdent, type NodeApiConnection } from "./duckdb.ts";
 
 type SqlBuilder = InstanceType<typeof wasmModule.GenericSQLVirtualServerModel>;
 type Internals = { sqlBuilder: SqlBuilder };
@@ -187,7 +187,25 @@ export class HybridHandler implements VirtualServerHandler {
   viewCollapse(...a: Parameters<H["viewCollapse"]>) { return this.run(a[0], (h) => h.viewCollapse(...a)); }
   viewSetDepth(...a: Parameters<H["viewSetDepth"]>) { return this.run(a[0], (h) => h.viewSetDepth(...a)); }
   viewMakeTable(...a: Parameters<H["viewMakeTable"]>) { return this.run(a[0], (h) => h.viewMakeTable(...a)); }
-  viewGetMinMax(...a: Parameters<H["viewGetMinMax"]>) { return this.run(a[0], (h) => h.viewGetMinMax(...a)); }
+  /**
+   * With a `split_by`, the Datagrid asks the min / max of a column by its base name (`metric_value`, to scale
+   * its bars), but the view only has the split columns (`Simu 1|metric_value`...): the stock query fails and
+   * every bar is drawn full. The base name is then taken over all its split columns.
+   */
+  viewGetMinMax(...a: Parameters<H["viewGetMinMax"]>) {
+    const [viewId, column, config] = a;
+    return this.run(viewId, async (h) => {
+      if (!config.split_by?.length || column.includes("|")) return h.viewGetMinMax(...a);
+      const split = Object.keys(await h.tableSchema(viewId)).filter((c) => c.endsWith(`|${column}`));
+      const entry = this.views.get(viewId);
+      if (split.length === 0 || entry === undefined) return h.viewGetMinMax(...a);
+      const min = split.map((c) => `MIN(${sqlIdent(c)})`).join(", ");
+      const max = split.map((c) => `MAX(${sqlIdent(c)})`).join(", ");
+      const [row] = await entry.conn.rows(`SELECT LEAST(${min}) AS lo, GREATEST(${max}) AS hi FROM ${sqlIdent(viewId)}`);
+      const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+      return { min: num(row?.lo), max: num(row?.hi) };
+    });
+  }
   viewGetData(...a: Parameters<H["viewGetData"]>) { return this.run(a[0], (h) => h.viewGetData(...a)); }
 
   /**
