@@ -411,3 +411,11 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
   - autres tests : écriture 38, lecture 31 (adapté : aucun onglet au départ), expressions 52, plan B 61, boucle 22, Claude 48 ;
   - navigateur : démarrage sans onglet, un clic sur une table crée « Tab 1 » avec son graphe.
 - Exe reconstruit (03/12, 13 h 22), avec cette correction et celle des dates : la capture montre le démarrage sans onglet et le nouveau message de la zone centrale. Le tout premier lancement après l'empaquetage n'a pas produit de capture en 60 s (démarrage à froid plus lent, ou analyse antivirus probable) ; le second, oui.
+
+**Données factices : scénarios différenciés (03/12)**
+- Constat : les CSV sources (`public/data/`) ont les mêmes valeurs pour les scénarios 0 et 1. Avec `split_by simu, scenario_id`, on voyait 2 courbes au lieu de 4 (paires exactement superposées), ce qui est déroutant en démo.
+- `npm run gen:data` applique désormais à `metric_value`, en plus du facteur par lieu de Simu 2 :
+  - un facteur par scénario : `1 + 0,07 × scenario_id` (sans effet sur les vues annuelles, dont `scenario_id` est vide) ;
+  - un bruit déterministe d'environ ±3 % par ligne (hachage de la simu et des colonnes de dimension).
+- LOAD `fr_node` sur la semaine : Simu 1 = 3,16 M (scénario 0) et 3,38 M (scénario 1) ; Simu 2 = 3,57 M et 3,83 M. Graphe vérifié dans le navigateur : 4 courbes distinctes.
+- Tests toujours verts sur ces données : écriture 38, lecture 31, expressions 52, plan B 61, onglets 14. L'exe embarque ces données (`resources/sample-data`) une fois reconstruit.

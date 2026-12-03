@@ -1,7 +1,9 @@
 // Generates fake simulation folders "Simu 1" and "Simu 2" (Parquet) from the fake CSVs of public/data/.
 // - one Parquet file per "view", 10 views per simulation;
 // - column order shuffled differently per file and per simulation (the real files vary too);
-// - metric_value differs between the two simulations (factor depending on the location).
+// - metric_value differs between the two simulations (factor depending on the location) and between the
+//   scenarios (scenario 1 about 7 % above scenario 0), with a small per-row noise (about +/-3 %): the source
+//   CSVs have the same values for every scenario, so the curves would otherwise overlap exactly.
 // Optional: --big-rows=N also writes data/fake/Big/view_hour_big.parquet with N synthetic rows.
 //
 // Usage: npm run gen:data [-- --big-rows=50000000]
@@ -32,10 +34,15 @@ function shuffle<T>(items: T[], seed: number): T[] {
   return out;
 }
 
+/** Scenario factor (none for the yearly views, whose scenario_id is empty) and deterministic per-row noise. */
+const variation = (simu: string) =>
+  `(1 + 0.07 * COALESCE(TRY_CAST(scenario_id AS DOUBLE), 0))` +
+  ` * (1 + 0.06 * ((hash(${lit(simu)}, metric_id, metric_location, breakdown_properties, view_date, scenario_id) % 1001) / 1000.0 - 0.5))`;
+
 const simus = [
-  // Simu 1 keeps the source values; Simu 2 scales them by 1.05 to 1.25 depending on the location.
-  { name: "Simu 1", value: "metric_value" },
-  { name: "Simu 2", value: "metric_value * (1.05 + 0.02 * (hash(metric_location) % 11))" },
+  // Simu 1 keeps the source level; Simu 2 scales it by 1.05 to 1.25 depending on the location.
+  { name: "Simu 1", value: `metric_value * ${variation("Simu 1")}` },
+  { name: "Simu 2", value: `metric_value * (1.05 + 0.02 * (hash(metric_location) % 11)) * ${variation("Simu 2")}` },
 ];
 
 const instance = await DuckDBInstance.create(":memory:");
