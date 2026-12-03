@@ -410,3 +410,4 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
   - test Node, 14 vérifications (aucun onglet au démarrage, réutilisation et déplacement, pas de réutilisation d'un onglet nommé ou contenant un graphe, interface jamais concernée, `reuseEmpty` contrôlé) ;
   - autres tests : écriture 38, lecture 31 (adapté : aucun onglet au départ), expressions 52, plan B 61, boucle 22, Claude 48 ;
   - navigateur : démarrage sans onglet, un clic sur une table crée « Tab 1 » avec son graphe.
+- Exe reconstruit (03/12, 13 h 22), avec cette correction et celle des dates : la capture montre le démarrage sans onglet et le nouveau message de la zone centrale. Le tout premier lancement après l'empaquetage n'a pas produit de capture en 60 s (démarrage à froid plus lent, ou analyse antivirus probable) ; le second, oui.
