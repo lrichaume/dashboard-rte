@@ -379,3 +379,15 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 **Exe reconstruit (03/12)** : `npm run package`, zip de 189 Mo, avec le fournisseur Claude. **La capture de test (`DASHBOARD_SCREENSHOT`) fonctionne de nouveau** après un redémarrage du poste : le problème de l'étape 8 venait bien de la session Windows. Capture : panneau Sources (bouton « Change... »), onglet vide, panneau de l'assistant non configuré avec le choix du fournisseur. L'assistant n'a pas été rejoué dans l'exe (budget de test Claude, Thoth injoignable).
 
 **Fait : mode d'emploi pour le client (`docs/MODE_EMPLOI.md`, 03/12)** : installation (zip, alerte SmartScreen), choix de la racine de données, onglets et graphes à la main, configuration du fournisseur LLM (Claude API ou serveur compatible OpenAI), exemples de demandes, ce qui est envoyé ou non au LLM, limites connues.
+
+**Vérifié dans l'exe avec Claude (03/12)** : `node --env-file=.env.claude scripts/check-exe-assistant.mjs . "release/win-unpacked/Dashboard RTE.exe" --demo --prompts=<fichier JSON> [--keep]`. `.env.claude` est ignoré par git et contient `LLM_KIND=claude`. L'exe est lancé **sans aucune variable `LLM_*`, `ANTHROPIC_*` ni `OPENAI_*`** : il n'utilise que la clé transmise par `/api`. **11 vérifications sur 11, aucun refus, aucune erreur.**
+- `testProvider` par `net.fetch` en 0,5 s ; clé jamais renvoyée.
+- Démo : **35 s, 26 actions**. 7 onglets « Pays (code) », une courbe par simu et par scénario. Correspondance annoncée, et les deux scénarios sont signalés.
+- Suite de la conversation, **5 à 8 s par demande** :
+  - cumul de la France par simu pour le scénario 0 : fenêtre `sum` cumulative, partitions correctes, `max` par date ;
+  - moyenne glissante sur 24 h à côté (`rows: 23`) ;
+  - légende en haut à gauche et format compact (après `get_style_schema`) ;
+  - tableau des totaux par lieu et par simu : `flat`, tri décroissant, barres ;
+  - heatmap date × heure de Simu 1 : expressions `CAST(view_date AS DATE)` et `hour(view_date)`, scénario 0, choix annoncé.
+- Coût du premier essai dans le navigateur (démo seule) : environ 0,20 $.
+- **Format compact « perdu » : ce n'est pas un défaut.** Après la demande de format compact, `columns_config` revenait vide. Le format de nombre par défaut des graphes de Perspective est déjà `{notation: "compact", compactDisplay: "short", 0 à 1 décimale}` (code de `viewer-charts`), et `viewer.save()` n'écrit que ce qui diffère du défaut. L'affichage est donc bien compact. Une décimale différente, ou `compactDisplay: "long"`, est conservée. Le Datagrid a un autre défaut (2 décimales).

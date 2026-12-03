@@ -1,13 +1,15 @@
 // Assistant check against the packaged exe (J3, step 8). npm run package, then:
-//   node --env-file=.env.local scripts/check-exe-assistant.mjs . "release/win-unpacked/Dashboard RTE.exe" [--demo] [--keep]
+//   node --env-file=.env.local scripts/check-exe-assistant.mjs . "release/win-unpacked/Dashboard RTE.exe" [--demo] [--prompts=<file>] [--keep]
 // Launches the exe without any LLM setting in its environment and checks the first-launch state (no provider).
 // --demo: sets the provider from this script's environment (.env.local, never printed) through /api, like the
-// settings screen, then runs the demo scenario (requests go through Electron's net.fetch).
+// settings screen (LLM_KIND = openai or claude), then runs the demo scenario (requests go through Electron's
+// net.fetch). --prompts: JSON file with an array of follow-up requests, sent one by one after the demo.
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 const [repo, exe, ...flags] = process.argv.slice(2);
-const require = createRequire(path.join(repo, "package.json"));
+const require = createRequire(path.resolve(repo, "package.json"));
 const { WebSocket } = require("ws");
 
 let pass = 0, fail = 0;
@@ -15,7 +17,8 @@ const check = (name, cond, extra = "") => { cond ? pass++ : fail++; console.log(
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const env = { ...process.env };
-for (const k of ["LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY", "NODE_USE_SYSTEM_CA", "NODE_EXTRA_CA_CERTS"]) delete env[k];
+// no credential in the exe's environment: it must only use the key entered through /api
+for (const k of Object.keys(env)) if (/^(LLM_|ANTHROPIC_|OPENAI_)/.test(k) || k === "NODE_USE_SYSTEM_CA" || k === "NODE_EXTRA_CA_CERTS") delete env[k];
 const child = spawn(exe, [], { env, stdio: ["ignore", "pipe", "pipe"] });
 let out = "";
 child.stdout.on("data", (d) => (out += d));
@@ -43,7 +46,7 @@ check("first launch: no provider", (await call("getProvider")) === null);
 try { await call("assistantSend", { text: "hello" }); check("send refused without provider", false); } catch (e) { check("send refused without provider", /provider/i.test(e.message), e.message); }
 
 if (flags.includes("--demo")) {
-  const saved = await call("setProvider", { kind: "openai", baseUrl: process.env.LLM_BASE_URL, model: process.env.LLM_MODEL, apiKey: process.env.LLM_API_KEY });
+  const saved = await call("setProvider", { kind: process.env.LLM_KIND === "claude" ? "claude" : "openai", baseUrl: process.env.LLM_BASE_URL, model: process.env.LLM_MODEL, apiKey: process.env.LLM_API_KEY });
   check("provider saved, key not returned", saved.hasKey === true && !JSON.stringify(saved).includes(process.env.LLM_API_KEY));
   const t0 = performance.now();
   const test = await call("testProvider");
@@ -63,6 +66,30 @@ if (flags.includes("--demo")) {
   check("demo: tabs created with charts", s.tabs.filter((t) => t.rows.length > 0).length >= 5, s.tabs.length);
   check("demo: no error entry", !entries.some((e) => e.kind === "error"), JSON.stringify(entries.filter((e) => e.kind === "error")));
   console.log(`answer: ${entries.filter((e) => e.kind === "assistant").at(-1)?.text}`);
+  const promptsFlag = flags.find((f) => f.startsWith("--prompts="));
+  const prompts = promptsFlag ? JSON.parse(readFileSync(promptsFlag.slice("--prompts=".length), "utf8")) : [];
+  for (const text of prompts) {
+    const before = assistant.entries.length;
+    const t = performance.now();
+    await call("assistantSend", { text });
+    await sleep(200);
+    while (assistant.busy) await sleep(500);
+    const fresh = assistant.entries.slice(before);
+    const acts = fresh.filter((e) => e.kind === "action");
+    console.log(`
+> ${text}
+  ${((performance.now() - t) / 1000).toFixed(0)} s, ${acts.length} actions (${acts.filter((a) => !a.ok).length} refused)`);
+    for (const a of acts) console.log(`  ${a.ok ? "ok" : "KO"} ${a.label}${a.ok ? "" : ` -> ${a.error}`}${a.warning ? ` [warning: ${a.warning.slice(0, 120)}]` : ""}`);
+    for (const e of fresh.filter((x) => x.kind === "error")) console.log(`  ERROR ${e.text}`);
+    console.log(`  answer: ${fresh.filter((e) => e.kind === "assistant").at(-1)?.text}`);
+    check(`prompt without error entry: ${text.slice(0, 40)}`, !fresh.some((e) => e.kind === "error"));
+  }
+  const final = await call("getState");
+  for (const tab of final.tabs.slice(-4))
+    for (const c of tab.rows.flatMap((r) => r.blocks)) {
+      const { theme: _t, settings: _s, ...shown } = c.config;
+      console.log(`  [${tab.title}] ${c.table} ${JSON.stringify(shown).slice(0, 900)}`);
+    }
 }
 console.log(`\n${pass} ok, ${fail} failed`);
 if (flags.includes("--keep")) { console.log("exe left running, pid " + child.pid); ws.close(); child.unref(); process.exit(fail ? 1 : 0); }
