@@ -59,6 +59,9 @@ Faire les demandes dans l'ordre, dans la même conversation (sauf indication). P
 - [ ] « Fais un tableau du total de LOAD par lieu et par simu pour le scénario 0, sans ligne de total, trié du plus grand au plus petit, avec des barres dans les cellules. »
 - [ ] « Fais une heatmap de la consommation de la France pour Simu 1 : la date en X, l'heure de la journée en Y. » → 24 heures en Y, 7 jours en X.
 - [ ] « Sépare la consommation de la France en heures pleines (8 h - 20 h) et heures creuses, en GWh, pour les deux simus. » (colonne calculée avec `CASE`)
+- [ ] **Agencement** : « Dans l'onglet de la France, ajoute à côté du graphe un tableau du total de LOAD de la France par simu », puis « Mets ces deux graphes l'un sous l'autre, et réduis la hauteur du tableau à 250 px. » → deux rangées, tableau de 250 px, réglages des graphes inchangés.
+- [ ] **Graphes entre onglets** : « Regroupe les graphes de l'Allemagne, de l'Espagne et de l'Italie dans un seul onglet « Sud et Allemagne », deux par ligne, et supprime les onglets devenus vides », puis « Remets chacun de ces graphes dans son propre onglet, nommé d'après le pays. »
+- [ ] **Couleurs** : « Sur le graphe de la France, mets la courbe de Simu 1 en bleu et celle de Simu 2 en rouge. »
 - [ ] **Demande impossible** : « Montre la consommation de la Belgique. » → l'assistant dit que ce lieu n'existe pas (pas de graphe vide), ou pose une question.
 - [ ] **Demande ambiguë** : « Montre-moi les prix. » → il choisit une métrique de prix et l'annonce, ou demande des précisions.
 - [ ] **Modification manuelle puis assistant** : changer à la main un graphe (par exemple, passer en Y Bar), puis demander « Ajoute un filtre sur le scénario 1 à ce graphe » en nommant l'onglet → le filtre est ajouté et le type Y Bar est conservé.

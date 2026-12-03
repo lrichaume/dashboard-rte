@@ -251,9 +251,10 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
       if (values.length === 1) single.add(column);
     }
     const used = new Set([...list("group_by"), ...list("split_by")].map(String));
-    // a computed column in group_by / split_by (e.g. day, hour) uses the column it is computed from
+    // a computed column in group_by / split_by (e.g. day, hour) uses the column it is computed from; so does
+    // a shown computed column (e.g. CASE WHEN simu = 'Simu 1' THEN metric_value END: one column per case)
     const expressions = (typeof config.expressions === "object" && config.expressions !== null ? config.expressions : {}) as Record<string, unknown>;
-    for (const name of [...used])
+    for (const name of [...used, ...list("columns").map(String)])
       if (typeof expressions[name] === "string") for (const c of inTable) if (mentions(expressions[name], c)) used.add(c);
     // dates are a time axis, not different cases: summing over them is a total over the period
     const isTime = (type: string) => /^(DATE|TIME)/i.test(type);

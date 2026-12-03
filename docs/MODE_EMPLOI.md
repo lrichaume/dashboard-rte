@@ -64,6 +64,9 @@ Tant qu'aucun fournisseur n'est configuré, l'écran de réglages est ouvert ; e
 - « Ajoute à côté une heatmap de la consommation de la France : la date en X, l'heure de la journée en Y. »
 - « Fais un tableau du total de LOAD par lieu et par simu, trié du plus grand au plus petit, avec des barres dans les cellules. »
 - « Montre le cumul de la consommation française sur la période, une courbe par simu. »
+- « Dans l'onglet France, mets les deux graphes l'un sous l'autre et réduis la hauteur du tableau à 250 px. »
+- « Regroupe les graphes de l'Allemagne, de l'Espagne et de l'Italie dans un seul onglet, deux par ligne, et supprime les onglets devenus vides. »
+- « Sur le graphe de la France, mets la courbe de Simu 1 en bleu et celle de Simu 2 en rouge. »
 
 Conseils :
 

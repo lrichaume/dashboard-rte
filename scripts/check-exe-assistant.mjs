@@ -83,6 +83,14 @@ if (flags.includes("--demo")) {
     for (const e of fresh.filter((x) => x.kind === "error")) console.log(`  ERROR ${e.text}`);
     console.log(`  answer: ${fresh.filter((e) => e.kind === "assistant").at(-1)?.text}`);
     check(`prompt without error entry: ${text.slice(0, 40)}`, !fresh.some((e) => e.kind === "error"));
+    // layout after the request: rows of each tab, with their size
+    for (const tab of (await call("getState")).tabs) {
+      const rows = tab.rows.map((r) => {
+        const size = r.blocks.length === 2 ? `split ${r.split}%` : r.width === null ? "full" : `width ${r.width}%`;
+        return `[${r.blocks.map((b) => b.config.title ?? b.config.plugin).join(" + ")} | ${r.height}px, ${size}]`;
+      });
+      console.log(`  layout "${tab.title}": ${rows.join(" / ") || "(empty)"}`);
+    }
   }
   const final = await call("getState");
   for (const tab of final.tabs.slice(-4))

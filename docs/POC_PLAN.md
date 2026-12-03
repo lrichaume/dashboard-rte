@@ -422,7 +422,7 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
 
 **Test manuel de l'exe sur un PC personnel (03/12)** (plan : `docs/PLAN_TEST.md`)
 - Sans Node ni outils de développement. Alerte SmartScreen attendue, rien de l'antivirus. Démarrage instantané. Dates, filtre de date et mode hors ligne OK. Mémoire : 160 Mo au démarrage, 250 Mo avec un graphe, stable après la démo.
-- Assistant avec Claude : **toutes les demandes du plan réussies, aucun refus**. Démo en 31 s (22 actions, scénario 0 choisi et annoncé), suites de 4 à 30 s. « Belgique » : réponse sans graphe (lieu absent). « Les prix » : choix de `MGR_PRICE` annoncé. Modification manuelle conservée, et signalée par l'assistant. Onglet vide réutilisé. Stop propre. Coût total : **1,70 $**.
+- Assistant avec Claude : **toutes les demandes du plan réussies, aucun refus**. Démo en 31 s (22 actions, scénario 0 choisi et annoncé), suites de 4 à 30 s. « Belgique » : réponse sans graphe (lieu absent). « Les prix » : choix de `MGR_PRICE` annoncé. Modification manuelle conservée, et signalée par l'assistant. Onglet vide réutilisé. Stop propre. Coût : **environ 1,16 $** pour ces tests à la main (1,70 $ sur la journée, avec les essais du matin).
 - « All simus » visible dès qu'une seule simu est ouverte : **voulu** (un graphe sur une table combinée reste valable quand on ferme l'autre simu). Le plan de test était faux sur ce point et a été corrigé.
 
 **Corrigé à la suite de ce test (03/12)**
@@ -432,3 +432,32 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
 - Ergonomie : le titre d'un onglet est sélectionné au double-clic (la saisie remplace l'ancien nom) ; en tirant le bord bas d'un graphe contre le bas de la zone des onglets, le graphe continue de grandir et la page défile (environ 400 px/s). Vérifiés dans le navigateur (le second avec des événements simulés).
 - Toujours non reproduit : l'en-tête resté une fois sur l'ancien modèle.
 - **Reste à faire** : reconstruire l'exe (`npm run package`) avec ces correctifs.
+
+**Fait : outils d'agencement de l'assistant (03/12)**
+- Constat : aucun outil ne permettait à l'assistant de déplacer ou de redimensionner un graphe. Il ne pouvait que supprimer puis recréer, ce qui perdait les réglages faits à la main et la taille.
+- Action `move_block` étendue **entre onglets** (`tabId`, ou l'onglet du graphe visé par `beside`). Un graphe seul sur sa rangée garde sa rangée et sa taille ; un graphe qui quitte une paire reçoit une nouvelle rangée de même hauteur. L'onglet vidé reste (l'assistant le supprime si besoin). L'interface ne déplace toujours qu'à l'intérieur d'un onglet.
+- Nouveaux outils :
+  - `move_chart` : à côté d'un graphe (`side`), sur sa propre rangée avant une rangée ou à la fin, juste en dessous (ce qui sépare une paire), ou dans un autre onglet ;
+  - `resize_chart` : hauteur, largeur d'un graphe seul (ou `"full"`), partage d'une paire (`split`), par l'identifiant du graphe et non de la rangée.
+- `get_dashboard` donne la taille de chaque rangée. Prompt : utiliser ces outils, jamais supprimer puis recréer un graphe pour le déplacer.
+- Avertissement de mélange : une colonne citée dans une colonne calculée **affichée** compte aussi comme utilisée. Vu avec Claude : pour colorer chaque simu, il a créé une colonne par simu (`CASE WHEN simu = 'Simu 1' THEN metric_value END`), et l'avertissement signalait à tort un mélange.
+- **Couleur par courbe** : Perspective ne règle une couleur que par colonne, pas par série d'un `split_by`. Claude l'a dit, puis l'a contourné avec une colonne calculée par simu. Le résultat est correct, mais le graphe n'a plus de `split_by`.
+
+**Vérifié (03/12)**
+- Test Node, **38 vérifications** :
+  - déplacements dans un onglet et entre onglets ;
+  - tailles conservées ;
+  - modification manuelle et révision conservées ;
+  - 9 refus avec état inchangé ;
+  - tailles hors limites ;
+  - `get_dashboard`.
+- Autres tests : écriture 38, lecture 31, onglets 14, plan B 61, expressions 52, boucle 22, Claude 48. Avertissement : aucun avec une colonne calculée par simu, toujours présent quand les simus sont réellement mélangées.
+- **Exe reconstruit, puis joué avec Claude** : 12 vérifications sur 12, aucun refus.
+  - Démo : 34 s, 24 actions.
+  - Scénario 0 partout : 10 s.
+  - Tableau à côté du graphe de la France : 6 s.
+  - L'un sous l'autre, puis tableau à 250 px : 3 s.
+  - Allemagne, Espagne et Italie regroupées dans un onglet, deux par rangée, onglets vides supprimés : 10 s.
+  - Puis remises une par onglet : 7 s (il signale que les onglets passent en fin de liste).
+  - Couleurs par simu : 8 s.
+  - L'avertissement à tort a été corrigé ensuite ; ce correctif n'est pas encore dans l'exe.
