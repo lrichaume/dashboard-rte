@@ -17,8 +17,8 @@ Budget Claude estimé pour la partie 5 : environ 1 à 2 $ (de 0,05 à 0,20 $ par
 
 ## 2. Sources et changement de racine
 
-- [ ] **Open** sur Simu 1 : liste de 10 tables. **Open** sur Simu 2 : la rubrique **All simus** apparaît.
-- [ ] **Close** sur Simu 2 : ses tables et « All simus » disparaissent. Rouvrir.
+- [ ] **Open** sur Simu 1 : liste de 10 tables, et la rubrique **All simus** (une seule simu pour l'instant). **Open** sur Simu 2 : « All simus » réunit les deux.
+- [ ] **Close** sur Simu 2 : ses tables disparaissent, « All simus » reste (Simu 1 seule). Rouvrir.
 - [ ] ⚠ **Change...** : le dialogue Windows s'ouvre. **Annuler** : rien ne change.
 - [ ] ⚠ Préparer un dossier de test, par exemple `C:\TestRTE`, avec une copie de `resources\sample-data\Simu 1` et une copie de `Simu 2` renommée `Simu 3`. **Change...** → `C:\TestRTE` : les dossiers apparaissent fermés ; ouvrir les deux ; « All simus » réunit Simu 1 et Simu 3.
 - [ ] Revenir à `resources\sample-data` par **Change...**.
@@ -26,7 +26,7 @@ Budget Claude estimé pour la partie 5 : environ 1 à 2 $ (de 0,05 à 0,20 $ par
 ## 3. Graphes à la main
 
 - [ ] Clic sur `view_hour_area` (Simu 1) : l'onglet « Tab 1 » est créé avec une grille.
-- [ ] ⚠ **Dates** : la grille affiche `01/01/2026 00:00:00` pour la première heure (et non 01:00).
+- [ ] ⚠ **Dates** : trier la grille par `view_date` ; la première heure affichée est `01/01/2026 00:00:00` (et non 01:00).
 - [ ] Ouvrir la configuration du graphe : passer en **Y Line**, Group By `view_date`, Split By `scenario_id`, colonne `metric_value` en **sum**, filtres `metric_id == LOAD` et `metric_location == fr_node` : **2 courbes distinctes** (scénario 0 en dessous du scénario 1).
 - [ ] ⚠ **Filtre de date** : ajouter `view_date == 01/01/2026 00:00` sur une grille. Seules les lignes de 00:00 restent, et le champ affiche la même heure que la grille.
 - [ ] Sur la table « All simus / view_hour_area », Split By `simu` puis `scenario_id` : **4 courbes distinctes**.
@@ -34,14 +34,15 @@ Budget Claude estimé pour la partie 5 : environ 1 à 2 $ (de 0,05 à 0,20 $ par
 - [ ] Agencement : hauteur (bord bas), largeur (bord droit), deux graphes côte à côte (menu **⋯**), ratio (séparateur), déplacement par la poignée ⠿.
 - [ ] Changer d'onglet puis revenir : les graphes sont intacts.
 - [ ] Fermer Simu 1 alors qu'un de ses graphes est affiché : « Unknown table » dans le bloc, le reste de l'application fonctionne ; rouvrir Simu 1 : le graphe revient.
+- [ ] Graphe « All simus » à 4 courbes : fermer Simu 2 → 2 courbes (Simu 1) ; rouvrir Simu 2 → 4 courbes.
 
 ## 4. Réglages du fournisseur Claude
 
 - [ ] **Provider = Claude API** : URL `https://api.anthropic.com` et modèle `claude-opus-5-5` sont préremplis.
-- [ ] Clé **fausse** + **Save and test** : message lisible (« refused the API key »), sans la clé dans le message.
-- [ ] Bonne clé + **Save and test** : « Connected: model "claude-opus-5-5" found. »
+- [ ] Clé **fausse** + **Save and test** : le panneau reste ouvert avec un message lisible (« refused the API key »), sans la clé dans le message.
+- [ ] Bonne clé + **Save and test** : « Connected: model "claude-opus-5-5" found. », puis le panneau se ferme.
 - [ ] ⚠ L'en-tête du panneau affiche bien `claude-opus-5-5` (une fois, il était resté sur l'ancien modèle : noter si ça se reproduit).
-- [ ] Rouvrir **Settings** : le champ de clé indique « set (leave empty to keep it) ». **Save** sans clé : la connexion fonctionne toujours.
+- [ ] Rouvrir **Settings** : le champ de clé indique « set (leave empty to keep it) ». **Save and test** sans clé : la connexion fonctionne toujours.
 - [ ] Repasser le type sur « OpenAI-compatible server » : URL et modèle se vident (la clé Claude ne doit pas partir ailleurs). Revenir sur Claude et ressaisir la clé si nécessaire.
 
 ## 5. Assistant avec Claude

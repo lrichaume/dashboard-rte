@@ -53,7 +53,7 @@ Tant qu'aucun fournisseur n'est configuré, l'écran de réglages est ouvert ; e
 | **Claude API** (Anthropic) | `https://api.anthropic.com` (prérempli) | `claude-opus-5-5` (prérempli ; `claude-sonnet-5-5` est moins cher) | Clé d'API créée sur la console Anthropic (`console.anthropic.com`), facturée au compte de la clé |
 | **Serveur compatible OpenAI** (serveur interne de votre entreprise, par exemple) | Adresse du serveur, se terminant en général par `/v1` | Nom du modèle sur ce serveur | Clé fournie par l'administrateur du serveur |
 
-- **Save and test** enregistre les réglages et vérifie la connexion (sans utiliser le modèle) : le message indique si le modèle a été trouvé.
+- **Save and test** enregistre les réglages et vérifie la connexion (sans utiliser le modèle, donc gratuitement) : le message indique si le modèle a été trouvé. Le panneau se ferme si la connexion fonctionne ; sinon, il reste ouvert avec le message d'erreur (les réglages restent enregistrés).
 - Les réglages et la clé restent **en mémoire seulement** : ils sont à ressaisir à chaque lancement. La clé n'est jamais réaffichée et n'est envoyée qu'à l'adresse pour laquelle elle a été saisie (elle est effacée si l'URL ou le type de fournisseur change).
 - Le proxy et les certificats de Windows sont utilisés automatiquement.
 
