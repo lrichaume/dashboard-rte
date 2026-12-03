@@ -7,6 +7,8 @@ import { api } from "./api.ts";
 type Props = {
   provider: ProviderInfo | null;
   onSaved: (provider: ProviderInfo) => void;
+  /** Called after a successful test (the panel can close). */
+  onTested: () => void;
   onClose?: () => void;
 };
 
@@ -18,7 +20,7 @@ const DEFAULTS: Record<ProviderKind, { baseUrl: string; model: string; hint: str
   claude: { baseUrl: "https://api.anthropic.com", model: "claude-opus-5-5", hint: "Claude API (Anthropic). Each request is billed to the key's account." },
 };
 
-export function ProviderSettings({ provider, onSaved, onClose }: Props) {
+export function ProviderSettings({ provider, onSaved, onTested, onClose }: Props) {
   const [kind, setKind] = useState<ProviderKind>(provider?.kind ?? "openai");
   const [baseUrl, setBaseUrl] = useState(provider?.baseUrl ?? "");
   const [model, setModel] = useState(provider?.model ?? "");
@@ -35,21 +37,22 @@ export function ProviderSettings({ provider, onSaved, onClose }: Props) {
     setModel(saved?.model ?? DEFAULTS[next].model);
   };
 
-  const save = async (test: boolean) => {
-    setStatus({ kind: "busy", text: test ? "Saving and testing..." : "Saving..." });
+  // the settings are always tested once saved (the test is free: it only lists the server's models); they
+  // stay saved when the test fails (e.g. offline), and the error is shown here
+  const save = async () => {
+    setStatus({ kind: "busy", text: "Saving and testing..." });
     try {
       // empty key field: the backend keeps the current key, unless the URL changed
       const saved = await api.request("setProvider", { kind, baseUrl, model, ...(apiKey === "" ? {} : { apiKey }) });
       setApiKey("");
       onSaved(saved);
-      if (!test) {
-        setStatus({ kind: "ok", text: "Saved." });
-        return;
-      }
       const check = await api.request("testProvider", {});
       if (check.modelFound === false)
         setStatus({ kind: "error", text: `Connected, but model "${saved.model}" is not on this server (models: ${check.models.join(", ")}).` });
-      else setStatus({ kind: "ok", text: check.modelFound ? `Connected: model "${saved.model}" found.` : "Connected (the server does not list its models)." });
+      else {
+        setStatus({ kind: "ok", text: check.modelFound ? `Connected: model "${saved.model}" found.` : "Connected (the server does not list its models)." });
+        onTested();
+      }
     } catch (e) {
       setStatus({ kind: "error", text: e instanceof Error ? e.message : String(e) });
     }
@@ -57,7 +60,7 @@ export function ProviderSettings({ provider, onSaved, onClose }: Props) {
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    void save(true);
+    void save();
   };
 
   return (
@@ -91,9 +94,6 @@ export function ProviderSettings({ provider, onSaved, onClose }: Props) {
       <div className="buttons">
         <button type="submit" disabled={status?.kind === "busy"}>
           Save and test
-        </button>
-        <button type="button" disabled={status?.kind === "busy"} onClick={() => void save(false)}>
-          Save
         </button>
         {onClose && (
           <button type="button" className="link" onClick={onClose}>

@@ -56,7 +56,17 @@ export function ChatPanel() {
   const entries = assistant?.entries ?? [];
 
   useEffect(() => {
-    api.request("getProvider", {}).then(setProvider, () => setProvider(null));
+    // no provider yet: the settings open by themselves, and stay open until a successful test
+    api.request("getProvider", {}).then(
+      (p) => {
+        setProvider(p);
+        if (p === null) setShowSettings(true);
+      },
+      () => {
+        setProvider(null);
+        setShowSettings(true);
+      },
+    );
   }, []);
 
   // keep the latest entry in view
@@ -82,7 +92,7 @@ export function ChatPanel() {
   };
 
   const configured = provider !== null && provider !== undefined;
-  const settingsOpen = showSettings || provider === null;
+  const settingsOpen = showSettings;
 
   return (
     <aside className="chat">
@@ -102,6 +112,7 @@ export function ChatPanel() {
         <ProviderSettings
           provider={provider ?? null}
           onSaved={setProvider}
+          onTested={() => setTimeout(() => setShowSettings(false), 1500)}
           onClose={configured ? () => setShowSettings(false) : undefined}
         />
       )}
