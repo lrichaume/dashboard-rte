@@ -15,6 +15,17 @@ function tableLabels(sources: Sources): Map<string, string> {
   ]);
 }
 
+/**
+ * What each open table contains: a chart is rebuilt when it changes, since its viewer is not told that the
+ * DuckDB view behind its table was replaced (e.g. a simu added to or removed from a combined table).
+ */
+function tableContents(sources: Sources): Map<string, string> {
+  return new Map([
+    ...sources.combined.map((c) => [c.table, `simus:${c.simus.join("|")}`] as const),
+    ...sources.folders.flatMap((f) => f.tables.map((t) => [t.table, "open"] as const)),
+  ]);
+}
+
 function App() {
   const sources = useSources();
   const state = useAppState();
@@ -28,6 +39,7 @@ function App() {
     p.catch(onError);
   };
   const labels = tableLabels(sources);
+  const contents = tableContents(sources);
   const tab = state.tabs.find((t) => t.id === state.activeTabId);
   // no tab (all removed): a click on a table creates one
   const addChart = (table: string) =>
@@ -52,7 +64,7 @@ function App() {
         ) : tab.rows.length === 0 ? (
           <p className="text-block">Empty tab: click a table in the Sources panel to add a chart.</p>
         ) : (
-          <TabView tab={tab} labels={labels} run={run} />
+          <TabView tab={tab} labels={labels} contents={contents} run={run} />
         )}
       </main>
       <ChatPanel />

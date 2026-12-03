@@ -30,6 +30,7 @@ export function TabBar({ state, onError }: Props) {
           {editing?.id === tab.id ? (
             <input
               autoFocus
+              onFocus={(e) => e.currentTarget.select()}
               value={editing.title}
               maxLength={100}
               onChange={(e) => setEditing({ id: tab.id, title: e.target.value })}

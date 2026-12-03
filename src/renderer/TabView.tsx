@@ -10,11 +10,14 @@ import { LAYOUT, type Row, type Tab } from "../shared/state.ts";
 import { ChartBlock } from "./ChartBlock.tsx";
 import { dispatch, useBackendSession } from "./api.ts";
 
-type Props = { tab: Tab; labels: Map<string, string>; run: (p: Promise<unknown>) => void };
+type Props = { tab: Tab; labels: Map<string, string>; contents: Map<string, string>; run: (p: Promise<unknown>) => void };
 type Size = { height: number; width: number | null; split: number };
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const round1 = (v: number) => Math.round(v * 10) / 10;
+/** Bottom edge zone of the tab (px) where a height drag keeps growing the row, by STEP px every 30 ms. */
+const EDGE = 24;
+const STEP = 12;
 
 /** Follows the pointer until it is released (pointer capture on the handle). */
 function dragPointer(e: ReactPointerEvent, onMove: (ev: PointerEvent) => void, onEnd: () => void) {
@@ -32,7 +35,7 @@ function dragPointer(e: ReactPointerEvent, onMove: (ev: PointerEvent) => void, o
   handle.addEventListener("pointercancel", end);
 }
 
-export function TabView({ tab, labels, run }: Props) {
+export function TabView({ tab, labels, contents, run }: Props) {
   const [dragging, setDragging] = useState<string | undefined>(undefined);
   const act = (action: Action) => run(dispatch(action));
 
@@ -51,6 +54,7 @@ export function TabView({ tab, labels, run }: Props) {
             row={row}
             previous={tab.rows[i - 1]}
             labels={labels}
+            contents={contents}
             act={act}
             dragging={dragging}
             setDragging={setDragging}
@@ -84,13 +88,14 @@ type RowProps = {
   row: Row;
   previous: Row | undefined;
   labels: Map<string, string>;
+  contents: Map<string, string>;
   act: (action: Action) => void;
   dragging: string | undefined;
   setDragging: (id: string | undefined) => void;
   drop: (action: Action) => (e: DragEvent) => void;
 };
 
-function RowView({ row, previous, labels, act, dragging, setDragging, drop }: RowProps) {
+function RowView({ row, previous, labels, contents, act, dragging, setDragging, drop }: RowProps) {
   const [draft, setDraft] = useState<Size | undefined>(undefined);
   const session = useBackendSession();
   const innerRef = useRef<HTMLDivElement | null>(null);
@@ -98,7 +103,7 @@ function RowView({ row, previous, labels, act, dragging, setDragging, drop }: Ro
   const pair = row.blocks.length === 2;
 
   /** Live resize while dragging, then a single resize_row. */
-  const resize = (e: ReactPointerEvent, compute: (ev: PointerEvent, rect: DOMRect) => Partial<Size>) => {
+  const resize = (e: ReactPointerEvent, compute: (ev: PointerEvent, rect: DOMRect) => Partial<Size>, onEnd?: () => Partial<Size>) => {
     const rect = innerRef.current?.getBoundingClientRect();
     if (rect === undefined) return;
     let current = size;
@@ -109,15 +114,44 @@ function RowView({ row, previous, labels, act, dragging, setDragging, drop }: Ro
         setDraft(current);
       },
       () => {
+        current = { ...current, ...onEnd?.() };
         act({ type: "resize_row", rowId: row.id, height: current.height, width: current.width, split: current.split });
         setDraft(undefined);
       },
     );
   };
+  /**
+   * Height: while the pointer stays at the bottom edge of the tab (it cannot go further), the row keeps
+   * growing and the tab scrolls with it, so the last row can be made taller than the window.
+   */
   const startHeight = (e: ReactPointerEvent) => {
     const y0 = e.clientY;
     const h0 = size.height;
-    resize(e, (ev) => ({ height: Math.round(clamp(h0 + ev.clientY - y0, LAYOUT.minHeight, LAYOUT.maxHeight)) }));
+    const scroller = innerRef.current?.closest<HTMLElement>(".rows") ?? null;
+    let lastY = y0;
+    let extra = 0;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const height = () => Math.round(clamp(h0 + lastY - y0 + extra, LAYOUT.minHeight, LAYOUT.maxHeight));
+    const stop = () => {
+      clearInterval(timer);
+      timer = undefined;
+    };
+    resize(e, (ev) => {
+      lastY = ev.clientY;
+      const bottom = scroller?.getBoundingClientRect().bottom ?? Infinity;
+      if (lastY < bottom - EDGE) stop();
+      else if (timer === undefined && scroller !== null)
+        timer = setInterval(() => {
+          if (height() >= LAYOUT.maxHeight) return stop();
+          extra += STEP;
+          setDraft((d) => (d === undefined ? d : { ...d, height: height() }));
+          requestAnimationFrame(() => (scroller.scrollTop += STEP));
+        }, 30);
+      return { height: height() };
+    }, () => {
+      stop();
+      return { height: height() };
+    });
   };
   const startWidth = (e: ReactPointerEvent) =>
     resize(e, (ev, rect) => {
@@ -139,7 +173,7 @@ function RowView({ row, previous, labels, act, dragging, setDragging, drop }: Ro
         style={pair ? { flex: index === 0 ? `0 0 calc(${size.split}% - 4px)` : "1 1 0" } : { width: `${size.width ?? 100}%` }}
       >
         <ChartBlock
-          key={`${session}:${block.revision}:${labels.has(block.table)}`}
+          key={`${session}:${block.revision}:${contents.get(block.table) ?? "closed"}`}
           block={block}
           session={session}
           label={labels.get(block.table) ?? `${block.table} (not open)`}
