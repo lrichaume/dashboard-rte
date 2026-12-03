@@ -62,6 +62,11 @@ export function initialState(): AppState {
   return { version: STATE_VERSION, tabs: [], activeTabId: null };
 }
 
+/** Title given by nextTabTitle (the user or the assistant has not named the tab). */
+export function isDefaultTabTitle(title: string): boolean {
+  return /^Tab \d+$/.test(title);
+}
+
 /** Default title of a new tab: "Tab k", with the smallest k not used yet. */
 export function nextTabTitle(state: AppState): string {
   const titles = new Set(state.tabs.map((t) => t.title));

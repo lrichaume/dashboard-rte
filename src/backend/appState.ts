@@ -2,7 +2,7 @@
 // dispatch(), for the UI (/api) and, in J3, for the assistant's tools.
 import { randomUUID } from "node:crypto";
 import { applyAction, parseAction, type ActionOutput } from "../shared/actions.ts";
-import { initialState, nextTabTitle, type AppState } from "../shared/state.ts";
+import { initialState, type AppState } from "../shared/state.ts";
 
 const newId = () => randomUUID().slice(0, 8);
 
@@ -15,10 +15,8 @@ export class AppStateStore {
   constructor(tables: () => ReadonlySet<string>, onChange: (state: AppState) => void) {
     this.tables = tables;
     this.onChange = onChange;
-    // the app starts with an empty tab: tables can be clicked right away
-    const start = initialState();
-    const first = applyAction(start, { type: "create_tab", title: nextTabTitle(start) }, { tables: new Set(), newId: newId });
-    this.state = first.ok ? first.state : start;
+    // no tab at startup: a click on a table creates one (and the assistant creates its own)
+    this.state = initialState();
   }
 
   get(): AppState {

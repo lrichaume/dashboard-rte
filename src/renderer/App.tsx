@@ -48,7 +48,7 @@ function App() {
           </div>
         )}
         {tab === undefined ? (
-          <p className="text-block">No tab: click a table in the Sources panel to add a chart in a new tab, or create a tab with +.</p>
+          <p className="text-block">No tab yet: click a table in the Sources panel to add a chart in a new tab, create a tab with +, or ask the assistant.</p>
         ) : tab.rows.length === 0 ? (
           <p className="text-block">Empty tab: click a table in the Sources panel to add a chart.</p>
         ) : (

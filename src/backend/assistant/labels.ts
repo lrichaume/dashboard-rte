@@ -38,7 +38,7 @@ export function actionLabel(name: string, rawInput: unknown, outcome: ToolOutcom
     case "get_dashboard":
       return "Read the dashboard";
     case "create_tab":
-      return `Created tab "${s(input.title)}"`;
+      return result.reused_empty_tab === true ? `Reused the empty tab as "${s(input.title)}"` : `Created tab "${s(input.title)}"`;
     case "rename_tab":
       return `Renamed a tab to "${s(input.title)}"`;
     case "select_tab":

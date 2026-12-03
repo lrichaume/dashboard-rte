@@ -274,12 +274,13 @@ const blockIdParam = { type: "string", description: "block_id from add_chart or 
 const createTab: Tool = {
   definition: {
     name: "create_tab",
-    description: "Creates a dashboard tab (it becomes the active one) and returns its tab_id.",
+    description:
+      "Creates a dashboard tab (it becomes the active one) and returns its tab_id. An empty tab with a default title (\"Tab 1\"...) is reused instead: renamed and moved to the end.",
     parameters: object({ title: { type: "string" } }, ["title"]),
   },
   run: (input, host) => {
-    const out = host.dispatch({ type: "create_tab", title: str(input, "title", 100) });
-    return Promise.resolve({ tab_id: out.tabId });
+    const out = host.dispatch({ type: "create_tab", title: str(input, "title", 100), reuseEmpty: true });
+    return Promise.resolve({ tab_id: out.tabId, ...(out.reused ? { reused_empty_tab: true } : {}) });
   },
 };
 
