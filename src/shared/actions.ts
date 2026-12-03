@@ -22,13 +22,15 @@ export type Action =
   /** Height in px; width in % (block alone on its row, null = full width); split in % (two blocks). */
   | { type: "resize_row"; rowId: string; height?: number; width?: number | null; split?: number }
   /**
-   * Moves a block within its tab:
-   * - `beside`: next to that block (on its `side`, default right), which must be alone on its row or share
-   *   the moved block's row (then the two blocks are reordered);
+   * Moves a block, within its tab or to another one:
+   * - `beside`: next to that block (on its `side`, default right), in whatever tab it is; it must be alone on
+   *   its row or share the moved block's row (then the two blocks are reordered);
    * - otherwise, on its own row: before the row `before` (null: at the end), or, without `before`, just
-   *   below its current row.
+   *   below its current row (or at the end of the tab `tabId`, when it is another tab).
+   * `tabId`: the destination tab (default: the block's tab, or the tab of `beside`).
+   * A block alone on its row keeps its row (and its size); otherwise it gets a new row of the same height.
    */
-  | { type: "move_block"; blockId: string; beside?: string; side?: "left" | "right"; before?: string | null };
+  | { type: "move_block"; blockId: string; tabId?: string; beside?: string; side?: "left" | "right"; before?: string | null };
 export type ActionType = Action["type"];
 
 /** Identifiers created or touched by the action, returned to the caller (the LLM needs them). */
@@ -122,12 +124,14 @@ export function parseAction(raw: unknown): Action {
     }
     case "move_block": {
       const blockId = field(a, "blockId", MAX_ID);
+      const tab = optionalField(a, "tabId", MAX_ID);
       if (a.beside !== undefined) {
         if (a.side !== undefined && a.side !== "left" && a.side !== "right") throw new ActionError(`"side" must be "left" or "right"`);
-        return { type: a.type, blockId, beside: field(a, "beside", MAX_ID), side: a.side ?? "right" };
+        if (a.before !== undefined) throw new ActionError(`"beside" and "before" cannot be used together`);
+        return { type: a.type, blockId, ...tab, beside: field(a, "beside", MAX_ID), side: a.side ?? "right" };
       }
-      if (a.before === null) return { type: a.type, blockId, before: null };
-      return { type: a.type, blockId, ...optionalField(a, "before", MAX_ID) };
+      if (a.before === null) return { type: a.type, blockId, ...tab, before: null };
+      return { type: a.type, blockId, ...tab, ...optionalField(a, "before", MAX_ID) };
     }
     default:
       throw new ActionError(`unknown action type "${String(a.type)}"`);
@@ -268,6 +272,11 @@ function apply(state: AppState, action: Action, ctx: ActionContext): { state: Ap
     }
     case "move_block": {
       const { tab, row, block } = findBlock(state, action.blockId);
+      const besideTab = action.beside === undefined ? undefined : findBlock(state, action.beside).tab;
+      const dest = action.tabId === undefined ? (besideTab ?? tab) : findTab(state, action.tabId);
+      if (besideTab !== undefined && besideTab.id !== dest.id)
+        throw new ActionError(`block "${action.beside}" is not in tab "${dest.title}"`);
+      if (dest.id !== tab.id) return moveToTab(state, ctx, action, { tab, row, block }, dest);
       const output = (rowId: string) => ({ tabId: tab.id, rowId, blockId: block.id });
 
       if (action.beside !== undefined) {
@@ -303,6 +312,30 @@ function apply(state: AppState, action: Action, ctx: ActionContext): { state: Ap
       return { state: replaceTab(state, { ...tab, rows }), output: output(own.id) };
     }
   }
+}
+
+/** move_block to another tab: the block leaves its tab (which may become empty) for `dest`. */
+function moveToTab(
+  state: AppState,
+  ctx: ActionContext,
+  action: Extract<Action, { type: "move_block" }>,
+  from: { tab: Tab; row: Row; block: Block },
+  dest: Tab,
+): { state: AppState; output: ActionOutput } {
+  const { tab, row, block } = from;
+  const source = withoutBlock(tab, block.id);
+  if (action.beside !== undefined) {
+    const target = singleRow(dest, action.beside);
+    const blocks = action.side === "left" ? [block, target.blocks[0]] : [target.blocks[0], block];
+    const updated = replaceRow(dest, { ...target, blocks });
+    return { state: replaceTab(replaceTab(state, source), updated), output: { tabId: dest.id, rowId: target.id, blockId: block.id } };
+  }
+  if (typeof action.before === "string" && !dest.rows.some((r) => r.id === action.before))
+    throw new ActionError(`row "${action.before}" is not in tab "${dest.title}"`);
+  const own = row.blocks.length === 1 ? row : newRow(ctx, [block], row.height);
+  const index = typeof action.before === "string" ? dest.rows.findIndex((r) => r.id === action.before) : dest.rows.length;
+  const updated = { ...dest, rows: [...dest.rows.slice(0, index), own, ...dest.rows.slice(index)] };
+  return { state: replaceTab(replaceTab(state, source), updated), output: { tabId: dest.id, rowId: own.id, blockId: block.id } };
 }
 
 /** Pure: returns the new state, or a readable error (the state is then unchanged). */

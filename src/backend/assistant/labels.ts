@@ -51,6 +51,12 @@ export function actionLabel(name: string, rawInput: unknown, outcome: ToolOutcom
       return `Changed a chart${input.table === undefined ? "" : ` (table ${table(input.table)})`}: ${Object.keys(input).filter((k) => k !== "block_id").join(", ")}`;
     case "remove_block":
       return "Removed a chart";
+    case "move_chart":
+      return input.beside_block_id !== undefined
+        ? `Moved a chart beside another one, in "${tabTitle(host, result.tab_id)}"`
+        : `Moved a chart to its own row, in "${tabTitle(host, result.tab_id ?? input.tab_id)}"`;
+    case "resize_chart":
+      return `Resized a chart: ${["height", "width", "split"].filter((k) => input[k] !== undefined).map((k) => `${k} ${s(input[k])}`).join(", ")}`;
     default:
       return `Called ${name}`;
   }

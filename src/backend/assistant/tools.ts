@@ -6,7 +6,7 @@
 import type { Action, ActionOutput } from "../../shared/actions.ts";
 import type { FolderInfo } from "../../shared/api.ts";
 import type { PluginCatalog } from "../../shared/plugins.ts";
-import type { AppState, ChartBlock } from "../../shared/state.ts";
+import { LAYOUT, type AppState, type ChartBlock } from "../../shared/state.ts";
 import type { ToolDefinition } from "../llm/types.ts";
 import { isMeasureType, type SourceRegistry } from "../sources.ts";
 import { styleSchema } from "./catalog.ts";
@@ -156,7 +156,8 @@ const getDashboard: Tool = {
   definition: {
     name: "get_dashboard",
     description:
-      "Current dashboard: tabs (the active one is marked), their rows (one or two charts side by side) and, for each chart, its table and settings. " +
+      "Current dashboard: tabs (the active one is marked), their rows from top to bottom (one chart, or two side by side), the size of each row " +
+      "(height in px; width in % of a chart alone on its row, absent = full width; split = % of the left chart of a pair) and, for each chart, its table and settings. " +
       "Use it to find tab and block identifiers before changing them.",
     parameters: object({}),
   },
@@ -169,6 +170,8 @@ const getDashboard: Tool = {
         ...(t.id === state.activeTabId ? { active: true } : {}),
         rows: t.rows.map((r) => ({
           row_id: r.id,
+          height: r.height,
+          ...(r.blocks.length === 2 ? { split: r.split } : r.width === null ? {} : { width: r.width }),
           blocks: r.blocks.map((b) => ({
             block_id: b.id,
             table: b.table,
@@ -363,7 +366,91 @@ const removeBlock: Tool = {
   },
 };
 
-export const WRITE_TOOLS: Tool[] = [createTab, renameTab, selectTab, removeTab, addChart, updateChart, removeBlock];
+const moveChart: Tool = {
+  definition: {
+    name: "move_chart",
+    description:
+      "Moves a chart, within its tab or to another tab; its settings are kept (prefer it to removing and re-adding a chart). " +
+      "With beside_block_id: next to that chart (on `side`, default right), which must be alone on its row (at most two charts per row). " +
+      "Otherwise the chart gets its own row: before the row before_row_id, or at the end of the tab with before_row_id \"end\", " +
+      "or, with neither, just below its current row (this puts two side-by-side charts one under the other), or at the end of tab_id when it is another tab. " +
+      "A tab emptied by a move stays: remove it with remove_tab if it is no longer needed.",
+    parameters: object(
+      {
+        block_id: blockIdParam,
+        tab_id: { type: "string", description: "Optional: destination tab (default: the chart's tab, or the tab of beside_block_id)." },
+        beside_block_id: { type: "string", description: "Optional: put the chart beside this one." },
+        side: { type: "string", enum: ["left", "right"], description: "With beside_block_id: on which side (default right)." },
+        before_row_id: { type: "string", description: 'Optional: row_id (see get_dashboard) to insert before, or "end".' },
+      },
+      ["block_id"],
+    ),
+  },
+  run: (input, host) => {
+    const blockId = str(input, "block_id");
+    const opt = (key: string) => (input[key] === undefined ? undefined : str(input, key));
+    const beside = opt("beside_block_id");
+    const before = opt("before_row_id");
+    const tabId = opt("tab_id");
+    const side = opt("side");
+    if (side !== undefined && beside === undefined) throw new ToolError(`"side" needs beside_block_id`);
+    if (beside !== undefined && before !== undefined) throw new ToolError("give beside_block_id or before_row_id, not both");
+    const out = host.dispatch({
+      type: "move_block",
+      blockId,
+      ...(tabId === undefined ? {} : { tabId }),
+      ...(beside === undefined ? {} : { beside, side: side === "left" ? "left" : "right" }),
+      ...(before === undefined ? {} : { before: before === "end" ? null : before }),
+    });
+    return Promise.resolve({ block_id: blockId, tab_id: out.tabId, row_id: out.rowId });
+  },
+};
+
+const resizeChart: Tool = {
+  definition: {
+    name: "resize_chart",
+    description:
+      `Changes the size of a chart's row: height in px (${LAYOUT.minHeight} to ${LAYOUT.maxHeight}, default ${LAYOUT.defaultHeight}; both charts of a pair share it); ` +
+      `width in % of the tab (${LAYOUT.minWidth} to 100), only for a chart alone on its row, or "full"; ` +
+      `split: % of the width given to the left chart of a pair (${LAYOUT.minSplit} to ${LAYOUT.maxSplit}).`,
+    parameters: object(
+      {
+        block_id: blockIdParam,
+        height: { type: "number" },
+        width: { anyOf: [{ type: "number" }, { type: "string", enum: ["full"] }] },
+        split: { type: "number" },
+      },
+      ["block_id"],
+    ),
+  },
+  run: (input, host) => {
+    const blockId = str(input, "block_id");
+    const row = host
+      .state()
+      .tabs.flatMap((t) => t.rows)
+      .find((r) => r.blocks.some((b) => b.id === blockId));
+    if (row === undefined) throw new ToolError(`chart "${blockId}" does not exist (see get_dashboard)`);
+    const pair = row.blocks.length === 2;
+    if (input.width !== undefined && pair) throw new ToolError("width applies to a chart alone on its row; for a pair, use split");
+    if (input.split !== undefined && !pair) throw new ToolError("split applies to two charts side by side; for a chart alone, use width");
+    const num = (key: string) => {
+      const v = input[key];
+      if (typeof v !== "number" || !Number.isFinite(v)) throw new ToolError(`"${key}" must be a number`);
+      return v;
+    };
+    host.dispatch({
+      type: "resize_row",
+      rowId: row.id,
+      ...(input.height === undefined ? {} : { height: num("height") }),
+      ...(input.width === undefined ? {} : { width: input.width === "full" ? null : num("width") }),
+      ...(input.split === undefined ? {} : { split: num("split") }),
+    });
+    const updated = host.state().tabs.flatMap((t) => t.rows).find((r) => r.id === row.id);
+    return Promise.resolve({ block_id: blockId, row_id: row.id, height: updated?.height, ...(pair ? { split: updated?.split } : { width: updated?.width ?? "full" }) });
+  },
+};
+
+export const WRITE_TOOLS: Tool[] = [createTab, renameTab, selectTab, removeTab, addChart, updateChart, removeBlock, moveChart, resizeChart];
 export const ALL_TOOLS: Tool[] = [...READ_TOOLS, ...WRITE_TOOLS];
 
 /** Result of a tool call, as sent back to the LLM (JSON text). */
