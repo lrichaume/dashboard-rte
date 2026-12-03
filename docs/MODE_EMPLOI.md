@@ -81,7 +81,7 @@ Conseils :
 ## 5. Limites connues de cette version
 
 - **Rien n'est sauvegardé** : onglets, graphes et réglages sont perdus à la fermeture de l'application.
-- Les heures s'affichent décalées d'une heure (00:00 apparaît 01:00).
+- Les dates et heures sont affichées telles qu'elles sont stockées dans les fichiers, sans conversion de fuseau horaire.
 - Une table de plus de 4 milliards de lignes reste vide en affichage « tableau » à plat : la filtrer (ou utiliser un graphe) avant de l'afficher. Le défilement loin dans une très grande table est lent.
 - Les regroupements sur des milliards de lignes prennent de quelques secondes à environ une minute ; les autres graphes restent utilisables pendant ce temps.
 - Un filtre « A ou B » sur deux colonnes différentes n'est pas possible dans la configuration des graphes (utiliser une liste de valeurs `in` sur une colonne, ou une colonne calculée).

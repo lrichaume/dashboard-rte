@@ -49,6 +49,7 @@ async function createWindow() {
     if (url.startsWith("https://")) void shell.openExternal(url);
     return { action: "deny" };
   });
+  await displayInUtc(win);
   await win.loadURL(origin);
   await screenshotForTests(win);
 }
@@ -64,11 +65,31 @@ async function pickFolder(): Promise<string | undefined> {
   return result.canceled ? undefined : result.filePaths[0];
 }
 
-/** Test aid: DASHBOARD_SCREENSHOT=<file.png> captures the window a few seconds after loading, then quits. */
+/**
+ * The simulation timestamps have no time zone and are sent to Perspective as UTC epoch milliseconds: the page
+ * runs in UTC so that they are shown as stored (Perspective formats dates and parses its date filter inputs in
+ * the browser's time zone; there is no setting for it). Chromium's time zone emulation covers Date, Intl and the
+ * datetime-local inputs, and stays while the debugger session is attached (reloads included).
+ */
+async function displayInUtc(win: BrowserWindow) {
+  try {
+    // the command gets no answer before a first page is loaded
+    await win.loadURL("about:blank");
+    win.webContents.debugger.attach("1.3");
+    await win.webContents.debugger.sendCommand("Emulation.setTimezoneOverride", { timezoneId: "UTC" });
+  } catch (e) {
+    console.error("[electron] cannot set the UTC time zone, dates are shown in local time:", e);
+  }
+}
+
+/**
+ * Test aid: DASHBOARD_SCREENSHOT=<file.png> captures the window a few seconds after loading (6 s, or
+ * DASHBOARD_SCREENSHOT_DELAY ms), then quits.
+ */
 async function screenshotForTests(win: BrowserWindow) {
   const file = process.env.DASHBOARD_SCREENSHOT;
   if (!file) return;
-  await new Promise((resolve) => setTimeout(resolve, 6000));
+  await new Promise((resolve) => setTimeout(resolve, Number(process.env.DASHBOARD_SCREENSHOT_DELAY) || 6000));
   const image = await win.webContents.capturePage();
   await writeFile(file, image.toPNG());
   console.log(`[electron] screenshot written to ${file}`);
