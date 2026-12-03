@@ -431,7 +431,7 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
 - **Réglages du fournisseur** : au premier réglage, le panneau se fermait dès l'enregistrement, avant la fin du test, et l'erreur d'une mauvaise clé n'apparaissait qu'au premier message. Désormais, **un seul bouton « Save and test »** (le test est gratuit : il ne fait que lister les modèles ; les réglages restent enregistrés si le test échoue, par exemple hors ligne). Le panneau reste ouvert en cas d'erreur et se ferme 1,5 s après un test réussi, qu'il ait été ouvert automatiquement ou à la main. Vérifié dans le navigateur avec une fausse clé (« refused the API key (HTTP 401) », panneau ouvert, en-tête à jour). Le premier lancement sans fournisseur n'a pas été rejoué (en dev, `.env.local` configure un fournisseur).
 - Ergonomie : le titre d'un onglet est sélectionné au double-clic (la saisie remplace l'ancien nom) ; en tirant le bord bas d'un graphe contre le bas de la zone des onglets, le graphe continue de grandir et la page défile (environ 400 px/s). Vérifiés dans le navigateur (le second avec des événements simulés).
 - Toujours non reproduit : l'en-tête resté une fois sur l'ancien modèle.
-- **Reste à faire** : reconstruire l'exe (`npm run package`) avec ces correctifs.
+- Exe reconstruit le 03/12 avec ces correctifs (voir plus bas).
 
 **Fait : outils d'agencement de l'assistant (03/12)**
 - Constat : aucun outil ne permettait à l'assistant de déplacer ou de redimensionner un graphe. Il ne pouvait que supprimer puis recréer, ce qui perdait les réglages faits à la main et la taille.
@@ -460,4 +460,4 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
   - Allemagne, Espagne et Italie regroupées dans un onglet, deux par rangée, onglets vides supprimés : 10 s.
   - Puis remises une par onglet : 7 s (il signale que les onglets passent en fin de liste).
   - Couleurs par simu : 8 s.
-  - L'avertissement à tort a été corrigé ensuite ; ce correctif n'est pas encore dans l'exe.
+  - L'avertissement à tort a été corrigé ensuite. Exe reconstruit avec ce correctif (03/12, 17 h 35, zip de 190 Mo), non rejoué avec Claude.
