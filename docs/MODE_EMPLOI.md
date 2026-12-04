@@ -1,6 +1,6 @@
 # Dashboard RTE : mode d'emploi (POC)
 
-Application de bureau Windows pour construire des tableaux de bord sur des fichiers de simulation, à la main ou en discutant avec un assistant (LLM). Version de démonstration : voir les limites en fin de document.
+Application de bureau Windows pour construire des tableaux de bord sur des fichiers de simulation, à la main ou en discutant avec un assistant (LLM). Version de démonstration : voir les limites en fin de document. Pour une prise en main pas à pas, suivre la visite guidée (`VISITE_GUIDEE.md`).
 
 ## 1. Installation et lancement
 
@@ -73,7 +73,8 @@ Conseils :
 - Préciser les codes exacts quand on les connaît (`metric_id = LOAD`), et les choix d'affichage (une courbe par simu sur un même graphe, ou deux graphes côte à côte).
 - L'assistant annonce les correspondances qu'il a déduites (par exemple, le pays d'un code de lieu) et les titres d'onglets contiennent les codes utilisés : **vérifier ces correspondances**. Il peut se tromper, ou poser une question si la demande est ambiguë.
 - Chaque action apparaît dans la discussion (✓ réussie, ✗ refusée avec la raison). Bouton **Stop** pour l'interrompre, lien **New** pour repartir d'une conversation vide (les onglets restent).
-- Une demande prend en général de 20 secondes à 2 minutes.
+- Une demande prend en général de quelques secondes à une minute.
+- L'assistant peut aussi réorganiser les graphes : les placer côte à côte ou l'un sous l'autre, changer leur taille, les déplacer vers un autre onglet.
 
 ### Ce qui est envoyé au LLM
 

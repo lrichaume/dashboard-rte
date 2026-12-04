@@ -1,0 +1,211 @@
+# Dashboard RTE : visite guidée
+
+Ce parcours fait le tour des fonctionnalités de l'application en une heure environ, sur les **données d'exemple** livrées avec elle (dossiers `Simu 1` et `Simu 2`, valeurs factices). L'installation et la configuration sont décrites dans le mode d'emploi (`MODE_EMPLOI.md`).
+
+Pour chaque étape : ce qu'il faut faire, ce qu'on doit voir, une case à cocher et une zone de remarques. Vos remarques nous aident à améliorer l'application : ce qui ne marche pas, ce qui surprend, ce qui manque, ce qui serait plus pratique autrement.
+
+Les demandes à l'assistant sont données à titre d'exemple : vous pouvez les reformuler à votre façon, c'est même l'intérêt.
+
+**Coût** : avec l'API Claude, l'ensemble de la partie B coûte environ 1 à 2 $ (de quelques centimes à 0,20 $ par demande). Le reste de l'application n'utilise pas le LLM et ne coûte rien.
+
+---
+
+## A. À la main
+
+### 1. Démarrage
+
+Lancer `Dashboard RTE.exe` (voir le mode d'emploi pour l'alerte Windows au premier lancement).
+
+**Attendu** : à gauche, le panneau **Sources** avec les dossiers `Simu 1` et `Simu 2` ; au centre, aucun onglet ; à droite, le panneau **Assistant** avec ses réglages.
+
+- [ ] Fait
+- Remarques :
+
+### 2. Ouvrir les simulations
+
+Cliquer sur **Open** devant `Simu 1`, puis devant `Simu 2`.
+
+**Attendu** : chaque dossier affiche la liste de ses tables (une par fichier). La rubrique **All simus** réunit, pour chaque type de fichier, les deux simulations dans une même table, avec une colonne `simu` en plus.
+
+- [ ] Fait
+- Remarques :
+
+### 3. Premier graphe
+
+Cliquer sur la table `view_hour_area` de `Simu 1`.
+
+**Attendu** : un onglet « Tab 1 » est créé, avec un tableau des données. Les dates sont affichées telles qu'elles sont dans le fichier.
+
+- [ ] Fait
+- Remarques :
+
+### 4. Régler le graphe
+
+Ouvrir le panneau de configuration du graphe (bouton de configuration en haut à gauche du graphe), puis :
+- type **Y Line** ;
+- `view_date` dans **Group By** ;
+- `metric_value` dans les colonnes, avec l'agrégat **sum** ;
+- filtres `metric_id == LOAD` et `metric_location == fr_node`.
+
+**Attendu** : la consommation horaire de la France sur la semaine.
+
+Essayer ensuite `scenario_id` dans **Split By** : une courbe par scénario.
+
+- [ ] Fait
+- Remarques :
+
+### 5. Comparer les simulations
+
+Cliquer sur la table `view_hour_area` de **All simus**, et la régler comme à l'étape 4, avec `simu` dans **Split By**.
+
+**Attendu** : une courbe par simulation sur le même graphe.
+
+Fermer ensuite `Simu 2` (bouton **Close**) : la courbe de Simu 2 disparaît. La rouvrir : elle revient.
+
+- [ ] Fait
+- Remarques :
+
+### 6. Onglets et agencement
+
+- **+** pour créer un onglet, double-clic sur son titre pour le renommer, **×** pour le fermer.
+- Poignée **⠿** d'un graphe : le glisser à côté d'un autre graphe, ou entre deux rangées.
+- Bord bas d'un graphe : changer sa hauteur. Bord droit : changer sa largeur. Séparateur entre deux graphes : changer leur partage.
+- Menu **⋯** d'un graphe : tailles précises et placement.
+
+**Attendu** : les graphes gardent leurs réglages quand on les déplace, et quand on change d'onglet puis qu'on revient.
+
+- [ ] Fait
+- Remarques :
+
+---
+
+## B. Avec l'assistant
+
+Configurer d'abord le fournisseur LLM (lien **Settings** du panneau Assistant, voir le mode d'emploi), puis cliquer sur **Save and test** : le panneau se ferme quand la connexion fonctionne.
+
+Pendant une demande, chaque action de l'assistant s'affiche dans la discussion (✓ réussie, ✗ refusée, avec la raison), et les onglets et graphes apparaissent au fur et à mesure. Le bouton **Stop** interrompt la demande en cours ; le lien **New** démarre une nouvelle conversation (les onglets restent).
+
+Pour partir d'un tableau de bord vide, fermer les onglets de la partie A.
+
+### 7. La demande de démonstration
+
+> Charge-moi le dossier Simu 1 et le dossier Simu 2, et crée-moi un onglet par pays avec, dans chaque onglet, la consommation (metric_id = load) pour les deux simus.
+
+**Attendu** (30 à 40 secondes) : un onglet par pays, nommé avec le code de lieu utilisé, par exemple « France (fr_node) ». L'assistant explique dans sa réponse comment il a associé les codes aux pays, et ce qu'il a fait des deux scénarios présents dans les données.
+
+Vérifier sur un ou deux onglets que le code du titre correspond bien au filtre du graphe.
+
+- [ ] Fait
+- Remarques :
+
+### 8. Affiner
+
+> Ne garde que le scénario 0 dans tous les graphes.
+
+**Attendu** : une courbe par simulation dans chaque onglet.
+
+- [ ] Fait
+- Remarques :
+
+### 9. Calculs sur les séries
+
+> Dans un nouvel onglet « Cumul », montre le cumul de la consommation de la France sur la période, une courbe par simu, pour le scénario 0.
+
+puis :
+
+> Ajoute à côté la moyenne glissante sur 24 heures.
+
+**Attendu** : des courbes croissantes pour le cumul, et des courbes lissées pour la moyenne glissante, côte à côte.
+
+- [ ] Fait
+- Remarques :
+
+### 10. Tableau de synthèse
+
+> Fais un tableau du total de LOAD par lieu et par simu pour le scénario 0, trié du plus grand au plus petit, avec des barres dans les cellules.
+
+**Attendu** : une ligne par lieu, une colonne par simulation, avec une barre et la valeur dans chaque cellule.
+
+- [ ] Fait
+- Remarques :
+
+### 11. Colonnes calculées
+
+> Fais une heatmap de la consommation de la France pour Simu 1 : la date en X, l'heure de la journée en Y.
+
+puis :
+
+> Sépare la consommation de la France en heures pleines (8 h - 20 h) et heures creuses, en GWh, pour les deux simus.
+
+**Attendu** : l'assistant crée lui-même les colonnes dont il a besoin (date, heure, catégorie heures pleines / creuses, conversion d'unité) et l'explique dans sa réponse.
+
+Astuce : pour l'axe des X, « la date » et « le jour de la semaine » donnent deux graphes différents ; « le jour » seul est ambigu.
+
+- [ ] Fait
+- Remarques :
+
+### 12. Agencement par l'assistant
+
+> Dans l'onglet de la France, ajoute à côté du graphe un tableau du total de LOAD de la France par simu.
+
+puis :
+
+> Mets ces deux graphes l'un sous l'autre, et réduis la hauteur du tableau à 250 px.
+
+puis :
+
+> Regroupe les graphes de l'Allemagne, de l'Espagne et de l'Italie dans un seul onglet, deux par ligne, et supprime les onglets devenus vides.
+
+**Attendu** : les graphes sont déplacés sans perdre leurs réglages.
+
+- [ ] Fait
+- Remarques :
+
+### 13. Mise en forme
+
+> Sur le graphe de la France, mets la légende en haut à gauche et affiche les nombres en format compact.
+
+puis :
+
+> Mets la courbe de Simu 1 en bleu et celle de Simu 2 en rouge.
+
+**Attendu** : la mise en forme est appliquée. Pour les couleurs, l'assistant peut expliquer qu'il a dû réorganiser le graphe, car une couleur ne se règle que par colonne et non par courbe.
+
+- [ ] Fait
+- Remarques :
+
+### 14. Modifier à la main, puis demander à l'assistant
+
+Changer à la main le type d'un graphe (par exemple passer en **Y Bar**), puis demander à l'assistant une modification de ce même graphe en nommant son onglet, par exemple :
+
+> Dans l'onglet du Royaume-Uni, ajoute un filtre sur le scénario 1.
+
+**Attendu** : la modification est faite et votre changement manuel est conservé.
+
+- [ ] Fait
+- Remarques :
+
+### 15. Demandes imprécises ou impossibles
+
+> Montre la consommation de la Belgique.
+
+> Montre-moi les prix.
+
+**Attendu** : pour la Belgique, absente des données d'exemple, l'assistant le dit au lieu de créer un graphe vide. Pour les prix, il choisit une métrique et l'annonce, ou demande une précision.
+
+- [ ] Fait
+- Remarques :
+
+### 16. Vos propres demandes
+
+Essayer les graphes et les questions qui vous seraient utiles au quotidien.
+
+- Remarques :
+
+---
+
+## C. Bon à savoir
+
+- **Rien n'est sauvegardé** dans cette version : onglets, graphes et réglages du fournisseur sont perdus à la fermeture.
+- L'assistant ne reçoit jamais les valeurs de mesure (`metric_value`) : seulement les noms des tables et des colonnes, et les valeurs des colonnes de dimension (codes de métrique, de lieu, de scénario…). Voir le mode d'emploi.
+- Sur vos propres fichiers (bouton **Change...** du panneau Sources), les graphes regroupés sur des milliards de lignes peuvent prendre jusqu'à une minute ; le reste de l'application reste utilisable pendant ce temps. Filtrer une très grande table avant de l'afficher en tableau.
