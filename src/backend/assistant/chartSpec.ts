@@ -399,7 +399,21 @@ async function check(config: ViewerConfig, ctx: ChartContext, styled: { plugin: 
   // the DuckDB virtual server's default aggregate is not a sum (any value of the group): always explicit
   if (list("group_by").length > 0) {
     const missing = shown.filter((c) => aggregates[c] === undefined);
-    if (missing.length > 0) throw new ToolError(`"aggregates" must give an aggregate for every shown column when group_by is set (missing: ${missing.join(", ")})`);
+    if (missing.length > 0) {
+      // hints for the usual mistakes: a grouping column also listed in columns, a window without aggregate
+      // (models then dropped group_by, and the time axis with it)
+      const grouping = new Set([...list("group_by"), ...list("split_by")].map(String));
+      const hints = [
+        ...missing.filter((c) => grouping.has(c)).map((c) => `"${c}" is already a group_by / split_by column: remove it from columns instead`),
+        ...missing
+          .filter((c) => c in windows)
+          .map((c) => `"${c}" is a window: keep group_by and aggregate it per group, e.g. "max" or "last" for a running total, "avg" for a moving average`),
+      ];
+      throw new ToolError(
+        `"aggregates" must give an aggregate for every shown column when group_by is set (missing: ${missing.join(", ")})` +
+          (hints.length > 0 ? `. ${hints.join("; ")}.` : ""),
+      );
+    }
   }
 
   const sort = list("sort").map((s) => {

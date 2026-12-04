@@ -345,7 +345,7 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
 - Contre Qwen, deux essais complets avant les derniers correctifs (environ 2 min chacun) : le modèle utilise `windows`, `group_rollup_mode: "flat"`, `get_style_schema` et `fg_mode: "bar"`. Ses erreurs ont conduit aux correctifs ci-dessus (forme de `windows`, fenêtre non affichée, partitions, modification écrasée).
 
 **À faire**
-- **Rejouer les demandes contre Qwen avec la version finale** : le serveur interne est devenu injoignable depuis le poste pendant les essais (`ENOTFOUND`, hors de l'application aussi).
+- ~~Rejouer les demandes contre Qwen avec la version finale~~ : fait le 04/12 (voir plus bas).
 - Reconstruire l'exe (`npm run package`) et le vérifier.
 - Le `date_format` des colonnes accepte `timeZone: "UTC"` : piste pour le décalage d'une heure à l'affichage (problème connu de J1).
 
@@ -466,3 +466,11 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
 - Visite guidée (`docs/VISITE_GUIDEE.md`) : 16 étapes sur les données d'exemple, à la main puis avec l'assistant, avec une case à cocher et une zone de remarques par étape. C'est une version pour le client du plan de test, sans les vérifications internes. Le mode d'emploi y renvoie.
 - `MODE_EMPLOI.md` et `VISITE_GUIDEE.md` sont copiés à côté de l'exe (`extraFiles` d'electron-builder), donc à la racine du zip. Exe reconstruit le 04/12 (zip de 190 Mo, 9 h 15) : seuls les documents changent par rapport à celui du 03/12 à 17 h 35.
 - Format Markdown : il se lit dans n'importe quel éditeur de texte, mais sans mise en forme.
+
+**Rejoué contre Qwen (Thoth) dans l'exe (04/12)**
+- Deux parcours, chacun avec la démo : agencement et couleurs (6 demandes), puis calculs (7 demandes : cumul, moyenne glissante, style, totaux, heatmap, heures pleines et creuses, Belgique). **25 vérifications sur 25, aucune erreur bloquante.** Démo en 30 à 41 s ; les autres demandes prennent de 6 à 31 s, et la demande de couleurs 58 s.
+- Qwen se trompe plus souvent que Claude au premier appel (10 refus sur 13 demandes, contre aucun), mais il se corrige toujours après le refus. Agencement : déplacements entre onglets, l'un sous l'autre, tailles et regroupement réussis. Couleurs : même contournement que Claude (une colonne calculée par simu), après 3 refus. Belgique : il répond qu'elle n'est pas dans les données. Il annonce ses choix moins clairement que Claude ; une fois, il a nommé des onglets sans le code de lieu.
+- **Deux défauts de qualité trouvés, et corrigés par de meilleurs messages d'erreur** (`chartSpec.ts`) et une consigne du prompt :
+  - Cumul et moyenne glissante : après le refus « agrégat manquant », le modèle avait retiré le `group_by`. Le graphe n'avait alors plus d'axe des dates. Le message indique maintenant, pour une fenêtre, de garder le `group_by` et d'agréger par groupe (`max` ou `last` pour un cumul, `avg` pour une moyenne glissante).
+  - Tableau des totaux et heures pleines et creuses : le modèle répétait les colonnes de `group_by` dans `columns`, avec `any_value`. Cela ajoutait des colonnes en double, ou une série de texte dans un graphe en barres. Le message dit maintenant de retirer ces colonnes de `columns`, et le prompt le précise.
+- Rejoué après correction (exe reconstruit le 04/12) : cumul et moyenne glissante **sans aucun refus** et avec `group_by view_date` (`max` et `avg`) ; tableau des totaux sans colonnes en double, corrigé dès le message d'erreur. Tests Node toujours verts : écriture 38, plan B 61, expressions 52, agencement 38, lecture 31.
