@@ -1,22 +1,27 @@
 // Content of a tab: rows stacked vertically, each with one block (chart or text) or two blocks side by side.
 // - resize with the mouse: bottom edge of a row (height), right edge of a block alone on its row (width, in %),
-//   separator between two blocks (split); or with precise values in the block's menu (⋯);
+//   separator between two blocks (split); or with precise values in the block's menu (⋯), which can also fit
+//   a row to the window, or a row of texts to its content (height "auto", the default for a text);
 // - reorder by drag and drop (handle ⠿ of the block header): drop between rows (own row) or on the left /
 //   right half of a block (side by side, at most two blocks per row).
 // Sizes are applied locally while dragging, then sent once as `resize_row`.
 import { useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
 import type { Action } from "../shared/actions.ts";
-import { LAYOUT, type Row, type Tab } from "../shared/state.ts";
+import { isTextRow, LAYOUT, type Row, type Tab } from "../shared/state.ts";
 import { ChartBlock } from "./ChartBlock.tsx";
 import { TextBlock } from "./TextBlock.tsx";
 import { dispatch, useBackendSession } from "./api.ts";
 
 type Props = { tab: Tab; labels: Map<string, string>; contents: Map<string, string>; run: (p: Promise<unknown>) => void };
-type Size = { height: number; width: number | null; split: number };
+/** height null: the row fits its content (rows of texts only). */
+type Size = { height: number | null; width: number | null; split: number };
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const round1 = (v: number) => Math.round(v * 10) / 10;
-/** Bottom edge zone of the tab (px) where a height drag keeps growing the row, by STEP px every 30 ms. */
+/**
+ * Bottom (top) edge zone of the tab, in px, where a height drag keeps growing (shrinking) the row while the
+ * tab scrolls, by STEP px every 30 ms.
+ */
 const EDGE = 24;
 const STEP = 12;
 
@@ -102,6 +107,9 @@ function RowView({ row, previous, labels, contents, act, dragging, setDragging, 
   const innerRef = useRef<HTMLDivElement | null>(null);
   const size: Size = draft ?? { height: row.height, width: row.width, split: row.split };
   const pair = row.blocks.length === 2;
+  const textRow = isTextRow(row);
+  const minHeight = textRow ? LAYOUT.minTextHeight : LAYOUT.minHeight;
+  const scroller = () => innerRef.current?.closest<HTMLElement>(".rows") ?? null;
 
   /** Live resize while dragging, then a single resize_row. */
   const resize = (e: ReactPointerEvent, compute: (ev: PointerEvent, rect: DOMRect) => Partial<Size>, onEnd?: () => Partial<Size>) => {
@@ -123,31 +131,38 @@ function RowView({ row, previous, labels, contents, act, dragging, setDragging, 
   };
   /**
    * Height: while the pointer stays at the bottom edge of the tab (it cannot go further), the row keeps
-   * growing and the tab scrolls with it, so the last row can be made taller than the window.
+   * growing and the tab scrolls down with it, so the last row can be made taller than the window; at the top
+   * edge, the row keeps shrinking and the tab scrolls up, so a row taller than the window can be made small
+   * again in one drag. An "auto" row starts from its current height.
    */
   const startHeight = (e: ReactPointerEvent) => {
     const y0 = e.clientY;
-    const h0 = size.height;
-    const scroller = innerRef.current?.closest<HTMLElement>(".rows") ?? null;
+    const h0 = size.height ?? Math.round(innerRef.current?.getBoundingClientRect().height ?? LAYOUT.defaultHeight);
+    const tab = scroller();
     let lastY = y0;
     let extra = 0;
     let timer: ReturnType<typeof setInterval> | undefined;
-    const height = () => Math.round(clamp(h0 + lastY - y0 + extra, LAYOUT.minHeight, LAYOUT.maxHeight));
+    let direction = 0;
+    const height = () => Math.round(clamp(h0 + lastY - y0 + extra, minHeight, LAYOUT.maxHeight));
     const stop = () => {
       clearInterval(timer);
       timer = undefined;
+      direction = 0;
     };
     resize(e, (ev) => {
       lastY = ev.clientY;
-      const bottom = scroller?.getBoundingClientRect().bottom ?? Infinity;
-      if (lastY < bottom - EDGE) stop();
-      else if (timer === undefined && scroller !== null)
+      const rect = tab?.getBoundingClientRect();
+      const wanted = rect === undefined ? 0 : lastY >= rect.bottom - EDGE ? 1 : lastY <= rect.top + EDGE ? -1 : 0;
+      if (wanted !== direction) stop();
+      if (wanted !== 0 && timer === undefined && tab !== null) {
+        direction = wanted;
         timer = setInterval(() => {
-          if (height() >= LAYOUT.maxHeight) return stop();
-          extra += STEP;
+          if (direction > 0 ? height() >= LAYOUT.maxHeight : height() <= minHeight || tab.scrollTop <= 0) return stop();
+          extra += direction * STEP;
           setDraft((d) => (d === undefined ? d : { ...d, height: height() }));
-          requestAnimationFrame(() => (scroller.scrollTop += STEP));
+          requestAnimationFrame(() => (tab.scrollTop += direction * STEP));
         }, 30);
+      }
       return { height: height() };
     }, () => {
       stop();
@@ -161,6 +176,18 @@ function RowView({ row, previous, labels, contents, act, dragging, setDragging, 
     });
   const startSplit = (e: ReactPointerEvent) =>
     resize(e, (ev, rect) => ({ split: round1(clamp(((ev.clientX - rect.left) / rect.width) * 100, LAYOUT.minSplit, LAYOUT.maxSplit)) }));
+
+  /** Height of the visible area of the tab, then the row is scrolled to its top. */
+  const fitWindow = () => {
+    const tab = scroller();
+    const el = innerRef.current?.closest<HTMLElement>(".row");
+    if (!tab || !el) return;
+    const style = getComputedStyle(tab);
+    // spacer above the row (8 px) and resize handle below it (8 px)
+    const available = tab.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - 16;
+    act({ type: "resize_row", rowId: row.id, height: Math.round(clamp(available, minHeight, LAYOUT.maxHeight)) });
+    setTimeout(() => (tab.scrollTop += el.getBoundingClientRect().top - tab.getBoundingClientRect().top - 8), 100);
+  };
 
   const cells = row.blocks.map((block, index) => {
     // drop beside this block: it is alone on its row, or shares the row of the dragged block
@@ -185,6 +212,9 @@ function RowView({ row, previous, labels, contents, act, dragging, setDragging, 
           pair={pair}
           index={index}
           onResize={(s) => act({ type: "resize_row", rowId: row.id, ...s })}
+          onFitWindow={fitWindow}
+          onFitContent={textRow && size.height !== null ? () => act({ type: "resize_row", rowId: row.id, height: null }) : undefined}
+          minHeight={minHeight}
           onBesidePrevious={besidePrevious ? () => act({ type: "move_block", blockId: block.id, beside: besidePrevious.id }) : undefined}
           onOwnRow={pair ? () => act({ type: "move_block", blockId: block.id }) : undefined}
         />
@@ -221,7 +251,7 @@ function RowView({ row, previous, labels, contents, act, dragging, setDragging, 
   });
 
   return (
-    <div className="row" style={{ height: size.height }}>
+    <div className={size.height === null ? "row auto" : "row"} style={size.height === null ? undefined : { height: size.height }}>
       <div className="row-inner" ref={innerRef}>
         {pair ? [cells[0], <div key="split" className="splitter" title="Drag to change the ratio" onPointerDown={startSplit} />, cells[1]] : cells}
       </div>
@@ -253,13 +283,17 @@ type MenuProps = {
   pair: boolean;
   /** Position of the block in its row (0 or 1). */
   index: number;
-  onResize: (s: { height?: number; width?: number | null; split?: number }) => void;
+  onResize: (s: { height?: number | null; width?: number | null; split?: number }) => void;
+  onFitWindow: () => void;
+  /** Rows of texts with a fixed height: back to "auto". */
+  onFitContent: (() => void) | undefined;
+  minHeight: number;
   onBesidePrevious: (() => void) | undefined;
   onOwnRow: (() => void) | undefined;
 };
 
 /** Layout menu of a block: precise sizes, and placement. */
-function BlockMenu({ size, pair, index, onResize, onBesidePrevious, onOwnRow }: MenuProps) {
+function BlockMenu({ size, pair, index, onResize, onFitWindow, onFitContent, minHeight, onBesidePrevious, onOwnRow }: MenuProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
 
@@ -284,8 +318,26 @@ function BlockMenu({ size, pair, index, onResize, onBesidePrevious, onOwnRow }: 
         <div className="menu-popup">
           <label>
             Height (px)
-            <NumberField value={size.height} min={LAYOUT.minHeight} max={LAYOUT.maxHeight} onCommit={(height) => onResize({ height })} />
+            <NumberField value={size.height} min={minHeight} max={LAYOUT.maxHeight} onCommit={(height) => onResize({ height })} />
           </label>
+          <button
+            onClick={() => {
+              setOpen(false);
+              onFitWindow();
+            }}
+          >
+            Fit to window height
+          </button>
+          {onFitContent && (
+            <button
+              onClick={() => {
+                setOpen(false);
+                onFitContent();
+              }}
+            >
+              Fit to content
+            </button>
+          )}
           {pair ? (
             <label>
               Width of this block (%)
@@ -338,7 +390,7 @@ function BlockMenu({ size, pair, index, onResize, onBesidePrevious, onOwnRow }: 
 }
 
 /** Number input committed on Enter or blur (clamped). */
-function NumberField({ value, min, max, onCommit }: { value: number; min: number; max: number; onCommit: (v: number) => void }) {
+function NumberField({ value, min, max, onCommit }: { value: number | null; min: number; max: number; onCommit: (v: number) => void }) {
   const [text, setText] = useState<string | undefined>(undefined);
   const commit = () => {
     if (text === undefined) return;
@@ -351,7 +403,8 @@ function NumberField({ value, min, max, onCommit }: { value: number; min: number
       type="number"
       min={min}
       max={max}
-      value={text ?? String(value)}
+      value={text ?? (value === null ? "" : String(value))}
+      placeholder={value === null ? "auto" : undefined}
       onChange={(e) => setText(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {

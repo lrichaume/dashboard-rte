@@ -166,7 +166,7 @@ const getDashboard: Tool = {
     name: "get_dashboard",
     description:
       "Current dashboard: tabs (the active one is marked), their rows from top to bottom (one block, or two side by side), the size of each row " +
-      "(height in px; width in % of a block alone on its row, absent = full width; split = % of the left block of a pair) and each block: " +
+      "(height in px, or \"auto\" for a row of texts that fits its content; width in % of a block alone on its row, absent = full width; split = % of the left block of a pair) and each block: " +
       `a chart (its table and settings) or a text (its length and its first ${TEXT_PREVIEW} characters). ` +
       "Use it to find tab and block identifiers before changing them.",
     parameters: object({}),
@@ -180,7 +180,7 @@ const getDashboard: Tool = {
         ...(t.id === state.activeTabId ? { active: true } : {}),
         rows: t.rows.map((r) => ({
           row_id: r.id,
-          height: r.height,
+          height: r.height ?? "auto",
           ...(r.blocks.length === 2 ? { split: r.split } : r.width === null ? {} : { width: r.width }),
           blocks: r.blocks.map(blockSummary),
         })),
@@ -491,14 +491,15 @@ const resizeBlock: Tool = {
   definition: {
     name: "resize_block",
     description:
-      `Changes the size of a block's row (chart or text): height in px (${LAYOUT.minHeight} to ${LAYOUT.maxHeight}, default ${LAYOUT.defaultHeight} for a chart, ` +
-      `${LAYOUT.defaultTextHeight} for a text; both blocks of a pair share it); ` +
+      `Changes the size of a block's row (chart or text): height in px (${LAYOUT.minHeight} to ${LAYOUT.maxHeight} for a row with a chart, default ${LAYOUT.defaultHeight}; ` +
+      `${LAYOUT.minTextHeight} to ${LAYOUT.maxHeight} for a row of texts only; both blocks of a pair share it), or "auto" for a row of texts only: ` +
+      `it fits its content (the default for a new text; only set a height for a text when the user asks); ` +
       `width in % of the tab (${LAYOUT.minWidth} to 100), only for a block alone on its row, or "full"; ` +
       `split: % of the width given to the left block of a pair (${LAYOUT.minSplit} to ${LAYOUT.maxSplit}).`,
     parameters: object(
       {
         block_id: blockIdParam,
-        height: { type: "number" },
+        height: { anyOf: [{ type: "number" }, { type: "string", enum: ["auto"] }] },
         width: { anyOf: [{ type: "number" }, { type: "string", enum: ["full"] }] },
         split: { type: "number" },
       },
@@ -523,12 +524,12 @@ const resizeBlock: Tool = {
     host.dispatch({
       type: "resize_row",
       rowId: row.id,
-      ...(input.height === undefined ? {} : { height: num("height") }),
+      ...(input.height === undefined ? {} : { height: input.height === "auto" ? null : num("height") }),
       ...(input.width === undefined ? {} : { width: input.width === "full" ? null : num("width") }),
       ...(input.split === undefined ? {} : { split: num("split") }),
     });
     const updated = host.state().tabs.flatMap((t) => t.rows).find((r) => r.id === row.id);
-    return Promise.resolve({ block_id: blockId, row_id: row.id, height: updated?.height, ...(pair ? { split: updated?.split } : { width: updated?.width ?? "full" }) });
+    return Promise.resolve({ block_id: blockId, row_id: row.id, height: updated?.height ?? "auto", ...(pair ? { split: updated?.split } : { width: updated?.width ?? "full" }) });
   },
 };
 

@@ -39,8 +39,8 @@ export const LAYOUT = {
   minHeight: 150,
   maxHeight: 3000,
   defaultHeight: 500,
-  /** Default height of a row created for a text block. */
-  defaultTextHeight: 200,
+  /** Smallest fixed height of a row of text blocks only (a chart needs minHeight). */
+  minTextHeight: 50,
   /** Width of a block alone on its row, in % of the available width. */
   minWidth: 20,
   /** Share of the first block of a two-block row, in %. */
@@ -51,8 +51,11 @@ export const LAYOUT = {
 /** A row of a tab: one block, or two blocks side by side. Rows are stacked vertically. */
 export type Row = {
   id: string;
-  /** Height in pixels. */
-  height: number;
+  /**
+   * Height in pixels; null = fits its content ("auto"), only for a row of text blocks only. A text row is
+   * created "auto" and gets a fixed height when resized by hand or by the assistant.
+   */
+  height: number | null;
   /** One or two blocks. */
   blocks: Block[];
   /** One block: its width in % of the available width; null = full width. */
@@ -60,6 +63,9 @@ export type Row = {
   /** Two blocks: share of the first one, in % (the second one takes the rest). */
   split: number;
 };
+
+/** True if every block of the row is a text block (its height may then be "auto", or below minHeight). */
+export const isTextRow = (row: Row): boolean => row.blocks.every((b) => b.kind === "text");
 
 export type Tab = { id: string; title: string; rows: Row[] };
 

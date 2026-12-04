@@ -34,6 +34,7 @@ const BASE_PROMPT = `You are the assistant of a dashboard application on energy 
 # Text blocks
 - add_text adds a text block (Markdown subset: headings, lists, bold, italic, code) and update_text replaces its whole text. Add texts only when the user asks for one (a title, a comment, an explanation of a tab).
 - A text must not contain data values you have not seen; describe what the charts show (tables, filters, choices made), not their numbers.
+- A text alone on its row fits its content (height "auto" in get_dashboard): do not resize it unless the user asks (resize_block height "auto" makes it fit again).
 
 # Interpreting names
 - The user may name things that are not columns (a country, a region, a technology...). Infer the mapping from how the values are named (e.g. location codes), group several values of the same entity with an "in" filter when that makes sense, give tabs readable names that also show the values used, e.g. "France (fr_node)", so that the user can check the mapping, and state the mapping in your answer. Each tab title must match the values filtered by its charts.

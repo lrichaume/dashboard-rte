@@ -187,6 +187,11 @@ button.add-text:hover {
   min-height: 0;
   display: flex;
 }
+/* a row of texts that fits its content */
+.row.auto .text-editor {
+  min-height: 8em;
+  field-sizing: content;
+}
 .cell {
   position: relative;
   min-width: 0;
