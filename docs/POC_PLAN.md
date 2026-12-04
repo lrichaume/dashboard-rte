@@ -562,4 +562,11 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
 - Le menu ⋯ d'un bloc très étroit (fenêtre de 800 px, deux blocs côte à côte) est rogné à gauche par le cadre du bloc. Déjà le cas pour les graphes.
 - Un texte qui quitte une paire garde la hauteur de la rangée (500 px à côté d'un graphe), comme un graphe : à réduire avec la poignée ou le menu.
 - Un texte vide s'ouvre en édition à chaque affichage (par exemple après un rechargement).
-- Les modèles n'ont pas été rejoués avec les outils renommés (`move_block`, `resize_block`) ni avec les outils de texte.
+
+**Rejoué contre Qwen (Thoth), dans le backend de dev en mémoire (04/12)**
+- Script hors dépôt : il lance le backend (`ApiServer`) sur `data/fake` avec le fournisseur de `.env.local`, envoie les demandes l'une après l'autre, puis affiche les actions, les réponses et le tableau de bord (graphes et textes). Avec `LOG_ACTIONS=1`, il affiche aussi les arguments de chaque action.
+- 8 demandes enchaînées : la démo, un titre et une phrase au-dessus du graphe de la France, ce texte à gauche du graphe avec 30 % de la largeur, une liste des filtres ajoutée au texte, le graphe de l'Allemagne à 350 px, un onglet « Notes » avec un texte puis le texte de la France déplacé dessous, suppression de ce texte, le graphe de l'Espagne en barres. **133 s en tout, 1 appel refusé (corrigé par le modèle), aucune erreur bloquante.**
+- Qwen utilise bien `add_text`, `update_text` (texte complet, Markdown correct : titre, gras, liste, code), `move_block`, `resize_block` (`split` 30, hauteur 350) et `remove_block`. Démo en 39 s ; les demandes simples de texte et d'agencement prennent de 4 à 15 s.
+- **Deux défauts de placement :**
+  - « Au-dessus du graphe » : `add_text` ajoute toujours en bas, et il faut un `move_block` de plus. Au premier essai, le modèle a enchaîné 13 `move_block` (48 s) avant d'arriver au bon résultat ; au second essai, 2 appels suffisaient (10 s).
+  - « Sous le premier texte » : le modèle passe `before_row_id` = la rangée de ce texte, ce qui place le bloc **au-dessus**, puis il annonce l'avoir mis dessous. Reproduit aux deux essais.
