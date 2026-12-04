@@ -21,6 +21,12 @@ extraResources:
     to: sample-data/Simu 1
   - from: data/fake/Simu 2
     to: sample-data/Simu 2
+# client documents, next to the exe (French, Markdown: readable in any text editor)
+extraFiles:
+  - from: docs/MODE_EMPLOI.md
+    to: MODE_EMPLOI.md
+  - from: docs/VISITE_GUIDEE.md
+    to: VISITE_GUIDEE.md
 win:
   target:
     - target: zip

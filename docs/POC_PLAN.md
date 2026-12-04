@@ -461,3 +461,8 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
   - Puis remises une par onglet : 7 s (il signale que les onglets passent en fin de liste).
   - Couleurs par simu : 8 s.
   - L'avertissement à tort a été corrigé ensuite. Exe reconstruit avec ce correctif (03/12, 17 h 35, zip de 190 Mo), non rejoué avec Claude.
+
+**Documents du client dans le zip (04/12)**
+- Visite guidée (`docs/VISITE_GUIDEE.md`) : 16 étapes sur les données d'exemple, à la main puis avec l'assistant, avec une case à cocher et une zone de remarques par étape. C'est une version pour le client du plan de test, sans les vérifications internes. Le mode d'emploi y renvoie.
+- `MODE_EMPLOI.md` et `VISITE_GUIDEE.md` sont copiés à côté de l'exe (`extraFiles` d'electron-builder), donc à la racine du zip. Exe reconstruit le 04/12 (zip de 190 Mo, 9 h 15) : seuls les documents changent par rapport à celui du 03/12 à 17 h 35.
+- Format Markdown : il se lit dans n'importe quel éditeur de texte, mais sans mise en forme.
