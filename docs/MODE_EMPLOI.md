@@ -110,10 +110,10 @@ Le LLM reçoit la structure des données (noms des tables et des colonnes, codes
 - Une couleur se règle par colonne, pas par courbe : pour une couleur par simulation, l'assistant réorganise le graphe (une colonne calculée par simulation).
 - Des fichiers CSV d'une autre structure que celle décrite à la section 2 peuvent être mal lus. Dans ce cas, `metric_value` peut ne plus être reconnue comme une mesure, et **l'assistant peut alors en lire les valeurs**. Ne pas utiliser l'assistant avec de tels fichiers.
 - Un bloc de texte vide s'ouvre en modification à chaque affichage.
-- Heatmap : quand l'axe vertical porte des nombres (par exemple les heures de 0 à 23), l'infobulle ne s'affiche pas sur une partie des cases (à partir de 10). Défaut de Perspective, sans effet sur le dessin du graphe.
+- Heatmap : quand l'axe vertical porte des nombres (par exemple les heures de 0 à 23), l'infobulle ne s'affiche pas sur une partie des cases (à partir de 10). Défaut de Perspective, sans effet sur le dessin du graphe. L'assistant l'évite en écrivant ces valeurs en texte (« 00 » à « 23 ») ; pour une heatmap faite à la main, faire de même avec une colonne calculée, par exemple `lpad(CAST(hour("view_date") AS VARCHAR), 2, '0')`.
 
 ## 6. Versions
 
-- **0.2.1** (4 décembre 2026) : hauteur automatique des textes ; « Fit to window height » et « Fit to content » dans le menu `⋯` ; un bloc très haut se réduit en tirant son bord bas vers le haut de la zone des onglets ; correction de confidentialité (voir `ARCHITECTURE.md`).
+- **0.2.1** (4 décembre 2026) : hauteur automatique des textes ; l'assistant écrit l'axe vertical d'une heatmap en texte (infobulles sur toutes les cases) ; « Fit to window height » et « Fit to content » dans le menu `⋯` ; un bloc très haut se réduit en tirant son bord bas vers le haut de la zone des onglets ; correction de confidentialité (voir `ARCHITECTURE.md`).
 - **0.2.0** (4 décembre 2026) : blocs de texte (bouton **+ Text**, et à la demande par l'assistant) ; l'assistant place un graphe ou un texte au-dessus ou en dessous d'un bloc donné.
 - **0.1.0** (4 décembre 2026) : première version livrée.

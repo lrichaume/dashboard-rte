@@ -593,7 +593,7 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
 **Retours de l'utilisatrice et décisions**
 - Étape 3 : « Les dates sont affichées telles qu'elles sont dans le fichier » n'est pas vérifiable par le client, qui ne connaît pas les fichiers. La visite demande maintenant de trier par `view_date` en cliquant sur l'en-tête : le premier clic trie du plus récent au plus ancien (première ligne **07/01/2026 23:00:00**), le second dans l'autre sens (**01/01/2026 00:00:00**). Ordre des clics vérifié dans le navigateur.
 - Étape 6 : un bloc plus haut que la fenêtre était difficile à réduire (il fallait faire défiler jusqu'à son bord bas, puis tirer par petits bouts).
-- Étape 12 : sur la heatmap date × heure, l'infobulle ne s'affiche pas sur les cases de 10 h à 23 h. **Défaut de Perspective, non corrigé** (décision de l'utilisatrice : petit défaut d'affichage, acceptable pour un POC). Reproduit dans le navigateur : les données sont correctes et toutes les cases sont dessinées. Avec l'heure en texte sur deux chiffres (`lpad(CAST(hour(view_date) AS VARCHAR), 2, '0')`), l'infobulle fonctionne à toutes les heures. Le défaut tient donc à l'axe vertical numérique du plugin Heatmap de `viewer-charts`. Noté dans les limites du mode d'emploi.
+- Étape 12 : sur la heatmap date × heure, l'infobulle ne s'affiche pas sur les cases de 10 h à 23 h. **Défaut de Perspective, contourné dans le prompt** (voir ci-dessous). D'abord laissé tel quel (petit défaut d'affichage pour un POC), puis contourné : le client suit la visite, où la heatmap figure, et sur une heatmap l'infobulle est le seul moyen de lire une valeur. Reproduit dans le navigateur : les données sont correctes et toutes les cases sont dessinées. Avec l'heure en texte sur deux chiffres (`lpad(CAST(hour(view_date) AS VARCHAR), 2, '0')`), l'infobulle fonctionne à toutes les heures. Le défaut tient donc à l'axe vertical numérique du plugin Heatmap de `viewer-charts`. Noté dans les limites du mode d'emploi.
 - Étape 14 : « un court texte » gardait la hauteur par défaut (200 px), et la rangée ne descendait pas sous 150 px à la main. Décision : un texte prend automatiquement la hauteur de son contenu, sauf s'il a été redimensionné.
 - Question de l'utilisatrice : les colonnes calculées donnent-elles à l'assistant un accès indirect à `metric_value` ? **Non** : aucun outil ne renvoie les valeurs d'une colonne calculée. `distinct_values` ne prend que les colonnes de la table et refuse les mesures, l'essai à blanc ne lit aucune donnée, et `get_dashboard` ne renvoie que la configuration. **Mais une fuite indirecte, faible, a été trouvée en cherchant** (voir ci-dessous).
 
@@ -629,5 +629,14 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
   - **Fit to window height** : le graphe remplit la zone des onglets et s'y place en haut ;
   - **Fit to content** : un texte de 300 px revient à 78 px.
 - Non rejoué contre Qwen ou Claude (outils vérifiés par le test Node).
+
+**Contournement : axe vertical d'une heatmap en texte**
+- Consigne du prompt (règle générique, pas une règle métier) : l'axe Y d'une heatmap (`split_by`) porte des valeurs en texte de même longueur, jamais des nombres. Exemple donné : `lpad(CAST(hour("view_date") AS VARCHAR), 2, '0')` (« 00 » à « 23 », dans l'ordre).
+- Les heatmaps faites à la main dans le viewer ne sont pas couvertes : la limite reste dans le mode d'emploi, avec l'expression à utiliser.
+- Vérifié contre Qwen (deux passes, sans refus) :
+  - date × heure de la France : l'expression enregistrée est `lpad(CAST("hour"(view_date) AS VARCHAR), 2, '0')`, en 15 s ;
+  - jour de la semaine × heure de l'Allemagne : heures « 00 à 23 » annoncées dans la réponse.
+  - Le modèle signale l'avertissement `scenario_id` et propose de filtrer, sans le faire lui-même (scénario 0 appliqué quand la demande le précise).
+- Vérifié dans le navigateur, sur la même heatmap (avant la consigne) : avec l'heure en texte, l'infobulle s'affiche à toutes les heures.
 
 **Version 0.2.1** : `package.json` (0.2.1) et section « Versions » du mode d'emploi. Documents du client mis à jour : étapes 3, 6 et 7 de la visite, agencement et limites du mode d'emploi, sécurité de l'architecture. **Zip non reconstruit.**
