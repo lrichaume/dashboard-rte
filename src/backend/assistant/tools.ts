@@ -287,6 +287,20 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
 const tabIdParam = { type: "string", description: "tab_id from create_tab or get_dashboard." };
 const blockIdParam = { type: "string", description: "block_id from add_chart, add_text or get_dashboard." };
 const besideParam = { type: "string", description: "Optional: block_id of a block (chart or text) alone on its row, to put this one beside it." };
+const beforeRowParam = { type: "string", description: "Optional: row_id (see get_dashboard) of the row to put this block's new row just above." };
+const afterRowParam = { type: "string", description: "Optional: row_id (see get_dashboard) of the row to put this block's new row just below." };
+const placementParams = { beside_block_id: besideParam, before_row_id: beforeRowParam, after_row_id: afterRowParam };
+
+/** beside_block_id / before_row_id / after_row_id of an add tool: at most one; none = new row at the bottom. */
+function placementOf(input: Record<string, unknown>): { beside?: string; before?: string; after?: string } {
+  const out = {
+    ...(input.beside_block_id === undefined ? {} : { beside: str(input, "beside_block_id") }),
+    ...(input.before_row_id === undefined ? {} : { before: str(input, "before_row_id") }),
+    ...(input.after_row_id === undefined ? {} : { after: str(input, "after_row_id") }),
+  };
+  if (Object.keys(out).length > 1) throw new ToolError("give at most one of beside_block_id, before_row_id, after_row_id");
+  return out;
+}
 
 const createTab: Tool = {
   definition: {
@@ -329,23 +343,24 @@ const addChart: Tool = {
   definition: {
     name: "add_chart",
     description:
-      "Adds a chart to a tab, on a new row at the bottom, or beside a block that is alone on its row (at most two per row). " +
+      "Adds a chart to a tab: on a new row at the bottom, or on a new row just above (before_row_id) or below (after_row_id) a row, " +
+      "or beside a block that is alone on its row (at most two per row). " +
       'Example, one line per simulation of the LOAD metric at one location: {table: "memory.all__view_hour_area", plugin: "Y Line", ' +
       'columns: ["metric_value"], group_by: ["view_date"], split_by: ["simu"], aggregates: {"metric_value": "sum"}, ' +
       'filter: [{column: "metric_id", op: "==", value: "LOAD"}, {column: "metric_location", op: "==", value: "fr_node"}]}. ' +
       "The settings are checked against the table: fix the call from the error message if it is refused.",
     parameters: object(
-      { tab_id: tabIdParam, table: tableParam, beside_block_id: besideParam, ...SPEC_PROPERTIES },
+      { tab_id: tabIdParam, table: tableParam, ...placementParams, ...SPEC_PROPERTIES },
       ["tab_id", "table", "plugin", "columns"],
     ),
   },
   run: async (input, host) => {
     const tabId = str(input, "tab_id");
     const table = str(input, "table");
-    const beside = input.beside_block_id === undefined ? undefined : str(input, "beside_block_id");
+    const place = placementOf(input);
     if (!host.state().tabs.some((t) => t.id === tabId)) throw new ToolError(`tab "${tabId}" does not exist (see get_dashboard)`);
     const config = await chartConfig(specOf(input), await host.chartContext(table));
-    const out = host.dispatch({ type: "add_chart", tabId, table, config, ...(beside === undefined ? {} : { beside }) });
+    const out = host.dispatch({ type: "add_chart", tabId, table, config, ...place });
     const warning = await mixingWarning(table, config, host);
     return { tab_id: out.tabId, block_id: out.blockId, chart: chartSummary(config), ...(warning === undefined ? {} : { warning }) };
   },
@@ -391,13 +406,13 @@ const addText: Tool = {
   definition: {
     name: "add_text",
     description:
-      "Adds a text block to a tab (a title, a comment, an explanation), on a new row at the bottom (lower than a chart's), " +
+      "Adds a text block to a tab (a title, a comment, an explanation): on a new row (lower than a chart's) at the bottom, " +
+      "or just above (before_row_id) or below (after_row_id) a row, e.g. a title above a chart with before_row_id = the chart's row_id; " +
       "or beside a block that is alone on its row (at most two per row). Returns its block_id.",
-    parameters: object({ tab_id: tabIdParam, text: textParam, beside_block_id: besideParam }, ["tab_id", "text"]),
+    parameters: object({ tab_id: tabIdParam, text: textParam, ...placementParams }, ["tab_id", "text"]),
   },
   run: (input, host) => {
-    const beside = input.beside_block_id === undefined ? undefined : str(input, "beside_block_id");
-    const out = host.dispatch({ type: "add_text", tabId: str(input, "tab_id"), text: textOf(input), ...(beside === undefined ? {} : { beside }) });
+    const out = host.dispatch({ type: "add_text", tabId: str(input, "tab_id"), text: textOf(input), ...placementOf(input) });
     return Promise.resolve({ tab_id: out.tabId, block_id: out.blockId, row_id: out.rowId });
   },
 };
@@ -431,7 +446,7 @@ const moveBlock: Tool = {
     description:
       "Moves a block (chart or text), within its tab or to another tab; its content and settings are kept (prefer it to removing and re-adding a block). " +
       "With beside_block_id: next to that block (on `side`, default right), which must be alone on its row (at most two blocks per row). " +
-      "Otherwise the block gets its own row: before the row before_row_id, or at the end of the tab with before_row_id \"end\", " +
+      "Otherwise the block gets its own row: just above the row before_row_id, just below the row after_row_id, or at the end of the tab with before_row_id \"end\", " +
       "or, with neither, just below its current row (this puts two side-by-side blocks one under the other), or at the end of tab_id when it is another tab. " +
       "A tab emptied by a move stays: remove it with remove_tab if it is no longer needed.",
     parameters: object(
@@ -440,7 +455,8 @@ const moveBlock: Tool = {
         tab_id: { type: "string", description: "Optional: destination tab (default: the block's tab, or the tab of beside_block_id)." },
         beside_block_id: { type: "string", description: "Optional: put the block beside this one." },
         side: { type: "string", enum: ["left", "right"], description: "With beside_block_id: on which side (default right)." },
-        before_row_id: { type: "string", description: 'Optional: row_id (see get_dashboard) to insert before, or "end".' },
+        before_row_id: { type: "string", description: 'Optional: row_id (see get_dashboard) of the row to put the block just above, or "end".' },
+        after_row_id: { type: "string", description: "Optional: row_id (see get_dashboard) of the row to put the block just below." },
       },
       ["block_id"],
     ),
@@ -450,16 +466,18 @@ const moveBlock: Tool = {
     const opt = (key: string) => (input[key] === undefined ? undefined : str(input, key));
     const beside = opt("beside_block_id");
     const before = opt("before_row_id");
+    const after = opt("after_row_id");
     const tabId = opt("tab_id");
     const side = opt("side");
     if (side !== undefined && beside === undefined) throw new ToolError(`"side" needs beside_block_id`);
-    if (beside !== undefined && before !== undefined) throw new ToolError("give beside_block_id or before_row_id, not both");
+    if ([beside, before, after].filter((v) => v !== undefined).length > 1) throw new ToolError("give at most one of beside_block_id, before_row_id, after_row_id");
     const out = host.dispatch({
       type: "move_block",
       blockId,
       ...(tabId === undefined ? {} : { tabId }),
       ...(beside === undefined ? {} : { beside, side: side === "left" ? "left" : "right" }),
       ...(before === undefined ? {} : { before: before === "end" ? null : before }),
+      ...(after === undefined ? {} : { after }),
     });
     return Promise.resolve({ block_id: blockId, tab_id: out.tabId, row_id: out.rowId });
   },

@@ -570,3 +570,12 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
 - **Deux défauts de placement :**
   - « Au-dessus du graphe » : `add_text` ajoute toujours en bas, et il faut un `move_block` de plus. Au premier essai, le modèle a enchaîné 13 `move_block` (48 s) avant d'arriver au bon résultat ; au second essai, 2 appels suffisaient (10 s).
   - « Sous le premier texte » : le modèle passe `before_row_id` = la rangée de ce texte, ce qui place le bloc **au-dessus**, puis il annonce l'avoir mis dessous. Reproduit aux deux essais.
+
+**Corrigé : placement au-dessus / en dessous (04/12)**
+- Actions : `move_block` accepte `after` (rangée) en plus de `before` ; `add_chart` et `add_text` acceptent `before` ou `after` pour créer leur rangée juste au-dessus ou juste en dessous d'une rangée de l'onglet (type `Placement` : au plus un de `beside`, `before`, `after`). Un bloc déplacé `after` sa propre rangée reste en place ; un bloc qui quitte une paire avec `after` = sa rangée passe juste en dessous.
+- Outils : `after_row_id` pour `move_block`, et `before_row_id` / `after_row_id` pour `add_chart` et `add_text`. Descriptions et prompt : « au-dessus de X » = `before_row_id` de la rangée de X, « sous X » = `after_row_id` ; un titre au-dessus d'un graphe se crée en un appel. Libellé : « Moved a block to its own row (below a row) ».
+- L'interface ne change pas (elle utilise toujours `before`).
+- Vérifié :
+  - test Node des blocs de texte : **57 vérifications** (17 de plus : ajout au-dessus, en dessous et après la dernière rangée, refus de deux placements et d'une rangée d'un autre onglet, déplacement `after` dans l'onglet, sur sa propre rangée, depuis une paire, vers un autre onglet ; outils et libellé) ;
+  - anciens tests : agencement 38 (message de refus attendu adapté), écriture 38, lecture 31, onglets 14, plan B 61, expressions 52, boucle 22 ;
+  - **contre Qwen, deux passes** des demandes « titre au-dessus du graphe », « texte sous le graphe » et « déplacer le texte sous le premier texte de Notes » : bon placement à chaque fois, **en un seul appel** (`add_text` avec `before` ou `after`, `move_block` avec `after`), 32 s par passe, démo réduite comprise. Un appel refusé dans la première passe (`row_id` inventé), corrigé aussitôt par le modèle.

@@ -13,13 +13,16 @@ export type Action =
   | { type: "rename_tab"; tabId: string; title: string }
   | { type: "remove_tab"; tabId: string }
   | { type: "select_tab"; tabId: string }
-  /** New row at the bottom of the tab, or `beside` a block that is alone on its row. */
-  | { type: "add_chart"; tabId: string; table: string; config?: ViewerConfig; beside?: string }
+  /**
+   * New row at the bottom of the tab, or on a new row `before` / `after` a row of the tab, or `beside` a block
+   * that is alone on its row (at most one of the three).
+   */
+  | ({ type: "add_chart"; tabId: string; table: string; config?: ViewerConfig } & Placement)
   /** `origin: "ui"`: the config comes from the viewer itself (no restore needed); `table` changes the table. */
   /** `revision` (ui): the block revision the viewer was built from; refused if the block has changed since. */
   | { type: "update_chart"; blockId: string; config: ViewerConfig; table?: string; origin: "ui" | "assistant"; revision?: number }
-  /** New row at the bottom of the tab, or `beside` a block that is alone on its row. The text may be empty. */
-  | { type: "add_text"; tabId: string; text: string; beside?: string }
+  /** Placed like add_chart. The text may be empty. */
+  | ({ type: "add_text"; tabId: string; text: string } & Placement)
   /** Replaces the whole text of a text block. */
   | { type: "update_text"; blockId: string; text: string }
   /** Removes a block of any kind (chart or text). */
@@ -30,13 +33,16 @@ export type Action =
    * Moves a block, within its tab or to another one:
    * - `beside`: next to that block (on its `side`, default right), in whatever tab it is; it must be alone on
    *   its row or share the moved block's row (then the two blocks are reordered);
-   * - otherwise, on its own row: before the row `before` (null: at the end), or, without `before`, just
-   *   below its current row (or at the end of the tab `tabId`, when it is another tab).
+   * - otherwise, on its own row: before the row `before` (null: at the end), after the row `after`, or, with
+   *   neither, just below its current row (or at the end of the tab `tabId`, when it is another tab).
    * `tabId`: the destination tab (default: the block's tab, or the tab of `beside`).
    * A block alone on its row keeps its row (and its size); otherwise it gets a new row of the same height.
    */
-  | { type: "move_block"; blockId: string; tabId?: string; beside?: string; side?: "left" | "right"; before?: string | null };
+  | { type: "move_block"; blockId: string; tabId?: string; beside?: string; side?: "left" | "right"; before?: string | null; after?: string };
 export type ActionType = Action["type"];
+
+/** Where a new block goes (add_chart, add_text): beside a block, or on a new row before / after a row. */
+export type Placement = { beside?: string; before?: string; after?: string };
 
 /** Identifiers created or touched by the action, returned to the caller (the LLM needs them). */
 export type ActionOutput = { tabId?: string; rowId?: string; blockId?: string; reused?: boolean };
@@ -67,6 +73,13 @@ function textField(obj: Record<string, unknown>): string {
   const v = obj.text;
   if (typeof v !== "string" || v.length > MAX_TEXT) throw new ActionError(`"text" must be a string of at most ${MAX_TEXT} characters`);
   return v;
+}
+
+/** At most one of beside / before / after (row or block identifiers). */
+function placement(obj: Record<string, unknown>): Placement {
+  const out: Placement = { ...optionalField(obj, "beside", MAX_ID), ...optionalField(obj, "before", MAX_ID), ...optionalField(obj, "after", MAX_ID) };
+  if (Object.keys(out).length > 1) throw new ActionError(`give at most one of "beside", "before", "after"`);
+  return out;
 }
 
 function optionalField(obj: Record<string, unknown>, key: string, max: number): { [k: string]: string } {
@@ -109,7 +122,7 @@ export function parseAction(raw: unknown): Action {
         tabId: field(a, "tabId", MAX_ID),
         table: field(a, "table", MAX_ID),
         ...(a.config === undefined ? {} : { config: viewerConfig(a.config) }),
-        ...optionalField(a, "beside", MAX_ID),
+        ...placement(a),
       };
     case "update_chart": {
       if (a.origin !== "ui" && a.origin !== "assistant") throw new ActionError(`"origin" must be "ui" or "assistant"`);
@@ -123,7 +136,7 @@ export function parseAction(raw: unknown): Action {
       };
     }
     case "add_text":
-      return { type: a.type, tabId: field(a, "tabId", MAX_ID), text: textField(a), ...optionalField(a, "beside", MAX_ID) };
+      return { type: a.type, tabId: field(a, "tabId", MAX_ID), text: textField(a), ...placement(a) };
     case "update_text":
       return { type: a.type, blockId: field(a, "blockId", MAX_ID), text: textField(a) };
     case "remove_block":
@@ -143,11 +156,12 @@ export function parseAction(raw: unknown): Action {
       const tab = optionalField(a, "tabId", MAX_ID);
       if (a.beside !== undefined) {
         if (a.side !== undefined && a.side !== "left" && a.side !== "right") throw new ActionError(`"side" must be "left" or "right"`);
-        if (a.before !== undefined) throw new ActionError(`"beside" and "before" cannot be used together`);
+        if (a.before !== undefined || a.after !== undefined) throw new ActionError(`"beside" cannot be used with "before" or "after"`);
         return { type: a.type, blockId, ...tab, beside: field(a, "beside", MAX_ID), side: a.side ?? "right" };
       }
+      if (a.before !== undefined && a.after !== undefined) throw new ActionError(`"before" and "after" cannot be used together`);
       if (a.before === null) return { type: a.type, blockId, ...tab, before: null };
-      return { type: a.type, blockId, ...tab, ...optionalField(a, "before", MAX_ID) };
+      return { type: a.type, blockId, ...tab, ...optionalField(a, "before", MAX_ID), ...optionalField(a, "after", MAX_ID) };
     }
     default:
       throw new ActionError(`unknown action type "${String(a.type)}"`);
@@ -253,12 +267,12 @@ function apply(state: AppState, action: Action, ctx: ActionContext): { state: Ap
       const tab = findTab(state, action.tabId);
       checkTable(action.table, ctx);
       const block: ChartBlock = { id: ctx.newId(), kind: "chart", table: action.table, config: action.config ?? {}, revision: 1 };
-      return addBlock(state, ctx, tab, block, action.beside, LAYOUT.defaultHeight);
+      return addBlock(state, ctx, tab, block, action, LAYOUT.defaultHeight);
     }
     case "add_text": {
       const tab = findTab(state, action.tabId);
       const block: TextBlock = { id: ctx.newId(), kind: "text", text: action.text };
-      return addBlock(state, ctx, tab, block, action.beside, LAYOUT.defaultTextHeight);
+      return addBlock(state, ctx, tab, block, action, LAYOUT.defaultTextHeight);
     }
     case "update_text": {
       const { tab, row, block } = findBlockOfKind(state, action.blockId, "text");
@@ -321,7 +335,7 @@ function apply(state: AppState, action: Action, ctx: ActionContext): { state: Ap
         return { state: replaceTab(state, { ...tab, rows }), output: output(target.id) };
       }
 
-      if (action.before === undefined) {
+      if (action.before === undefined && action.after === undefined) {
         if (row.blocks.length === 1) return { state, output: output(row.id) };
         // the block leaves its two-block row: new row just below, same height
         const own = newRow(ctx, [block], row.height);
@@ -329,28 +343,44 @@ function apply(state: AppState, action: Action, ctx: ActionContext): { state: Ap
         return { state: replaceTab(state, { ...tab, rows }), output: output(own.id) };
       }
 
-      if (action.before !== null && !tab.rows.some((r) => r.id === action.before))
-        throw new ActionError(`row "${action.before}" is not in tab "${tab.title}"`);
+      rowIndex(tab, action.before, action.after); // checks the row exists
       // a block alone on its row keeps its row (and its size); otherwise it gets a new row of the same height
       const own = row.blocks.length === 1 ? row : newRow(ctx, [block], row.height);
-      if (action.before === own.id) return { state, output: output(own.id) };
-      const rest = withoutBlock(tab, block.id).rows;
-      const index = action.before === null ? rest.length : rest.findIndex((r) => r.id === action.before);
-      const rows = [...rest.slice(0, index), own, ...rest.slice(index)];
+      if (action.before === own.id || action.after === own.id) return { state, output: output(own.id) };
+      const moved = withoutBlock(tab, block.id);
+      const index = rowIndex(moved, action.before, action.after);
+      const rows = [...moved.rows.slice(0, index), own, ...moved.rows.slice(index)];
       return { state: replaceTab(state, { ...tab, rows }), output: output(own.id) };
     }
   }
 }
 
-/** Adds a block on a new row at the end of the tab (of the given height), or beside a block alone on its row. */
-function addBlock(state: AppState, ctx: ActionContext, tab: Tab, block: Block, beside: string | undefined, height: number): { state: AppState; output: ActionOutput } {
-  if (beside !== undefined) {
-    const row = singleRow(tab, beside);
+/**
+ * Index where a row goes in `tab.rows`: before the row `before` (null or undefined: at the end), or just after
+ * the row `after`. The row must be in the tab.
+ */
+function rowIndex(tab: Tab, before: string | null | undefined, after: string | undefined): number {
+  const id = after ?? before;
+  if (id === undefined || id === null) return tab.rows.length;
+  const index = tab.rows.findIndex((r) => r.id === id);
+  if (index < 0) throw new ActionError(`row "${id}" is not in tab "${tab.title}"`);
+  return after !== undefined ? index + 1 : index;
+}
+
+/**
+ * Adds a block: beside a block alone on its row, or on a new row (of the given height) before / after a row
+ * of the tab, or at its end.
+ */
+function addBlock(state: AppState, ctx: ActionContext, tab: Tab, block: Block, place: Placement, height: number): { state: AppState; output: ActionOutput } {
+  if (place.beside !== undefined) {
+    const row = singleRow(tab, place.beside);
     const updated = { ...row, blocks: [...row.blocks, block] };
     return { state: replaceTab(state, replaceRow(tab, updated)), output: { tabId: tab.id, rowId: row.id, blockId: block.id } };
   }
+  const index = rowIndex(tab, place.before, place.after);
   const row = newRow(ctx, [block], height);
-  return { state: replaceTab(state, { ...tab, rows: [...tab.rows, row] }), output: { tabId: tab.id, rowId: row.id, blockId: block.id } };
+  const rows = [...tab.rows.slice(0, index), row, ...tab.rows.slice(index)];
+  return { state: replaceTab(state, { ...tab, rows }), output: { tabId: tab.id, rowId: row.id, blockId: block.id } };
 }
 
 /** move_block to another tab: the block leaves its tab (which may become empty) for `dest`. */
@@ -369,10 +399,8 @@ function moveToTab(
     const updated = replaceRow(dest, { ...target, blocks });
     return { state: replaceTab(replaceTab(state, source), updated), output: { tabId: dest.id, rowId: target.id, blockId: block.id } };
   }
-  if (typeof action.before === "string" && !dest.rows.some((r) => r.id === action.before))
-    throw new ActionError(`row "${action.before}" is not in tab "${dest.title}"`);
+  const index = rowIndex(dest, action.before, action.after);
   const own = row.blocks.length === 1 ? row : newRow(ctx, [block], row.height);
-  const index = typeof action.before === "string" ? dest.rows.findIndex((r) => r.id === action.before) : dest.rows.length;
   const updated = { ...dest, rows: [...dest.rows.slice(0, index), own, ...dest.rows.slice(index)] };
   return { state: replaceTab(replaceTab(state, source), updated), output: { tabId: dest.id, rowId: own.id, blockId: block.id } };
 }

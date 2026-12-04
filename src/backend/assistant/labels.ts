@@ -58,7 +58,7 @@ export function actionLabel(name: string, rawInput: unknown, outcome: ToolOutcom
     case "move_block":
       return input.beside_block_id !== undefined
         ? `Moved a block beside another one, in "${tabTitle(host, result.tab_id)}"`
-        : `Moved a block to its own row, in "${tabTitle(host, result.tab_id ?? input.tab_id)}"`;
+        : `Moved a block to its own row${input.after_row_id !== undefined ? " (below a row)" : input.before_row_id !== undefined && input.before_row_id !== "end" ? " (above a row)" : ""}, in "${tabTitle(host, result.tab_id ?? input.tab_id)}"`;
     case "resize_block":
       return `Resized a block: ${["height", "width", "split"].filter((k) => input[k] !== undefined).map((k) => `${k} ${s(input[k])}`).join(", ")}`;
     default:
