@@ -579,3 +579,12 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
   - test Node des blocs de texte : **57 vérifications** (17 de plus : ajout au-dessus, en dessous et après la dernière rangée, refus de deux placements et d'une rangée d'un autre onglet, déplacement `after` dans l'onglet, sur sa propre rangée, depuis une paire, vers un autre onglet ; outils et libellé) ;
   - anciens tests : agencement 38 (message de refus attendu adapté), écriture 38, lecture 31, onglets 14, plan B 61, expressions 52, boucle 22 ;
   - **contre Qwen, deux passes** des demandes « titre au-dessus du graphe », « texte sous le graphe » et « déplacer le texte sous le premier texte de Notes » : bon placement à chaque fois, **en un seul appel** (`add_text` avec `before` ou `after`, `move_block` avec `after`), 32 s par passe, démo réduite comprise. Un appel refusé dans la première passe (`row_id` inventé), corrigé aussitôt par le modèle.
+
+**Version 0.2.0 (04/12, 13 h 32)** : blocs de texte et placement au-dessus / en dessous. `package.json` → `release/Dashboard RTE-0.2.0-win.zip` (190 Mo), à tester à la main par l'utilisatrice.
+- Documents du client mis à jour :
+  - mode d'emploi : blocs de texte (bouton « + Text », édition, mise en forme possible), agencement commun aux graphes et aux textes, exemple de demande, début des textes envoyé au LLM, limites, et nouvelle section « Versions » ;
+  - visite guidée : étape 7 « Textes » (à la main) et étape 14 « Textes par l'assistant », soit 18 étapes ;
+  - architecture : blocs de texte, une quinzaine d'outils, et le début des textes (300 caractères par bloc) ajouté au tableau de ce qui est envoyé au LLM ;
+  - comparatif : textes testés avec Qwen seulement.
+- Vérifié : dossier `Documentation` du zip avec les documents du jour, démarrage de l'exe (capture : bouton « + Text » et nouveau message de la zone centrale). L'assistant n'a pas été rejoué dans l'exe : il l'a été contre Qwen dans le backend de dev (voir plus haut).
+- Non mis à jour : le mode d'emploi indique toujours que le CSV n'a pas été testé (test du 04/12, sans rapport avec cette version).

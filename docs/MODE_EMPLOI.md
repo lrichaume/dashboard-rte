@@ -42,7 +42,14 @@ La racine choisie n'est pas mémorisée : elle est à choisir de nouveau à chaq
 - **Onglets** : `+` pour en ajouter, double-clic sur un titre pour le renommer, `×` pour le fermer.
 - **Graphes** : un clic sur une table du panneau Sources ajoute un graphe à l'onglet affiché. Le graphe se règle avec le panneau de configuration de Perspective (bouton de configuration du graphe) : type de graphe, colonnes, regroupements (`Group By`), séries (`Split By`), filtres, tri, agrégats, colonnes calculées, style.
   - Toujours choisir un **agrégat** (somme, moyenne…) pour les valeurs d'un graphe regroupé : sans agrégat explicite, la valeur affichée n'est pas une somme.
-- **Agencement** : poignée `⠿` pour déplacer un graphe (glisser-déposer), bords du graphe pour changer sa hauteur et sa largeur, menu `⋯` pour des valeurs précises et le placement côte à côte.
+- **Textes** : le bouton **+ Text**, à droite de la barre d'onglets, ajoute un bloc de texte à l'onglet affiché, pour un titre, un commentaire ou une explication. Le texte s'écrit dans le bloc ; double-clic (ou bouton `✎`) pour le modifier. **Ctrl+Entrée** ou un clic en dehors du bloc enregistre, **Échap** annule. Mise en forme possible :
+  - `# Titre`, `## Sous-titre`, `### Petit titre` en début de ligne ;
+  - `- élément` ou `1. élément` pour une liste ;
+  - `**gras**`, `*italique*`, `` `code` `` ;
+  - une ligne vide entre deux paragraphes.
+
+  Le reste (liens, images, HTML) s'affiche tel quel, en texte.
+- **Agencement** : graphes et textes s'agencent de la même façon. Poignée `⠿` pour déplacer un bloc (glisser-déposer), bords du bloc pour changer sa hauteur et sa largeur, menu `⋯` pour des valeurs précises et le placement côte à côte (deux blocs au plus par rangée).
 
 ## 4. L'assistant
 
@@ -67,6 +74,7 @@ Tant qu'aucun fournisseur n'est configuré, l'écran de réglages est ouvert ; e
 - « Charge-moi le dossier Simu 1 et le dossier Simu 2, et crée-moi un onglet par pays avec, dans chaque onglet, la consommation (metric_id = LOAD) pour les deux simus. »
 - « Ajoute à côté une heatmap de la consommation de la France : la date en X, l'heure de la journée en Y. »
 - « Regroupe les graphes de l'Allemagne, de l'Espagne et de l'Italie dans un seul onglet, deux par ligne, et supprime les onglets devenus vides. »
+- « Dans l'onglet de la France, ajoute au-dessus du graphe un titre et une phrase qui explique ce qu'il montre. »
 
 D'autres exemples (calculs, tableaux de synthèse, mise en forme), avec le résultat attendu, sont dans la visite guidée.
 
@@ -76,11 +84,12 @@ Conseils :
 - L'assistant annonce les correspondances qu'il a déduites (par exemple, le pays d'un code de lieu) et les titres d'onglets contiennent les codes utilisés : **vérifier ces correspondances**. Il peut se tromper, ou poser une question si la demande est ambiguë.
 - Chaque action apparaît dans la discussion (✓ réussie, ✗ refusée avec la raison). Bouton **Stop** pour l'interrompre, lien **New** pour repartir d'une conversation vide (les onglets restent).
 - Une demande prend en général de quelques secondes à une minute.
-- L'assistant peut aussi réorganiser les graphes : les placer côte à côte ou l'un sous l'autre, changer leur taille, les déplacer vers un autre onglet.
+- L'assistant peut aussi réorganiser les graphes et les textes : les placer côte à côte, au-dessus ou en dessous d'un autre bloc, changer leur taille, les déplacer vers un autre onglet.
+- Il peut écrire et modifier des textes (titres, commentaires, listes), quand on le lui demande. Il ne voit pas les valeurs des données : ses textes décrivent ce que montrent les graphes (métrique, lieux, filtres), pas les chiffres.
 
 ### Ce qui est envoyé au LLM
 
-Le LLM reçoit la structure des données (noms des tables et des colonnes, codes de métrique, de lieu, de scénario…), **jamais les valeurs de mesure** (`metric_value`) ni les lignes de données. Le détail est dans `ARCHITECTURE.md`, section « Sécurité et confidentialité ».
+Le LLM reçoit la structure des données (noms des tables et des colonnes, codes de métrique, de lieu, de scénario…), **jamais les valeurs de mesure** (`metric_value`) ni les lignes de données. Il reçoit aussi le début des textes du tableau de bord (300 premiers caractères de chaque bloc) : ne pas y écrire d'informations confidentielles. Le détail est dans `ARCHITECTURE.md`, section « Sécurité et confidentialité ».
 
 ## 5. Limites connues de cette version
 
@@ -91,3 +100,9 @@ Le LLM reçoit la structure des données (noms des tables et des colonnes, codes
 - Un filtre « A ou B » sur deux colonnes différentes n'est pas possible dans la configuration des graphes (utiliser une liste de valeurs `in` sur une colonne, ou une colonne calculée).
 - Une couleur se règle par colonne, pas par courbe : pour une couleur par simulation, l'assistant réorganise le graphe (une colonne calculée par simulation).
 - Les fichiers CSV sont prévus, mais seuls les fichiers Parquet ont été testés.
+- Un bloc de texte vide s'ouvre en modification à chaque affichage. Un texte qui quitte une rangée partagée avec un graphe garde la hauteur de cette rangée : la réduire avec le bord bas ou le menu `⋯`.
+
+## 6. Versions
+
+- **0.2.0** (4 décembre 2026) : blocs de texte (bouton **+ Text**, et à la demande par l'assistant) ; l'assistant place un graphe ou un texte au-dessus ou en dessous d'un bloc donné.
+- **0.1.0** (4 décembre 2026) : première version livrée.

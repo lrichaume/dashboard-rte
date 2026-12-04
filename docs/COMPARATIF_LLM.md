@@ -16,6 +16,8 @@ Ce document résume ce que nous avons observé avec chacun pendant la mise au po
 
 Les demandes testées sont celles de la visite guidée (`VISITE_GUIDEE.md`) : un onglet par pays, filtres, cumul et moyenne glissante, tableau de synthèse, heatmap date × heure, heures pleines et creuses, mise en forme, agencement des graphes, demandes impossibles ou ambiguës.
 
+Les blocs de texte (version 0.2.0) ont été testés avec Qwen seulement : titre au-dessus d'un graphe, texte à côté ou en dessous, liste des filtres ajoutée à un texte, déplacement d'un texte vers un autre onglet. Résultat correct, en 3 à 15 s par demande. Claude n'a pas été rejoué sur ces demandes.
+
 Les deux modèles reçoivent exactement les mêmes informations et les mêmes outils, et l'application contrôle chacune de leurs actions de la même façon.
 
 **Votre serveur propose a priori Qwen 3.8**, une version plus récente que celle que nous avons testée. Nous nous attendons à des résultats au moins équivalents, mais nous ne l'avons pas vérifié : voir la section 4.

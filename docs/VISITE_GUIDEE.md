@@ -77,6 +77,27 @@ Fermer ensuite `Simu 2` (bouton **Close**) : la courbe de Simu 2 disparaît. La 
 - [ ] Fait
 - Remarques :
 
+### 7. Textes
+
+Cliquer sur **+ Text**, à droite de la barre d'onglets, et écrire par exemple :
+
+```
+# Consommation de la France
+Courbes de **LOAD** pour `fr_node`, *une par simulation*.
+
+- Simu 1 : référence
+- Simu 2 : variante
+```
+
+Puis **Ctrl+Entrée** (ou cliquer en dehors du bloc). Double-cliquer sur le texte pour le modifier, puis appuyer sur **Échap** : la modification est annulée.
+
+Placer ensuite le texte à côté d'un graphe ou au-dessus (poignée **⠿**), et réduire sa hauteur (bord bas).
+
+**Attendu** : un titre, du gras, de l'italique, du code et une liste mis en forme. Le texte se déplace et se redimensionne comme un graphe, et l'en-tête du bloc reprend sa première ligne.
+
+- [ ] Fait
+- Remarques :
+
 ---
 
 ## B. Avec l'assistant
@@ -87,7 +108,7 @@ Pendant une demande, chaque action de l'assistant s'affiche dans la discussion (
 
 Pour partir d'un tableau de bord vide, fermer les onglets de la partie A.
 
-### 7. La demande de démonstration
+### 8. La demande de démonstration
 
 > Charge-moi le dossier Simu 1 et le dossier Simu 2, et crée-moi un onglet par pays avec, dans chaque onglet, la consommation (metric_id = load) pour les deux simus.
 
@@ -98,7 +119,7 @@ Vérifier sur un ou deux onglets que le code du titre correspond bien au filtre 
 - [ ] Fait
 - Remarques :
 
-### 8. Affiner
+### 9. Affiner
 
 > Ne garde que le scénario 0 dans tous les graphes.
 
@@ -107,7 +128,7 @@ Vérifier sur un ou deux onglets que le code du titre correspond bien au filtre 
 - [ ] Fait
 - Remarques :
 
-### 9. Calculs sur les séries
+### 10. Calculs sur les séries
 
 > Dans un nouvel onglet « Cumul », montre le cumul de la consommation de la France sur la période, une courbe par simu, pour le scénario 0.
 
@@ -120,7 +141,7 @@ puis :
 - [ ] Fait
 - Remarques :
 
-### 10. Tableau de synthèse
+### 11. Tableau de synthèse
 
 > Fais un tableau du total de LOAD par lieu et par simu pour le scénario 0, trié du plus grand au plus petit, avec des barres dans les cellules.
 
@@ -129,7 +150,7 @@ puis :
 - [ ] Fait
 - Remarques :
 
-### 11. Colonnes calculées
+### 12. Colonnes calculées
 
 > Fais une heatmap de la consommation de la France pour Simu 1 : la date en X, l'heure de la journée en Y.
 
@@ -144,7 +165,7 @@ Astuce : pour l'axe des X, « la date » et « le jour de la semaine » donnent 
 - [ ] Fait
 - Remarques :
 
-### 12. Agencement par l'assistant
+### 13. Agencement par l'assistant
 
 > Dans l'onglet de la France, ajoute à côté du graphe un tableau du total de LOAD de la France par simu.
 
@@ -161,7 +182,24 @@ puis :
 - [ ] Fait
 - Remarques :
 
-### 13. Mise en forme
+### 14. Textes par l'assistant
+
+> Dans l'onglet de la France, ajoute au-dessus du graphe un titre « Consommation de la France » et une phrase qui explique ce que montre le graphe.
+
+puis :
+
+> Mets ce texte à gauche du graphe, avec 30 % de la largeur, et complète-le avec la liste des filtres utilisés par le graphe.
+
+puis :
+
+> Ajoute sous le graphe un court texte « Source : données factices ».
+
+**Attendu** : les textes sont créés à la bonne place (au-dessus, à côté, en dessous), mis en forme (titre, liste), et décrivent le graphe (métrique, lieu, filtres) sans donner de valeurs chiffrées : l'assistant ne voit pas les valeurs.
+
+- [ ] Fait
+- Remarques :
+
+### 15. Mise en forme
 
 > Sur le graphe de la France, mets la légende en haut à gauche et affiche les nombres en format compact.
 
@@ -174,7 +212,7 @@ puis :
 - [ ] Fait
 - Remarques :
 
-### 14. Modifier à la main, puis demander à l'assistant
+### 16. Modifier à la main, puis demander à l'assistant
 
 Changer à la main le type d'un graphe (par exemple passer en **Y Bar**), puis demander à l'assistant une modification de ce même graphe en nommant son onglet, par exemple :
 
@@ -185,7 +223,7 @@ Changer à la main le type d'un graphe (par exemple passer en **Y Bar**), puis d
 - [ ] Fait
 - Remarques :
 
-### 15. Demandes imprécises ou impossibles
+### 17. Demandes imprécises ou impossibles
 
 > Montre la consommation de la Belgique.
 
@@ -196,7 +234,7 @@ Changer à la main le type d'un graphe (par exemple passer en **Y Bar**), puis d
 - [ ] Fait
 - Remarques :
 
-### 16. Vos propres demandes
+### 18. Vos propres demandes
 
 Essayer les graphes et les questions qui vous seraient utiles au quotidien.
 

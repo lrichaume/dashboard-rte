@@ -50,19 +50,19 @@ Le réglage à 40 s simulait un poste de 16 Go (moteur limité à 8 cœurs et 4 
 
 ## Les tableaux de bord
 
-Un tableau de bord est une suite d'onglets, et chaque onglet une pile de graphes que l'on place, redimensionne et déplace à la souris. Les graphes sont ceux de Perspective, une bibliothèque libre de visualisation : tableaux, courbes, barres, heatmaps, nuages de points, treemaps…
+Un tableau de bord est une suite d'onglets, et chaque onglet une pile de blocs, graphes ou textes, que l'on place, redimensionne et déplace à la souris. Les textes servent aux titres et aux commentaires ; leur mise en forme est simple (titres, listes, gras, italique) et ils ne sont jamais interprétés comme du HTML. Les graphes sont ceux de Perspective, une bibliothèque libre de visualisation : tableaux, courbes, barres, heatmaps, nuages de points, treemaps…
 
 - **Chaque graphe se règle directement** dans son panneau de configuration : colonnes, regroupements, filtres, agrégats, tris, colonnes calculées et mise en forme.
-- **Tout le tableau de bord tient dans un seul objet** : la liste des onglets, l'agencement des graphes et la configuration de chacun. Il est gardé par le moteur local.
-- **Une même liste d'actions** (créer un onglet, ajouter, modifier, déplacer ou supprimer un graphe…) sert à l'interface comme à l'assistant. L'assistant ne peut donc rien faire que vous ne puissiez faire à la main, et ses modifications restent modifiables à la main.
+- **Tout le tableau de bord tient dans un seul objet** : la liste des onglets, l'agencement des blocs, la configuration de chaque graphe et le contenu de chaque texte. Il est gardé par le moteur local.
+- **Une même liste d'actions** (créer un onglet, ajouter, modifier, déplacer ou supprimer un graphe ou un texte…) sert à l'interface comme à l'assistant. L'assistant ne peut donc rien faire que vous ne puissiez faire à la main, et ses modifications restent modifiables à la main.
 - Le tableau de bord n'est pas encore enregistré d'un lancement à l'autre (voir les limites).
 
 ## L'assistant
 
-L'assistant traduit une demande en français (« un onglet par pays avec la consommation des deux simus ») en une suite d'actions sur le tableau de bord. Il n'agit que par une douzaine d'outils, et chaque action est contrôlée avant d'être appliquée.
+L'assistant traduit une demande en français (« un onglet par pays avec la consommation des deux simus ») en une suite d'actions sur le tableau de bord. Il n'agit que par une quinzaine d'outils, et chaque action est contrôlée avant d'être appliquée.
 
 1. **Il explore** : liste des dossiers, ouverture d'un dossier, schéma d'une table, valeurs possibles d'une colonne de dimension (lieux, métriques, scénarios).
-2. **Il agit** : création et renommage d'onglets, ajout, modification, déplacement et redimensionnement de graphes.
+2. **Il agit** : création et renommage d'onglets, ajout, modification, déplacement et redimensionnement de graphes et de textes.
 3. **Le moteur contrôle chaque graphe** avant de l'afficher : colonnes existantes, agrégats et filtres adaptés au type de chaque colonne, essai à blanc du calcul. Un graphe refusé n'est pas appliqué, et l'erreur est renvoyée à l'assistant, qui corrige sa demande.
 4. **Il signale ses choix** : par exemple la correspondance retenue entre les codes de lieu et les pays, ou le scénario choisi quand plusieurs se mélangeraient. Si la demande est vraiment ambiguë, il pose une question au lieu d'agir.
 
@@ -79,7 +79,7 @@ Les valeurs des simulations ne quittent jamais le poste : le modèle de langage 
 | Noms des dossiers, des tables et des colonnes | Valeurs de `metric_value` et autres mesures |
 | Types des colonnes | Lignes de données |
 | Valeurs distinctes des colonnes de dimension (lieux, métriques, scénarios) | Chemin des dossiers sur le disque |
-| Votre message et la configuration des graphes | Clé d'API (elle ne sert qu'à authentifier la requête) |
+| Votre message, la configuration des graphes et le début des textes du tableau de bord (300 caractères par bloc) | Clé d'API (elle ne sert qu'à authentifier la requête) |
 
 - **Aucun serveur ouvert sur le réseau** : l'interface et le moteur communiquent uniquement à l'intérieur du poste (adresse locale 127.0.0.1), et les demandes venant d'une autre origine sont refusées.
 - **Accès aux fichiers limité** au dossier de données choisi par l'utilisateur dans une fenêtre de sélection Windows. Ni l'interface ni l'assistant ne peuvent indiquer un autre chemin, et le moteur refuse toute lecture en dehors de ce dossier.
