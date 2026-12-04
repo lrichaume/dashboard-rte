@@ -137,6 +137,14 @@ Le handler corrige aussi les filtres de date (millisecondes converties en litté
   - **compatible OpenAI** par `fetch`, sans dépendance : c'est le protocole des serveurs d'inférence courants (vLLM, etc.), donc d'un serveur interne.
 - Le fournisseur (URL, modèle, clé) est **configuré par l'utilisateur** dans l'application : l'exécutable ne contient ni adresse ni clé.
 
+**Pourquoi pas de serveur MCP** : MCP (*Model Context Protocol*) est un protocole ouvert qui standardise l'accès d'une application à LLM (client MCP) à des outils et des données exposés par un serveur MCP, en JSON-RPC. Son intérêt est de brancher un même serveur sur plusieurs clients. L'application n'en utilise pas : elle s'appuie directement sur le *tool calling* de l'API du modèle, le mécanisme sur lequel MCP repose lui aussi.
+- L'assistant et ses outils sont dans la même application : il n'y a pas d'autre client à qui exposer les outils.
+- Chaque appel passe sans intermédiaire par les mêmes actions typées et les mêmes contrôles que l'interface.
+- Aucun serveur ni processus supplémentaire n'est ouvert sur le poste, et le LLM ne peut rien faire en dehors des 17 outils.
+- Les deux types de fournisseurs (API Claude, serveur compatible OpenAI) acceptent directement des outils dans la requête.
+
+MCP deviendrait utile pour piloter les tableaux de bord depuis un autre assistant (les outils et leurs contrôles existent déjà, il suffirait de les exposer), ou pour donner à l'assistant l'accès à d'autres sources de l'entreprise. Il faudrait alors vérifier que les valeurs de mesure ne partent toujours pas vers un LLM, puisqu'un client MCP externe utiliserait son propre modèle.
+
 ### 4.7 État du tableau de bord : un objet JSON et des actions typées
 
 - Tout le tableau de bord tient dans **un objet JSON versionné** (`AppState`) : onglets, rangées, blocs (graphe ou texte), et pour chaque graphe sa table et sa configuration Perspective.
