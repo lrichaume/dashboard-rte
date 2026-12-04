@@ -34,7 +34,7 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - Livré en plus : visite guidée, comparatif des LLM et document d'architecture, dans le dossier `Documentation` du zip.
 
 ## Reste à faire (état au 04/12)
-- **Lecture des fichiers CSV** : prévue dans le backend (`read_csv`), jamais testée. À vérifier : dossier tout en CSV, dossier mixte CSV et Parquet, types déduits (`view_date`, `scenario_id`), vue combinée entre une simu CSV et une simu Parquet, filtres de date, `distinct_values`, durée sur un gros CSV.
+- **Lecture des fichiers CSV** : testée le 04/12 (voir « Test des fichiers CSV » en fin de document). Les CSV au format de `public/data` fonctionnent comme le Parquet. **Deux défauts à corriger** : CSV à virgule décimale (format Excel français), et type de `metric_value` déduit d'un échantillon (décimales arrondies sans erreur). Dans les deux cas, les valeurs de `metric_value` deviennent envoyables au LLM. Il faut aussi connaître le format exact des CSV du client.
 - Chez le client : vérifier son serveur Qwen 3.8 (appels d'outils, certificat), et la réaction de sa politique informatique à l'exe non signé (voir « Questions ouvertes »).
 - Évolutions possibles : voir « Si le temps le permet ».
 
@@ -49,7 +49,7 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - ~~Protocole du serveur Qwen interne~~ : résolu le 30/11, compatible OpenAI avec `tools` (voir J3).
 - Quel LLM le client utilisera-t-il ? Notre serveur interne n'est probablement pas accessible depuis chez lui. **04/12** : le client dispose a priori de son propre serveur interne avec **Qwen 3.8** (fournisseur « compatible OpenAI » de l'application). À vérifier chez lui : appels d'outils (`tools`) acceptés, et certificat de son autorité interne dans le magasin Windows. Qwen 3.8 n'a pas été testé (nos essais : Qwen 3.6).
 - L'exécutable n'est pas signé : alerte SmartScreen probable, et la politique informatique du client peut le bloquer.
-- Fichiers des « vues » : CSV, Parquet ou les deux ? (données factices en Parquet en attendant ; `read_csv` est prévu dans le backend mais non testé : voir « Reste à faire »)
+- Fichiers des « vues » : CSV, Parquet ou les deux ? Si CSV : séparateur de colonnes, séparateur décimal, format des dates, et `metric_value` toujours écrit avec des décimales ou non (voir « Test des fichiers CSV », 04/12).
 
 ## Fait / décisions
 - Pas de règle métier codée en dur pour interpréter les noms de variables ; l'assistant demande des précisions si besoin (27/11).
@@ -493,3 +493,39 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
 **Comparatif des LLM pour le client (04/12)** : `docs/COMPARATIF_LLM.md` compare Qwen 3.6 (notre serveur interne, qui n'est pas nommé dans le document) et Claude Opus 5.5 : résultats, confidentialité, prérequis d'un serveur interne compatible OpenAI. Le client devrait disposer d'un serveur interne avec **Qwen 3.8**, version que nous n'avons pas testée. Le document est copié à la racine du zip avec le mode d'emploi et la visite guidée. Exe reconstruit le 04/12 à 10 h 48 : seuls les documents changent.
 
 **Version 0.1.0 (04/12)** : premier numéro de version, pour la première livraison au client (`0.x` : POC sans garantie de stabilité ; une correction donnera `0.1.1`, une fonctionnalité `0.2.0`). `package.json` → `release/Dashboard RTE-0.1.0-win.zip` (190 Mo, 12 h 24) : contenu identique à celui de 11 h 35, hormis le numéro. L'exe ne porte pas la version dans ses propriétés Windows (`signAndEditExecutable: false`). Vérifié : dossier `Documentation` dans le zip, démarrage de l'exe (capture).
+
+### Test des fichiers CSV (04/12)
+**Méthode**
+- Données : `data/csv-test` (ignoré par git), produit à partir de `data/fake` par un script de test hors dépôt :
+  - `Simu 1` (Parquet) ;
+  - `Simu 1 CSV` et `Simu 2 CSV` : mêmes données en CSV, au format de `public/data` (virgule, dates `2026-01-02T22:00:00.000000`, vide = nul) ;
+  - `Simu 2 mixte` : 5 fichiers CSV et 5 Parquet ;
+  - `Simu FR` : format Excel français (`;`, virgule décimale, BOM UTF-8) ;
+  - `Big CSV` : un fichier de 30 millions de lignes (1,8 Go).
+- Test Node en mémoire (DuckDB restreint à la racine, handler hybride, serveur virtuel, client Perspective, outils de l'assistant par `ApiServer.toolHost`) : **47 vérifications sur 48**. Puis vérification dans le navigateur.
+
+**Ce qui fonctionne (CSV au format de `public/data`)**
+- Dossiers tout en CSV et mixtes : listés et ouverts en 0,5 à 2,3 s, contre 0,05 s en Parquet (chaque vue lit un échantillon du CSV).
+- Types déduits **identiques au Parquet** sur 4 vues :
+  - `view_date` en TIMESTAMP, `metric_value` en DOUBLE ;
+  - `scenario_id` en BIGINT (vues horaires) ou en VARCHAR vide, lu comme nul (vues annuelles) ;
+  - booléens.
+
+  Nombres de lignes et sommes identiques.
+- Vue combinée CSV + Parquet + dossier mixte (4 simus) : types conservés, une série par simu, séries égales entre `Simu 1` (Parquet) et `Simu 1 CSV`.
+- Filtres de date du viewer (`==`, `>=`, `<`, en millisecondes).
+- Outils de l'assistant : `get_schema`, `distinct_values` (avec refus de `metric_value`), `add_chart` (courbes, grille filtrée par date, heatmap avec expressions).
+- Gros CSV (30 M lignes, 1,8 Go ; le fichier était dans le cache de Windows) : ouverture 2,3 s, compte 1,4 s, première page 0,7 s, série filtrée 1,6 s, `group_by` complet 1,4 s, `distinct_values` 1,7 s. Un CSV n'a ni index ni statistiques : chaque requête relit tout le fichier. Sur 20 Go de CSV, il faut s'attendre à plusieurs minutes par graphe (non mesuré). Le Parquet reste conseillé pour les gros fichiers.
+- `read_csv` hors de la racine : refusé.
+- Navigateur : courbes LOAD par simu sur la vue combinée CSV + mixte, et grille CSV filtrée par date, sans erreur.
+
+**Défauts trouvés (non corrigés)**
+- **CSV à virgule décimale** (`Simu FR`) : le séparateur `;` et le BOM sont bien reconnus, mais `metric_value` est lu comme du texte (DuckDB ne devine pas le séparateur décimal). Conséquences :
+  - pas de somme possible sur cette simu ;
+  - la vue combinée passe `metric_value` en texte **pour toutes les simus** ;
+  - **`metric_value` devient une « dimension »** : `distinct_values` accepte d'en envoyer les valeurs au LLM, ce qui est contraire à la règle de confidentialité.
+- **Type déduit d'un échantillon** : un CSV dont les premières lignes ne contiennent que des entiers (`0`), puis des décimales (`1.5`), donne `metric_value` en BIGINT. Conséquences :
+  - les décimales sont **arrondies sans erreur** (somme de 100 000 au lieu de 75 000 dans le test) ;
+  - la colonne est, elle aussi, traitée comme une dimension.
+
+  Nos CSV factices écrivent `0.0`, d'où l'absence du problème ailleurs.
