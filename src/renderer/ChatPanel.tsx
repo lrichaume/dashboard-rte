@@ -1,29 +1,17 @@
 // Right panel: conversation with the assistant (our own panel, not the viewer's built-in agent). The run
 // happens in the backend; this panel sends messages and shows the entries pushed by the backend.
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { ChatEntry, ProviderInfo } from "../shared/api.ts";
 import { api, useAssistant } from "./api.ts";
+import { Inline } from "./markdown.tsx";
 import { ProviderSettings } from "./ProviderSettings.tsx";
-
-/** Minimal inline formatting of the model's answers: **bold** and `code` (text only, no HTML). */
-function inline(text: string): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) =>
-    part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
-      <strong key={i}>{part.slice(2, -2)}</strong>
-    ) : part.startsWith("`") && part.endsWith("`") && part.length > 2 ? (
-      <code key={i}>{part.slice(1, -1)}</code>
-    ) : (
-      <Fragment key={i}>{part}</Fragment>
-    ),
-  );
-}
 
 function Entry({ entry }: { entry: ChatEntry }) {
   switch (entry.kind) {
     case "user":
       return <div className="chat-user">{entry.text}</div>;
     case "assistant":
-      return <div className="chat-assistant">{inline(entry.text)}</div>;
+      return <div className="chat-assistant"><Inline text={entry.text} /></div>;
     case "error":
       return <div className="chat-error">{entry.text}</div>;
     case "action":

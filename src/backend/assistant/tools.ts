@@ -6,7 +6,7 @@
 import type { Action, ActionOutput } from "../../shared/actions.ts";
 import type { FolderInfo } from "../../shared/api.ts";
 import type { PluginCatalog } from "../../shared/plugins.ts";
-import { LAYOUT, type AppState, type ChartBlock } from "../../shared/state.ts";
+import { LAYOUT, MAX_TEXT, type AppState, type Block, type ChartBlock } from "../../shared/state.ts";
 import type { ToolDefinition } from "../llm/types.ts";
 import { isMeasureType, type SourceRegistry } from "../sources.ts";
 import { styleSchema } from "./catalog.ts";
@@ -152,12 +152,22 @@ const distinctValues: Tool = {
 };
 
 
+/** Start of a text block shown by get_dashboard (the whole text would be sent again at every call). */
+const TEXT_PREVIEW = 300;
+
+function blockSummary(b: Block) {
+  if (b.kind === "text")
+    return { block_id: b.id, kind: "text", length: b.text.length, text: b.text.length > TEXT_PREVIEW ? `${b.text.slice(0, TEXT_PREVIEW)}...` : b.text };
+  return { block_id: b.id, kind: "chart", table: b.table, chart: chartSummary(b.config) };
+}
+
 const getDashboard: Tool = {
   definition: {
     name: "get_dashboard",
     description:
-      "Current dashboard: tabs (the active one is marked), their rows from top to bottom (one chart, or two side by side), the size of each row " +
-      "(height in px; width in % of a chart alone on its row, absent = full width; split = % of the left chart of a pair) and, for each chart, its table and settings. " +
+      "Current dashboard: tabs (the active one is marked), their rows from top to bottom (one block, or two side by side), the size of each row " +
+      "(height in px; width in % of a block alone on its row, absent = full width; split = % of the left block of a pair) and each block: " +
+      `a chart (its table and settings) or a text (its length and its first ${TEXT_PREVIEW} characters). ` +
       "Use it to find tab and block identifiers before changing them.",
     parameters: object({}),
   },
@@ -172,11 +182,7 @@ const getDashboard: Tool = {
           row_id: r.id,
           height: r.height,
           ...(r.blocks.length === 2 ? { split: r.split } : r.width === null ? {} : { width: r.width }),
-          blocks: r.blocks.map((b) => ({
-            block_id: b.id,
-            table: b.table,
-            chart: chartSummary(b.config),
-          })),
+          blocks: r.blocks.map(blockSummary),
         })),
       })),
     });
@@ -205,13 +211,19 @@ export const READ_TOOLS: Tool[] = [listSources, openFolder, getSchema, distinctV
 
 // --- write tools: every change goes through the same state actions as the UI
 
-function findChart(state: AppState, blockId: string): ChartBlock {
+function findBlock(state: AppState, blockId: string): Block {
   for (const tab of state.tabs)
     for (const row of tab.rows) {
       const block = row.blocks.find((b) => b.id === blockId);
       if (block) return block;
     }
   throw new ToolError(`block "${blockId}" does not exist (see get_dashboard)`);
+}
+
+function findChart(state: AppState, blockId: string): ChartBlock {
+  const block = findBlock(state, blockId);
+  if (block.kind !== "chart") throw new ToolError(`block "${blockId}" is a text block, not a chart: use update_text`);
+  return block;
 }
 
 /** Only the spec keys of the tool input (the others are the tool's own parameters). */
@@ -273,7 +285,8 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
 }
 
 const tabIdParam = { type: "string", description: "tab_id from create_tab or get_dashboard." };
-const blockIdParam = { type: "string", description: "block_id from add_chart or get_dashboard." };
+const blockIdParam = { type: "string", description: "block_id from add_chart, add_text or get_dashboard." };
+const besideParam = { type: "string", description: "Optional: block_id of a block (chart or text) alone on its row, to put this one beside it." };
 
 const createTab: Tool = {
   definition: {
@@ -305,7 +318,7 @@ const selectTab: Tool = {
 };
 
 const removeTab: Tool = {
-  definition: { name: "remove_tab", description: "Removes a tab and its charts.", parameters: object({ tab_id: tabIdParam }, ["tab_id"]) },
+  definition: { name: "remove_tab", description: "Removes a tab and its blocks (charts and texts).", parameters: object({ tab_id: tabIdParam }, ["tab_id"]) },
   run: (input, host) => {
     host.dispatch({ type: "remove_tab", tabId: str(input, "tab_id") });
     return Promise.resolve({ done: true });
@@ -316,13 +329,13 @@ const addChart: Tool = {
   definition: {
     name: "add_chart",
     description:
-      "Adds a chart to a tab, on a new row at the bottom, or beside a chart that is alone on its row (at most two per row). " +
+      "Adds a chart to a tab, on a new row at the bottom, or beside a block that is alone on its row (at most two per row). " +
       'Example, one line per simulation of the LOAD metric at one location: {table: "memory.all__view_hour_area", plugin: "Y Line", ' +
       'columns: ["metric_value"], group_by: ["view_date"], split_by: ["simu"], aggregates: {"metric_value": "sum"}, ' +
       'filter: [{column: "metric_id", op: "==", value: "LOAD"}, {column: "metric_location", op: "==", value: "fr_node"}]}. ' +
       "The settings are checked against the table: fix the call from the error message if it is refused.",
     parameters: object(
-      { tab_id: tabIdParam, table: tableParam, beside_block_id: { type: "string", description: "Optional: put the chart beside this one." }, ...SPEC_PROPERTIES },
+      { tab_id: tabIdParam, table: tableParam, beside_block_id: besideParam, ...SPEC_PROPERTIES },
       ["tab_id", "table", "plugin", "columns"],
     ),
   },
@@ -359,28 +372,73 @@ const updateChart: Tool = {
   },
 };
 
+/** Text of a text block from the LLM: not empty, at most MAX_TEXT characters (kept as is). */
+function textOf(input: Record<string, unknown>): string {
+  const v = input.text;
+  if (typeof v !== "string" || v.trim() === "") throw new ToolError(`"text" must be a non-empty string`);
+  if (v.length > MAX_TEXT) throw new ToolError(`"text" is too long (${v.length} characters, at most ${MAX_TEXT})`);
+  return v;
+}
+
+const textParam = {
+  type: "string",
+  description:
+    `At most ${MAX_TEXT} characters. Markdown subset: "# ", "## ", "### " headings, "- " and "1. " lists, **bold**, *italic*, \`code\`, ` +
+    "a blank line between paragraphs. No HTML, links or images (shown as plain text).",
+};
+
+const addText: Tool = {
+  definition: {
+    name: "add_text",
+    description:
+      "Adds a text block to a tab (a title, a comment, an explanation), on a new row at the bottom (lower than a chart's), " +
+      "or beside a block that is alone on its row (at most two per row). Returns its block_id.",
+    parameters: object({ tab_id: tabIdParam, text: textParam, beside_block_id: besideParam }, ["tab_id", "text"]),
+  },
+  run: (input, host) => {
+    const beside = input.beside_block_id === undefined ? undefined : str(input, "beside_block_id");
+    const out = host.dispatch({ type: "add_text", tabId: str(input, "tab_id"), text: textOf(input), ...(beside === undefined ? {} : { beside }) });
+    return Promise.resolve({ tab_id: out.tabId, block_id: out.blockId, row_id: out.rowId });
+  },
+};
+
+const updateText: Tool = {
+  definition: {
+    name: "update_text",
+    description: "Replaces the whole text of a text block (give the complete new text: get_dashboard only shows its beginning).",
+    parameters: object({ block_id: blockIdParam, text: textParam }, ["block_id", "text"]),
+  },
+  run: (input, host) => {
+    const blockId = str(input, "block_id");
+    if (findBlock(host.state(), blockId).kind !== "text") throw new ToolError(`block "${blockId}" is a chart, not a text block: use update_chart`);
+    const text = textOf(input);
+    host.dispatch({ type: "update_text", blockId, text });
+    return Promise.resolve({ block_id: blockId, length: text.length });
+  },
+};
+
 const removeBlock: Tool = {
-  definition: { name: "remove_block", description: "Removes a chart.", parameters: object({ block_id: blockIdParam }, ["block_id"]) },
+  definition: { name: "remove_block", description: "Removes a block (chart or text).", parameters: object({ block_id: blockIdParam }, ["block_id"]) },
   run: (input, host) => {
     host.dispatch({ type: "remove_block", blockId: str(input, "block_id") });
     return Promise.resolve({ done: true });
   },
 };
 
-const moveChart: Tool = {
+const moveBlock: Tool = {
   definition: {
-    name: "move_chart",
+    name: "move_block",
     description:
-      "Moves a chart, within its tab or to another tab; its settings are kept (prefer it to removing and re-adding a chart). " +
-      "With beside_block_id: next to that chart (on `side`, default right), which must be alone on its row (at most two charts per row). " +
-      "Otherwise the chart gets its own row: before the row before_row_id, or at the end of the tab with before_row_id \"end\", " +
-      "or, with neither, just below its current row (this puts two side-by-side charts one under the other), or at the end of tab_id when it is another tab. " +
+      "Moves a block (chart or text), within its tab or to another tab; its content and settings are kept (prefer it to removing and re-adding a block). " +
+      "With beside_block_id: next to that block (on `side`, default right), which must be alone on its row (at most two blocks per row). " +
+      "Otherwise the block gets its own row: before the row before_row_id, or at the end of the tab with before_row_id \"end\", " +
+      "or, with neither, just below its current row (this puts two side-by-side blocks one under the other), or at the end of tab_id when it is another tab. " +
       "A tab emptied by a move stays: remove it with remove_tab if it is no longer needed.",
     parameters: object(
       {
         block_id: blockIdParam,
-        tab_id: { type: "string", description: "Optional: destination tab (default: the chart's tab, or the tab of beside_block_id)." },
-        beside_block_id: { type: "string", description: "Optional: put the chart beside this one." },
+        tab_id: { type: "string", description: "Optional: destination tab (default: the block's tab, or the tab of beside_block_id)." },
+        beside_block_id: { type: "string", description: "Optional: put the block beside this one." },
         side: { type: "string", enum: ["left", "right"], description: "With beside_block_id: on which side (default right)." },
         before_row_id: { type: "string", description: 'Optional: row_id (see get_dashboard) to insert before, or "end".' },
       },
@@ -407,13 +465,14 @@ const moveChart: Tool = {
   },
 };
 
-const resizeChart: Tool = {
+const resizeBlock: Tool = {
   definition: {
-    name: "resize_chart",
+    name: "resize_block",
     description:
-      `Changes the size of a chart's row: height in px (${LAYOUT.minHeight} to ${LAYOUT.maxHeight}, default ${LAYOUT.defaultHeight}; both charts of a pair share it); ` +
-      `width in % of the tab (${LAYOUT.minWidth} to 100), only for a chart alone on its row, or "full"; ` +
-      `split: % of the width given to the left chart of a pair (${LAYOUT.minSplit} to ${LAYOUT.maxSplit}).`,
+      `Changes the size of a block's row (chart or text): height in px (${LAYOUT.minHeight} to ${LAYOUT.maxHeight}, default ${LAYOUT.defaultHeight} for a chart, ` +
+      `${LAYOUT.defaultTextHeight} for a text; both blocks of a pair share it); ` +
+      `width in % of the tab (${LAYOUT.minWidth} to 100), only for a block alone on its row, or "full"; ` +
+      `split: % of the width given to the left block of a pair (${LAYOUT.minSplit} to ${LAYOUT.maxSplit}).`,
     parameters: object(
       {
         block_id: blockIdParam,
@@ -430,10 +489,10 @@ const resizeChart: Tool = {
       .state()
       .tabs.flatMap((t) => t.rows)
       .find((r) => r.blocks.some((b) => b.id === blockId));
-    if (row === undefined) throw new ToolError(`chart "${blockId}" does not exist (see get_dashboard)`);
+    if (row === undefined) throw new ToolError(`block "${blockId}" does not exist (see get_dashboard)`);
     const pair = row.blocks.length === 2;
-    if (input.width !== undefined && pair) throw new ToolError("width applies to a chart alone on its row; for a pair, use split");
-    if (input.split !== undefined && !pair) throw new ToolError("split applies to two charts side by side; for a chart alone, use width");
+    if (input.width !== undefined && pair) throw new ToolError("width applies to a block alone on its row; for a pair, use split");
+    if (input.split !== undefined && !pair) throw new ToolError("split applies to two blocks side by side; for a block alone, use width");
     const num = (key: string) => {
       const v = input[key];
       if (typeof v !== "number" || !Number.isFinite(v)) throw new ToolError(`"${key}" must be a number`);
@@ -451,7 +510,7 @@ const resizeChart: Tool = {
   },
 };
 
-export const WRITE_TOOLS: Tool[] = [createTab, renameTab, selectTab, removeTab, addChart, updateChart, removeBlock, moveChart, resizeChart];
+export const WRITE_TOOLS: Tool[] = [createTab, renameTab, selectTab, removeTab, addChart, updateChart, addText, updateText, removeBlock, moveBlock, resizeBlock];
 export const ALL_TOOLS: Tool[] = [...READ_TOOLS, ...WRITE_TOOLS];
 
 /** Result of a tool call, as sent back to the LLM (JSON text). */

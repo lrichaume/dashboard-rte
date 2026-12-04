@@ -39,7 +39,7 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - Évolutions possibles : voir « Si le temps le permet ».
 
 ### Si le temps le permet (sinon après le 4 décembre)
-- Blocs de texte.
+- ~~Blocs de texte~~ : faits le 04/12 (voir « Blocs de texte » en fin de document).
 - Sauvegarde et rechargement de l'état JSON.
 - Fichier de description des données (règles de nommage) fourni au LLM.
 - Graphes liés (`perspective-workspace` : un clic ou une sélection dans un graphe filtre les autres).
@@ -443,8 +443,8 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
 - Constat : aucun outil ne permettait à l'assistant de déplacer ou de redimensionner un graphe. Il ne pouvait que supprimer puis recréer, ce qui perdait les réglages faits à la main et la taille.
 - Action `move_block` étendue **entre onglets** (`tabId`, ou l'onglet du graphe visé par `beside`). Un graphe seul sur sa rangée garde sa rangée et sa taille ; un graphe qui quitte une paire reçoit une nouvelle rangée de même hauteur. L'onglet vidé reste (l'assistant le supprime si besoin). L'interface ne déplace toujours qu'à l'intérieur d'un onglet.
 - Nouveaux outils :
-  - `move_chart` : à côté d'un graphe (`side`), sur sa propre rangée avant une rangée ou à la fin, juste en dessous (ce qui sépare une paire), ou dans un autre onglet ;
-  - `resize_chart` : hauteur, largeur d'un graphe seul (ou `"full"`), partage d'une paire (`split`), par l'identifiant du graphe et non de la rangée.
+  - `move_chart` (renommé `move_block` le 04/12, voir « Blocs de texte ») : à côté d'un graphe (`side`), sur sa propre rangée avant une rangée ou à la fin, juste en dessous (ce qui sépare une paire), ou dans un autre onglet ;
+  - `resize_chart` (renommé `resize_block` le 04/12) : hauteur, largeur d'un graphe seul (ou `"full"`), partage d'une paire (`split`), par l'identifiant du graphe et non de la rangée.
 - `get_dashboard` donne la taille de chaque rangée. Prompt : utiliser ces outils, jamais supprimer puis recréer un graphe pour le déplacer.
 - Avertissement de mélange : une colonne citée dans une colonne calculée **affichée** compte aussi comme utilisée. Vu avec Claude : pour colorer chaque simu, il a créé une colonne par simu (`CASE WHEN simu = 'Simu 1' THEN metric_value END`), et l'avertissement signalait à tort un mélange.
 - **Couleur par courbe** : Perspective ne règle une couleur que par colonne, pas par série d'un `split_by`. Claude l'a dit, puis l'a contourné avec une colonne calculée par simu. Le résultat est correct, mais le graphe n'a plus de `split_by`.
@@ -529,3 +529,37 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
   - la colonne est, elle aussi, traitée comme une dimension.
 
   Nos CSV factices écrivent `0.0`, d'où l'absence du problème ailleurs.
+
+### Blocs de texte (04/12)
+**Décisions (validées par l'utilisatrice)**
+- Contenu en **Markdown restreint** : titres `#` à `###`, paragraphes (ligne vide), sauts de ligne, listes `-` / `*` et `1.`, `**gras**`, `*italique*` et `` `code` ``. Le texte n'est jamais interprété comme du HTML : il ne passe que par des nœuds texte de React. Le HTML, les liens et les images restent affichés tels quels, en texte : rien ne s'ouvre depuis un contenu qui peut venir du LLM.
+- Pas de titre séparé : l'en-tête du bloc affiche la première ligne du texte, sans marques (« Text » si le texte est vide).
+- **Nommage** : un outil ou une action qui vaut pour tout bloc porte « block », un outil propre aux graphes porte « chart ». `move_chart` et `resize_chart` deviennent **`move_block`** et **`resize_block`** (descriptions, messages d'erreur et libellés de la discussion adaptés). `add_chart` et `update_chart` ne changent pas ; `remove_block` existait déjà. Dans l'interface, le menu ⋯ dit « block » (« Place beside the previous block », « Width of this block »).
+- Pas d'essai contre Qwen ou Claude (budget) : outils vérifiés par le test Node.
+
+**Fait**
+- État (`state.ts`) : `TextBlock = {id, kind: "text", text}`, `Block = ChartBlock | TextBlock` ; `MAX_TEXT` = 10 000 caractères ; une rangée créée pour un texte mesure 200 px (`LAYOUT.defaultTextHeight`). Numéro de version de l'état inchangé : rien n'est enregistré, donc rien à migrer.
+- Actions (`actions.ts`) : `add_text {tabId, text, beside?}` (texte vide permis : bloc qui vient d'être créé dans l'interface) et `update_text {blockId, text}`. `update_chart` sur un texte, ou `update_text` sur un graphe, est refusé avec un message lisible. `remove_block`, `resize_row` et `move_block` ne dépendent pas du type de bloc. L'ajout d'un graphe ou d'un texte passe par une même fonction (`addBlock`).
+- Interface :
+  - `TextBlock.tsx` : même en-tête que les graphes (poignée ⠿, menu ⋯, ×) et un bouton ✎. Édition au double-clic ou par ✎ ; Ctrl+Entrée ou un clic hors du champ enregistre, Échap annule. Un texte vide s'ouvre directement en édition.
+  - `markdown.tsx` : rendu du Markdown restreint ; la mise en forme en ligne de `ChatPanel.tsx` y est déplacée (composant `Inline`), avec l'italique en plus.
+  - Bouton **« + Text »** à droite de la barre d'onglets : ajoute un texte vide à l'onglet courant (crée un onglet s'il n'y en a aucun). Messages de la zone centrale mis à jour.
+  - `TabView.tsx` : un graphe ou un texte selon `kind`, avec les mêmes poignées, le même menu et le même glisser-déposer.
+- Assistant :
+  - nouveaux outils `add_text {tab_id, text, beside_block_id?}` et `update_text {block_id, text}` (texte non vide, 10 000 caractères au plus, remplacé en entier) ;
+  - `get_dashboard` donne `kind` pour chaque bloc ; pour un texte, sa longueur et ses 300 premiers caractères (pour ne pas renvoyer tout le texte à chaque appel) ;
+  - `update_chart` sur un texte renvoie vers `update_text`, et inversement ;
+  - prompt : n'ajouter un texte que si l'utilisatrice le demande, décrire ce que montrent les graphes et non leurs valeurs ; agencement des blocs avec `move_block` et `resize_block` ;
+  - libellés : « Added a text to "…" », « Changed a text », « Removed a block », « Moved a block… », « Resized a block… ».
+
+**Vérifié (04/12)**
+- `npm run typecheck` et `npm run lint` sans erreur.
+- Test Node des actions et des outils (hôte d'outils minimal, sans DuckDB), **40 vérifications** : ajout (rangée de 200 px, texte vide, à côté d'un graphe, graphe à côté d'un texte, rangée pleine refusée), contrôles de `parseAction` (longueur, type), `update_text`, refus croisés `update_text` / `update_chart` avec état inchangé, déplacements dans un onglet et entre onglets, taille, suppression ; outils `add_text`, `update_text`, `get_dashboard` (texte coupé à 300 caractères), `move_block`, `resize_block`, `remove_block` ; anciens noms absents ; libellés.
+- Anciens tests relancés avec les nouveaux noms : agencement 38 (libellés « block » adaptés), écriture 38, lecture 31, onglets 14, plan B 61, expressions 52, boucle 22.
+- Navigateur (captures) : « + Text » sans onglet (onglet créé, éditeur ouvert) ; rendu des titres, listes, gras, italique et code ; `<b>` et lien affichés en texte (aucun élément `b` ni `a` dans la page) ; Échap n'enregistre pas ; modification enregistrée en quittant le champ ; texte glissé à droite d'un graphe (événements `DragEvent` simulés) ; agencement et texte conservés après rechargement de la page ; « Move to its own row » du menu ⋯.
+
+**Problèmes connus**
+- Le menu ⋯ d'un bloc très étroit (fenêtre de 800 px, deux blocs côte à côte) est rogné à gauche par le cadre du bloc. Déjà le cas pour les graphes.
+- Un texte qui quitte une paire garde la hauteur de la rangée (500 px à côté d'un graphe), comme un graphe : à réduire avec la poignée ou le menu.
+- Un texte vide s'ouvre en édition à chaque affichage (par exemple après un rechargement).
+- Les modèles n'ont pas été rejoués avec les outils renommés (`move_block`, `resize_block`) ni avec les outils de texte.

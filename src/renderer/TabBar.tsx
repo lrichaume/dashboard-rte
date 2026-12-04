@@ -2,10 +2,10 @@ import { useState } from "react";
 import { nextTabTitle, type AppState } from "../shared/state.ts";
 import { dispatch } from "./api.ts";
 
-type Props = { state: AppState; onError: (e: unknown) => void };
+type Props = { state: AppState; onError: (e: unknown) => void; onAddText: () => void };
 
-/** Tabs: click to select, double-click to rename, × to remove, + to create. */
-export function TabBar({ state, onError }: Props) {
+/** Tabs: click to select, double-click to rename, × to remove, + to create; "+ Text" adds a text block to the active tab. */
+export function TabBar({ state, onError, onAddText }: Props) {
   const [editing, setEditing] = useState<{ id: string; title: string } | undefined>(undefined);
   const run = (p: Promise<unknown>) => void p.catch(onError);
 
@@ -61,6 +61,9 @@ export function TabBar({ state, onError }: Props) {
         onClick={() => run(dispatch({ type: "create_tab", title: nextTabTitle(state) }))}
       >
         +
+      </button>
+      <button className="add-text" title="Add a text block to the current tab" onClick={onAddText}>
+        + Text
       </button>
     </nav>
   );

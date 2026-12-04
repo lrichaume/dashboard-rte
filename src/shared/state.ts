@@ -22,14 +22,25 @@ export type ChartBlock = {
   revision: number;
 };
 
-/** Text blocks will come later. */
-export type Block = ChartBlock;
+/** Free text written by the user or the assistant: a small Markdown subset, rendered without any HTML. */
+export type TextBlock = {
+  id: string;
+  kind: "text";
+  text: string;
+};
+
+export type Block = ChartBlock | TextBlock;
+
+/** Longest text of a text block, in characters. */
+export const MAX_TEXT = 10_000;
 
 /** Layout limits (shared by the actions' checks and the UI's resize handles). */
 export const LAYOUT = {
   minHeight: 150,
   maxHeight: 3000,
   defaultHeight: 500,
+  /** Default height of a row created for a text block. */
+  defaultTextHeight: 200,
   /** Width of a block alone on its row, in % of the available width. */
   minWidth: 20,
   /** Share of the first block of a two-block row, in %. */

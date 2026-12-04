@@ -49,14 +49,18 @@ export function actionLabel(name: string, rawInput: unknown, outcome: ToolOutcom
       return `Added to "${tabTitle(host, result.tab_id ?? input.tab_id)}": ${chart(input)} (${table(input.table)})`;
     case "update_chart":
       return `Changed a chart${input.table === undefined ? "" : ` (table ${table(input.table)})`}: ${Object.keys(input).filter((k) => k !== "block_id").join(", ")}`;
+    case "add_text":
+      return `Added a text to "${tabTitle(host, result.tab_id ?? input.tab_id)}"`;
+    case "update_text":
+      return "Changed a text";
     case "remove_block":
-      return "Removed a chart";
-    case "move_chart":
+      return "Removed a block";
+    case "move_block":
       return input.beside_block_id !== undefined
-        ? `Moved a chart beside another one, in "${tabTitle(host, result.tab_id)}"`
-        : `Moved a chart to its own row, in "${tabTitle(host, result.tab_id ?? input.tab_id)}"`;
-    case "resize_chart":
-      return `Resized a chart: ${["height", "width", "split"].filter((k) => input[k] !== undefined).map((k) => `${k} ${s(input[k])}`).join(", ")}`;
+        ? `Moved a block beside another one, in "${tabTitle(host, result.tab_id)}"`
+        : `Moved a block to its own row, in "${tabTitle(host, result.tab_id ?? input.tab_id)}"`;
+    case "resize_block":
+      return `Resized a block: ${["height", "width", "split"].filter((k) => input[k] !== undefined).map((k) => `${k} ${s(input[k])}`).join(", ")}`;
     default:
       return `Called ${name}`;
   }

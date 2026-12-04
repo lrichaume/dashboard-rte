@@ -49,20 +49,28 @@ function App() {
       ),
     );
 
+  // a new empty text, opened in edit mode (in a new tab if there is none)
+  const addText = () =>
+    run(
+      (tab === undefined ? dispatch({ type: "create_tab", title: nextTabTitle(state) }) : Promise.resolve({ tabId: tab.id })).then(({ tabId }) =>
+        dispatch({ type: "add_text", tabId: tabId ?? "", text: "" }),
+      ),
+    );
+
   return (
     <div className="app">
       <SourcesPanel sources={sources} onAddChart={addChart} onError={onError} />
       <main>
-        <TabBar state={state} onError={onError} />
+        <TabBar state={state} onError={onError} onAddText={addText} />
         {error !== undefined && (
           <div className="error" onClick={() => setError(undefined)} title="Click to dismiss">
             {error}
           </div>
         )}
         {tab === undefined ? (
-          <p className="text-block">No tab yet: click a table in the Sources panel to add a chart in a new tab, create a tab with +, or ask the assistant.</p>
+          <p className="text-block">No tab yet: click a table in the Sources panel to add a chart in a new tab, add a text with + Text, create a tab with +, or ask the assistant.</p>
         ) : tab.rows.length === 0 ? (
-          <p className="text-block">Empty tab: click a table in the Sources panel to add a chart.</p>
+          <p className="text-block">Empty tab: click a table in the Sources panel to add a chart, or add a text with + Text.</p>
         ) : (
           <TabView tab={tab} labels={labels} contents={contents} run={run} />
         )}

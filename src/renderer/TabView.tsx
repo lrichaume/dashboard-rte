@@ -1,4 +1,4 @@
-// Content of a tab: rows stacked vertically, each with one block or two blocks side by side.
+// Content of a tab: rows stacked vertically, each with one block (chart or text) or two blocks side by side.
 // - resize with the mouse: bottom edge of a row (height), right edge of a block alone on its row (width, in %),
 //   separator between two blocks (split); or with precise values in the block's menu (⋯);
 // - reorder by drag and drop (handle ⠿ of the block header): drop between rows (own row) or on the left /
@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type DragEvent, type PointerEvent as React
 import type { Action } from "../shared/actions.ts";
 import { LAYOUT, type Row, type Tab } from "../shared/state.ts";
 import { ChartBlock } from "./ChartBlock.tsx";
+import { TextBlock } from "./TextBlock.tsx";
 import { dispatch, useBackendSession } from "./api.ts";
 
 type Props = { tab: Tab; labels: Map<string, string>; contents: Map<string, string>; run: (p: Promise<unknown>) => void };
@@ -166,48 +167,54 @@ function RowView({ row, previous, labels, contents, act, dragging, setDragging, 
     const canDropBeside =
       dragging !== undefined && dragging !== block.id && (row.blocks.length === 1 || row.blocks.some((b) => b.id === dragging));
     const besidePrevious = !pair && previous?.blocks.length === 1 ? previous.blocks[0] : undefined;
+    // header and drop targets: the same for every kind of block
+    const common = {
+      onRemove: () => act({ type: "remove_block", blockId: block.id }),
+      onDragStart: (e: DragEvent) => {
+        e.dataTransfer.setData("text/plain", block.id);
+        e.dataTransfer.effectAllowed = "move";
+        const el = (e.currentTarget as HTMLElement).closest(".block");
+        if (el) e.dataTransfer.setDragImage(el, 20, 15);
+        // after the drag image is captured: overlays would otherwise be part of it
+        setTimeout(() => setDragging(block.id), 0);
+      },
+      onDragEnd: () => setDragging(undefined),
+      controls: (
+        <BlockMenu
+          size={size}
+          pair={pair}
+          index={index}
+          onResize={(s) => act({ type: "resize_row", rowId: row.id, ...s })}
+          onBesidePrevious={besidePrevious ? () => act({ type: "move_block", blockId: block.id, beside: besidePrevious.id }) : undefined}
+          onOwnRow={pair ? () => act({ type: "move_block", blockId: block.id }) : undefined}
+        />
+      ),
+      overlay: canDropBeside ? (
+        <div className="drop-overlay">
+          <DropHalf label="Place on the left" onDrop={drop({ type: "move_block", blockId: dragging, beside: block.id, side: "left" })} />
+          <DropHalf label="Place on the right" onDrop={drop({ type: "move_block", blockId: dragging, beside: block.id, side: "right" })} />
+        </div>
+      ) : dragging !== undefined ? (
+        <div className="drop-overlay blocked" />
+      ) : undefined,
+    };
     return (
       <div
         key={block.id}
         className="cell"
         style={pair ? { flex: index === 0 ? `0 0 calc(${size.split}% - 4px)` : "1 1 0" } : { width: `${size.width ?? 100}%` }}
       >
-        <ChartBlock
-          key={`${session}:${block.revision}:${contents.get(block.table) ?? "closed"}`}
-          block={block}
-          session={session}
-          label={labels.get(block.table) ?? `${block.table} (not open)`}
-          onRemove={() => act({ type: "remove_block", blockId: block.id })}
-          onDragStart={(e) => {
-            e.dataTransfer.setData("text/plain", block.id);
-            e.dataTransfer.effectAllowed = "move";
-            const el = (e.currentTarget as HTMLElement).closest(".block");
-            if (el) e.dataTransfer.setDragImage(el, 20, 15);
-            // after the drag image is captured: overlays would otherwise be part of it
-            setTimeout(() => setDragging(block.id), 0);
-          }}
-          onDragEnd={() => setDragging(undefined)}
-          controls={
-            <BlockMenu
-              size={size}
-              pair={pair}
-              index={index}
-              onResize={(s) => act({ type: "resize_row", rowId: row.id, ...s })}
-              onBesidePrevious={besidePrevious ? () => act({ type: "move_block", blockId: block.id, beside: besidePrevious.id }) : undefined}
-              onOwnRow={pair ? () => act({ type: "move_block", blockId: block.id }) : undefined}
-            />
-          }
-          overlay={
-            canDropBeside ? (
-              <div className="drop-overlay">
-                <DropHalf label="Place on the left" onDrop={drop({ type: "move_block", blockId: dragging, beside: block.id, side: "left" })} />
-                <DropHalf label="Place on the right" onDrop={drop({ type: "move_block", blockId: dragging, beside: block.id, side: "right" })} />
-              </div>
-            ) : dragging !== undefined ? (
-              <div className="drop-overlay blocked" />
-            ) : undefined
-          }
-        />
+        {block.kind === "chart" ? (
+          <ChartBlock
+            key={`${session}:${block.revision}:${contents.get(block.table) ?? "closed"}`}
+            block={block}
+            session={session}
+            label={labels.get(block.table) ?? `${block.table} (not open)`}
+            {...common}
+          />
+        ) : (
+          <TextBlock block={block} onSave={(text) => act({ type: "update_text", blockId: block.id, text })} {...common} />
+        )}
         {!pair && <div className="resize-x" title="Drag to change the width" onPointerDown={startWidth} />}
       </div>
     );
@@ -281,7 +288,7 @@ function BlockMenu({ size, pair, index, onResize, onBesidePrevious, onOwnRow }: 
           </label>
           {pair ? (
             <label>
-              Width of this chart (%)
+              Width of this block (%)
               <NumberField
                 value={share}
                 min={LAYOUT.minSplit}
@@ -310,7 +317,7 @@ function BlockMenu({ size, pair, index, onResize, onBesidePrevious, onOwnRow }: 
                 onBesidePrevious();
               }}
             >
-              Place beside the previous chart
+              Place beside the previous block
             </button>
           )}
           {onOwnRow && (
@@ -323,7 +330,7 @@ function BlockMenu({ size, pair, index, onResize, onBesidePrevious, onOwnRow }: 
               Move to its own row
             </button>
           )}
-          <p className="hint">You can also drag the edges, and move a chart with ⠿.</p>
+          <p className="hint">You can also drag the edges, and move a block with ⠿.</p>
         </div>
       )}
     </div>
