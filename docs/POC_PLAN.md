@@ -29,13 +29,12 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - Outils : `list_sources`, `open_folder`, `get_schema`, `distinct_values` (colonnes de dimension seulement), `create_tab`, `add_chart`, `update_chart`, `remove_tab`, `remove_block`. L'assistant peut aussi répondre par une **question de clarification**, sans action.
 - Valider chaque configuration avant de l'appliquer (`validate("viewer", …)` de Perspective, schéma de la table) et renvoyer les erreurs au LLM. Afficher les actions effectuées dans la discussion.
 
-### J5. Démo et livraison (fait les 03 et 04/12, sauf le numéro de version)
+### J5. Démo et livraison (fait les 03 et 04/12)
 - Le scénario de démo fonctionne de bout en bout ; corrections ; exécutable final ; court mode d'emploi pour le client (configuration du fournisseur LLM).
 - Livré en plus : visite guidée, comparatif des LLM et document d'architecture, dans le dossier `Documentation` du zip.
 
 ## Reste à faire (état au 04/12)
 - **Lecture des fichiers CSV** : prévue dans le backend (`read_csv`), jamais testée. À vérifier : dossier tout en CSV, dossier mixte CSV et Parquet, types déduits (`view_date`, `scenario_id`), vue combinée entre une simu CSV et une simu Parquet, filtres de date, `distinct_values`, durée sur un gros CSV.
-- **Numéro de version** : le zip porte encore `0.0.0` (`package.json`).
 - Chez le client : vérifier son serveur Qwen 3.8 (appels d'outils, certificat), et la réaction de sa politique informatique à l'exe non signé (voir « Questions ouvertes »).
 - Évolutions possibles : voir « Si le temps le permet ».
 
@@ -492,3 +491,5 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
 - Rejoué après correction (exe reconstruit le 04/12) : cumul et moyenne glissante **sans aucun refus** et avec `group_by view_date` (`max` et `avg`) ; tableau des totaux sans colonnes en double, corrigé dès le message d'erreur. Tests Node toujours verts : écriture 38, plan B 61, expressions 52, agencement 38, lecture 31.
 
 **Comparatif des LLM pour le client (04/12)** : `docs/COMPARATIF_LLM.md` compare Qwen 3.6 (notre serveur interne, qui n'est pas nommé dans le document) et Claude Opus 5.5 : résultats, confidentialité, prérequis d'un serveur interne compatible OpenAI. Le client devrait disposer d'un serveur interne avec **Qwen 3.8**, version que nous n'avons pas testée. Le document est copié à la racine du zip avec le mode d'emploi et la visite guidée. Exe reconstruit le 04/12 à 10 h 48 : seuls les documents changent.
+
+**Version 0.1.0 (04/12)** : premier numéro de version, pour la première livraison au client (`0.x` : POC sans garantie de stabilité ; une correction donnera `0.1.1`, une fonctionnalité `0.2.0`). `package.json` → `release/Dashboard RTE-0.1.0-win.zip` (190 Mo, 12 h 24) : contenu identique à celui de 11 h 35, hormis le numéro. L'exe ne porte pas la version dans ses propriétés Windows (`signAndEditExecutable: false`). Vérifié : dossier `Documentation` dans le zip, démarrage de l'exe (capture).
