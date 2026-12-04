@@ -1,6 +1,6 @@
 # Dashboard RTE : visite guidée
 
-Ce parcours fait le tour des fonctionnalités de l'application en une heure environ, sur les **données d'exemple** livrées avec elle (dossiers `Simu 1` et `Simu 2`, valeurs factices). L'installation et la configuration sont décrites dans le mode d'emploi (`MODE_EMPLOI.md`).
+Ce parcours fait le tour des fonctionnalités de l'application en une heure environ, sur les **données d'exemple** livrées avec elle (dossiers `Simu 1` et `Simu 2`, valeurs factices). L'installation, la configuration et les limites de cette version sont décrites dans le mode d'emploi (`MODE_EMPLOI.md`). Rien n'est sauvegardé : onglets, graphes et réglages sont perdus à la fermeture.
 
 Pour chaque étape : ce qu'il faut faire, ce qu'on doit voir, une case à cocher et une zone de remarques. Vos remarques nous aident à améliorer l'application : ce qui ne marche pas, ce qui surprend, ce qui manque, ce qui serait plus pratique autrement.
 
@@ -201,11 +201,3 @@ Changer à la main le type d'un graphe (par exemple passer en **Y Bar**), puis d
 Essayer les graphes et les questions qui vous seraient utiles au quotidien.
 
 - Remarques :
-
----
-
-## C. Bon à savoir
-
-- **Rien n'est sauvegardé** dans cette version : onglets, graphes et réglages du fournisseur sont perdus à la fermeture.
-- L'assistant ne reçoit jamais les valeurs de mesure (`metric_value`) : seulement les noms des tables et des colonnes, et les valeurs des colonnes de dimension (codes de métrique, de lieu, de scénario…). Voir le mode d'emploi.
-- Sur vos propres fichiers (bouton **Change...** du panneau Sources), les graphes regroupés sur des milliards de lignes peuvent prendre jusqu'à une minute ; le reste de l'application reste utilisable pendant ce temps. Filtrer une très grande table avant de l'afficher en tableau.

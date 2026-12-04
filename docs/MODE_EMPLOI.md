@@ -15,8 +15,6 @@ Les documents livrés sont dans le dossier `Documentation`, à côté de `Dashbo
    - L'exécutable n'est pas signé : Windows peut afficher « Windows a protégé votre ordinateur ». Cliquer sur « Informations complémentaires », puis « Exécuter quand même ». Si la politique informatique de votre poste bloque l'exécution, voir avec votre service informatique.
 3. Au premier lancement, l'application s'ouvre sur des **données d'exemple** (dossiers `Simu 1` et `Simu 2`, valeurs factices).
 
-L'application n'écoute que sur la machine elle-même (`127.0.0.1`) : rien n'est accessible depuis le réseau.
-
 ## 2. Choisir ses données
 
 Les données sont lues dans une **racine** : un dossier qui contient un sous-dossier par simulation, chacun avec ses fichiers « vues ».
@@ -33,7 +31,7 @@ D:\Simulations          <- racine
 ```
 
 - Panneau **Sources** (à gauche), bouton **Change...** : choisir la racine. Seuls les dossiers de cette racine sont lisibles par l'application (et par l'assistant).
-- Bouton **Open** devant une simulation : ses fichiers deviennent des tables. Les fichiers ne sont jamais modifiés, ni copiés en mémoire : ils sont lus à la demande, même très gros (testé jusqu'à 20 Go par fichier).
+- Bouton **Open** devant une simulation : ses fichiers deviennent des tables. Les fichiers ne sont jamais modifiés, ni copiés en mémoire : ils sont lus à la demande, même très gros (testé avec des fichiers de 18 Go).
 - Formats : **Parquet** (testé). Le CSV est prévu mais n'a pas été testé.
 - Quand plusieurs simulations sont ouvertes, la rubrique **All simus** propose, pour chaque type de vue, une table qui les réunit, avec une colonne `simu` en plus. C'est elle qu'il faut utiliser pour comparer des simulations sur un même graphe. L'ordre des colonnes peut varier d'un fichier à l'autre : les colonnes sont rapprochées par leur nom.
 
@@ -67,13 +65,10 @@ Tant qu'aucun fournisseur n'est configuré, l'écran de réglages est ouvert ; e
 ### Exemples de demandes
 
 - « Charge-moi le dossier Simu 1 et le dossier Simu 2, et crée-moi un onglet par pays avec, dans chaque onglet, la consommation (metric_id = LOAD) pour les deux simus. »
-- « Dans l'onglet France, ne garde que le scénario 0. »
 - « Ajoute à côté une heatmap de la consommation de la France : la date en X, l'heure de la journée en Y. »
-- « Fais un tableau du total de LOAD par lieu et par simu, trié du plus grand au plus petit, avec des barres dans les cellules. »
-- « Montre le cumul de la consommation française sur la période, une courbe par simu. »
-- « Dans l'onglet France, mets les deux graphes l'un sous l'autre et réduis la hauteur du tableau à 250 px. »
 - « Regroupe les graphes de l'Allemagne, de l'Espagne et de l'Italie dans un seul onglet, deux par ligne, et supprime les onglets devenus vides. »
-- « Sur le graphe de la France, mets la courbe de Simu 1 en bleu et celle de Simu 2 en rouge. »
+
+D'autres exemples (calculs, tableaux de synthèse, mise en forme), avec le résultat attendu, sont dans la visite guidée.
 
 Conseils :
 
@@ -85,9 +80,7 @@ Conseils :
 
 ### Ce qui est envoyé au LLM
 
-- Envoyé : vos messages, les noms des dossiers, des tables et des colonnes, leurs types, les **valeurs distinctes des colonnes de dimension** (codes de métrique, de lieu, de scénario…) et la configuration des graphes.
-- **Jamais envoyé** : les valeurs de mesure (`metric_value`), les lignes de données, le chemin de la racine sur votre disque.
-- L'assistant n'écrit pas de requêtes libres : il ne peut agir que par des actions contrôlées par l'application (ouvrir un dossier de la racine, créer ou modifier un onglet ou un graphe…). Les colonnes calculées qu'il écrit sont vérifiées avant d'être appliquées.
+Le LLM reçoit la structure des données (noms des tables et des colonnes, codes de métrique, de lieu, de scénario…), **jamais les valeurs de mesure** (`metric_value`) ni les lignes de données. Le détail est dans `ARCHITECTURE.md`, section « Sécurité et confidentialité ».
 
 ## 5. Limites connues de cette version
 
@@ -96,3 +89,5 @@ Conseils :
 - Une table de plus de 4 milliards de lignes reste vide en affichage « tableau » à plat : la filtrer (ou utiliser un graphe) avant de l'afficher. Le défilement loin dans une très grande table est lent.
 - Les regroupements sur des milliards de lignes prennent de quelques secondes à environ une minute ; les autres graphes restent utilisables pendant ce temps.
 - Un filtre « A ou B » sur deux colonnes différentes n'est pas possible dans la configuration des graphes (utiliser une liste de valeurs `in` sur une colonne, ou une colonne calculée).
+- Une couleur se règle par colonne, pas par courbe : pour une couleur par simulation, l'assistant réorganise le graphe (une colonne calculée par simulation).
+- Les fichiers CSV sont prévus, mais seuls les fichiers Parquet ont été testés.

@@ -18,7 +18,7 @@ Les demandes testées sont celles de la visite guidée (`VISITE_GUIDEE.md`) : un
 
 Les deux modèles reçoivent exactement les mêmes informations et les mêmes outils, et l'application contrôle chacune de leurs actions de la même façon.
 
-**Votre serveur proposera Qwen 3.8**, une version plus récente que celle que nous avons testée. Nous nous attendons à des résultats au moins équivalents, mais nous ne l'avons pas vérifié : voir la section 4.
+**Votre serveur propose a priori Qwen 3.8**, une version plus récente que celle que nous avons testée. Nous nous attendons à des résultats au moins équivalents, mais nous ne l'avons pas vérifié : voir la section 4.
 
 ## 2. Résultats
 
@@ -45,9 +45,7 @@ Les essais avec Qwen ont fait apparaître des cas que l'application traite maint
 
 ## 3. Confidentialité
 
-Le fonctionnement est le même avec les deux fournisseurs :
-- **envoyé au modèle** : vos messages, les noms des dossiers, des tables et des colonnes, les valeurs des colonnes de dimension (codes de métrique, de lieu, de scénario…) et la configuration des graphes ;
-- **jamais envoyé** : les valeurs de mesure (`metric_value`), les lignes de données, le chemin de vos dossiers.
+Dans les deux cas, le modèle reçoit la structure des données, jamais les valeurs de mesure (détail dans `ARCHITECTURE.md`, section « Sécurité et confidentialité »).
 
 La différence tient à l'endroit où ces informations vont : avec un **serveur interne**, elles restent sur le réseau de l'entreprise. Avec l'**API Claude**, elles sont envoyées à Anthropic, sur Internet.
 

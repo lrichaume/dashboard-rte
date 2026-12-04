@@ -467,6 +467,14 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
 - `MODE_EMPLOI.md` et `VISITE_GUIDEE.md` sont copiés à côté de l'exe (`extraFiles` d'electron-builder), donc à la racine du zip. Exe reconstruit le 04/12 (zip de 190 Mo, 9 h 15) : seuls les documents changent par rapport à celui du 03/12 à 17 h 35.
 - Format Markdown : il se lit dans n'importe quel éditeur de texte, mais sans mise en forme.
 - **Mise à jour (04/12, 11 h 13)** : les documents sont regroupés dans un dossier `Documentation` à côté de l'exe. Le dossier contient `MODE_EMPLOI.md`, `VISITE_GUIDEE.md`, `COMPARATIF_LLM.md`, et un nouveau document d'architecture pour le client, `ARCHITECTURE.md`, avec son schéma `ARCHITECTURE.png`. Ce document est rédigé à partir d'un document Claude et indique le serveur Qwen 3.8 du client comme fournisseur possible. Le mode d'emploi liste ces documents. Zip reconstruit (190 Mo, soit 181 Mio) : seuls les documents changent ; l'exe n'a pas été relancé.
+- **Relecture des documents (04/12, 11 h 35)** : un rôle par document, chaque sujet n'est traité qu'à un endroit, et les autres documents y renvoient.
+  - Mode d'emploi : la marche à suivre et la seule liste des limites. Trois exemples de demandes au lieu de huit (les autres sont dans la visite).
+  - Visite guidée : le parcours seul, sans la partie « Bon à savoir ».
+  - Architecture : le fonctionnement, et le seul tableau de ce qui est envoyé ou non au LLM.
+  - Comparatif : le choix du LLM.
+  - Écarts corrigés : taille des fichiers testés (18 Go, et non 20) ; durées de l'assistant laissées au comparatif ; Qwen 3.8 « a priori » partout.
+
+  Le document d'architecture en ligne (document Claude) n'est plus à jour : c'est la version du dépôt qui fait référence. Zip reconstruit.
 
 **Rejoué contre Qwen (Thoth) dans l'exe (04/12)**
 - Deux parcours, chacun avec la démo : agencement et couleurs (6 demandes), puis calculs (7 demandes : cumul, moyenne glissante, style, totaux, heatmap, heures pleines et creuses, Belgique). **25 vérifications sur 25, aucune erreur bloquante.** Démo en 30 à 41 s ; les autres demandes prennent de 6 à 31 s, et la demande de couleurs 58 s.

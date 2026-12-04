@@ -40,7 +40,7 @@ Les fichiers sont lus sur place par DuckDB, un moteur SQL embarqué dans l'appli
 
 | Mesure (portable de test, 32 Go de RAM) | Résultat |
 | --- | --- |
-| Données testées | 2 simulations, 13,5 milliards de lignes, 36 Go de Parquet |
+| Données testées | 2 simulations, 13,5 milliards de lignes, 36 Go de Parquet (dont deux fichiers de 18 Go) |
 | Ouverture d'un dossier | 0,5 s |
 | Une série (un lieu, une métrique) dans le temps | 0,6 à 1,9 s |
 | Regroupement sur les 13,5 milliards de lignes | 25 à 40 s |
@@ -68,7 +68,7 @@ L'assistant traduit une demande en français (« un onglet par pays avec la cons
 
 Chaque action apparaît dans la discussion (réussie ou refusée), et les graphes se construisent sous vos yeux. Le bouton Stop interrompt l'assistant à tout moment.
 
-**Fournisseur du modèle de langage** : c'est vous qui le choisissez et le configurez dans l'application (adresse, modèle, clé d'API). Deux types sont pris en charge : l'API Claude d'Anthropic, et tout serveur compatible avec l'API d'OpenAI (par exemple un modèle hébergé en interne : c'est a priori le cas de votre serveur interne, qui propose Qwen 3.8). Nous avons testé ce type de serveur avec Qwen 3.6 : la démo complète fonctionne. Qwen se trompe plus souvent que Claude au premier essai, mais il se corrige toujours après le refus du contrôle. Qwen 3.8 reste à essayer sur votre serveur, qui doit accepter les appels d'outils (paramètre `tools` de l'API). L'application livrée ne contient aucune adresse ni clé. Sur nos essais, la démo complète (7 onglets, une vingtaine d'actions) prend de 30 à 60 s, et les demandes suivantes de 5 à 30 s.
+**Fournisseur du modèle de langage** : c'est vous qui le choisissez et le configurez dans l'application (adresse, modèle, clé d'API). Deux types sont pris en charge : l'API Claude d'Anthropic, et tout serveur compatible avec l'API d'OpenAI, comme votre serveur interne. L'application livrée ne contient aucune adresse ni clé. Les modèles testés, leurs résultats et les prérequis d'un serveur interne sont dans `COMPARATIF_LLM.md`.
 
 ## Sécurité et confidentialité
 
@@ -89,11 +89,4 @@ Les valeurs des simulations ne quittent jamais le poste : le modèle de langage 
 
 ## Limites de cette version
 
-Cette version est faite pour évaluer l'approche sur des données factices, pas pour un usage en production.
-
-- **Pas d'enregistrement** : le tableau de bord, le dossier de données choisi et les réglages du fournisseur sont perdus à la fermeture.
-- **Exécutable non signé** : Windows SmartScreen affiche une alerte au premier lancement, et la politique informatique du poste peut le bloquer.
-- **Très gros fichiers en tableau à plat** : au-delà d'environ 4 milliards de lignes, la grille ne s'affiche pas sans filtre ; les graphes et regroupements, eux, portent sur toutes les lignes. Le défilement loin dans un très gros fichier est lent : filtrer d'abord.
-- **Fichiers CSV** : prévus, mais seuls les fichiers Parquet ont été testés.
-- **Assistant** : il peut se tromper dans l'interprétation d'un nom (un code de lieu, par exemple). Il annonce ses choix et indique les codes utilisés dans les titres pour que vous puissiez vérifier. Sa qualité et sa vitesse dépendent du modèle choisi.
-- **Couleurs** : Perspective règle une couleur par colonne, pas par courbe d'une série scindée (par exemple une couleur par simulation).
+Cette version est faite pour évaluer l'approche sur des données factices, pas pour un usage en production : rien n'est encore enregistré d'un lancement à l'autre, et l'exécutable n'est pas signé. La liste complète des limites est dans le mode d'emploi (`MODE_EMPLOI.md`, section 5).
