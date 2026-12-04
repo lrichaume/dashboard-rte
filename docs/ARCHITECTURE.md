@@ -1,78 +1,233 @@
-# Dashboard RTE : architecture de l'application
+# Dashboard RTE : architecture technique
 
-Version du 4 décembre 2026.
+Version 0.2.1, 4 décembre 2026. Public visé : équipes techniques et développeurs.
 
-## En bref
+## 1. En bref
 
-Dashboard RTE est une application Windows qui construit des tableaux de bord sur vos fichiers de simulation, à la main ou en langage naturel avec un assistant. Tout tourne sur votre poste : les fichiers ne quittent jamais la machine, et seul l'assistant contacte un service extérieur, celui que vous choisissez.
+Dashboard RTE est une application de bureau Windows qui construit des tableaux de bord sur des fichiers de simulation Parquet ou CSV (jusqu'à plusieurs dizaines de gigaoctets), à la main ou en langage naturel avec un assistant fondé sur un LLM.
 
-L'application a trois couches :
+- **Application de bureau** : Electron (Chromium pour l'interface, Node.js pour le moteur), livrée en dossier zippé.
+- **Interface** : React et TypeScript, construite par Vite ; graphes et grilles **Perspective**.
+- **Moteur de données** : **DuckDB** natif dans le processus Node, qui lit les fichiers sur place, sans import. Perspective lui délègue tous les calculs par son mécanisme de **serveur virtuel**.
+- **Assistant** : boucle d'appels d'outils (*tool calling*) écrite dans le moteur, compatible avec l'API Claude et avec tout serveur compatible OpenAI. Le LLM n'agit que par 17 outils contrôlés.
+- **Tout tourne sur le poste** : seule la requête au LLM sort, et elle ne contient jamais les valeurs mesurées.
 
-- **l'interface**, qui affiche les sources, les onglets, les graphes et la discussion avec l'assistant ;
-- **un moteur local**, qui lit les fichiers, calcule les graphes et pilote l'assistant ;
-- **vos fichiers** Parquet ou CSV, lus sur place, sans copie ni import.
+Cette version est un démonstrateur (POC) : elle montre que l'approche fonctionne de bout en bout sur des données factices. Environ 5 500 lignes de TypeScript.
 
-Cette version est un démonstrateur (POC) : elle montre que l'approche fonctionne de bout en bout sur des données factices, sans viser encore la robustesse d'un produit.
+## 2. Pile technique
 
-## Vue d'ensemble
+| Couche | Technologie | Version | Rôle |
+| --- | --- | --- | --- |
+| Application de bureau | Electron | 45.5.0 (Chromium 156, Node.js 24.22) | Fenêtre, accès aux fichiers, dialogue natif, réseau du système |
+| Empaquetage | electron-builder | 26.18.1 | Dossier zippé pour Windows x64 |
+| Langage | TypeScript | 6.0.3 | Tout le code : interface, moteur, types partagés |
+| Interface | React | 19.3.1 | Sources, onglets, blocs, discussion, réglages |
+| Construction de l'interface | Vite | 8.3.8 | Serveur de développement et construction |
+| Visualisation | Perspective (`@perspective-dev/*`) | 5.9.3 | `<perspective-viewer>`, Datagrid et graphes (`viewer-charts`), client et serveur virtuel (WebAssembly) |
+| Moteur de données | DuckDB, via `@duckdb/node-api` | 2.0.1 | Lecture de Parquet et CSV, calcul SQL, multicœur |
+| Format d'échange | Apache Arrow (`apache-arrow`) | 21.2.0 | Résultats de DuckDB vers Perspective |
+| Transport local | `ws` (WebSocket) sur HTTP | 8.23.0 | Interface ↔ moteur, sur 127.0.0.1 |
+| LLM : Claude | `@anthropic-ai/sdk` | 1.16.0 | API Claude (raisonnement, cache, nouvelles tentatives) |
+| LLM : compatible OpenAI | `fetch` (sans dépendance) | – | `/chat/completions` avec `tools` (vLLM, Qwen, etc.) |
+| Qualité | ESLint, typescript-eslint | 10.14 / 8.72 | Analyse statique |
+
+Toutes les versions sont figées (`--save-exact`) : Perspective et DuckDB évoluent vite, et le POC s'appuie sur des interfaces de Perspective non documentées (voir section 9).
+
+## 3. Vue d'ensemble
 
 Le schéma est dans le fichier `ARCHITECTURE.png`, à côté de ce document.
 
 ![Schéma d'architecture](ARCHITECTURE.png)
 
-Toutes les flèches restent à l'intérieur du poste, sauf une : celle qui va de l'assistant au service du modèle de langage, qui ne reçoit que la structure des données.
+L'application a deux processus, plus les fichiers :
 
-Parcours d'une demande à l'assistant :
+- **Processus de rendu (Chromium)** : l'interface React. Chaque graphe est un `<perspective-viewer>` dont le client Perspective n'a aucune donnée : il interroge le moteur.
+- **Processus principal (Node.js)** : le moteur. Il contient DuckDB, le serveur virtuel Perspective, l'état du tableau de bord, l'assistant et les fournisseurs LLM. Le même module tourne seul en développement (interface dans un navigateur) ou dans le processus principal d'Electron.
+- **Fichiers Parquet ou CSV** : lus sur place par DuckDB, jamais copiés ni chargés en entier en mémoire.
 
-1. Vous écrivez votre demande dans la discussion.
-2. Le moteur local la transmet au modèle de langage, avec la liste des outils disponibles.
-3. Le modèle répond par des appels d'outils : lire un schéma, créer un onglet, ajouter un graphe. Le moteur contrôle et exécute chacun d'eux, puis renvoie le résultat au modèle, et ainsi de suite jusqu'à la réponse finale.
-4. Chaque graphe créé est calculé par DuckDB sur vos fichiers, puis affiché dans l'interface.
+Le moteur sert l'interface en HTTP et expose deux WebSocket sur **127.0.0.1**, à la même origine que l'interface :
 
-## Les données
+| Canal | Protocole | Contenu |
+| --- | --- | --- |
+| `/ws` | Protocole binaire du serveur virtuel Perspective | Schémas, vues, pages de données (Arrow) |
+| `/api` | JSON (requête, réponse, événements) | Sources, état du tableau de bord, actions, assistant, réglages du fournisseur |
 
-Les fichiers sont lus sur place par DuckDB, un moteur SQL embarqué dans l'application, et jamais chargés en entier en mémoire. C'est ce qui permet d'ouvrir des fichiers de plusieurs dizaines de gigaoctets sur un portable.
+## 4. Choix technologiques et justifications
 
-- **Un dossier de simulation** (par exemple « Simu 1 ») devient un ensemble de tables, une par fichier. Ouvrir un dossier ne lit que la description des fichiers : c'est instantané.
-- **Les tables combinées** (« All simus ») réunissent le même fichier de toutes les simulations ouvertes, avec une colonne `simu` pour les distinguer. Elles servent à comparer les simulations sur un même graphe.
-- **Les colonnes sont reconnues par leur nom**, pas par leur position : leur ordre peut varier d'un fichier à l'autre.
-- **Les calculs sont faits à la demande**, au moment où un graphe s'affiche, et seulement sur les lignes utiles. Chaque graphe a sa propre connexion au moteur : un calcul long ne bloque pas les autres graphes.
+Les choix structurants ont été faits **après mesure** sur des données factices de volume réaliste (jusqu'à 13,5 milliards de lignes), pas sur catalogue.
 
-| Mesure (portable de test, 32 Go de RAM) | Résultat |
+### 4.1 Moteur de données : DuckDB natif
+
+**Besoin** : plusieurs fichiers ouverts en même temps, dont certains de 20 Go en Parquet (plusieurs milliards de lignes), sur un portable de 16 Go, avec des temps d'affichage interactifs.
+
+**Pourquoi DuckDB**
+- **Lecture sur place** de Parquet et CSV (`read_parquet`, `read_csv`) : une vue SQL par fichier se crée en quelques millisecondes, sans import ni base à constituer.
+- **Mémoire bornée** : DuckDB lit le Parquet par blocs et ne garde que ce qui est utile. Mesuré : 1 à 2 Go pour le processus entier, quelle que soit la taille des fichiers.
+- **Lecture sélective** : seules les colonnes utiles sont lues, et les blocs du Parquet sont sautés d'après leurs statistiques (min, max). Une série filtrée sur un fichier de 6,75 milliards de lignes s'affiche en 0,6 s.
+- **Calcul multicœur** : un regroupement sur 13,5 milliards de lignes prend 25 s sur 32 threads, 40 s sur 8 threads avec 4 Go de mémoire.
+- **SQL standard** : les vues combinées (`UNION ALL BY NAME`) et les colonnes calculées s'écrivent en SQL ; colonnes identifiées par leur nom, quel que soit leur ordre dans le fichier.
+- **Bac à sable intégré** : `allowed_directories`, `enable_external_access = false` et `lock_configuration = true` limitent DuckDB au dossier choisi (voir section 8).
+- **Embarqué** : bibliothèque dans le processus, sans serveur à installer ni service à administrer.
+
+**Pourquoi la version native (`@duckdb/node-api`)** : c'est un module N-API, dont l'interface binaire est stable : il se charge dans Electron **sans recompilation**. La version WebAssembly (DuckDB-WASM, dans la page) a été écartée : moins de cœurs utilisés, limites mémoire du WebAssembly, et extension Parquet téléchargée sur Internet à l'exécution.
+
+**Alternatives écartées**
+- **Moteur en mémoire de Perspective** : 133 octets par ligne en mémoire. Un Parquet de 20 Go demanderait 200 à 760 Go de RAM, soit au moins 20 fois trop. Limite pratique : environ 30 millions de lignes en 32 bits.
+- **Python (pandas, Polars)** : une seconde pile à empaqueter et à faire communiquer avec l'interface, sans gain sur DuckDB pour ce besoin.
+- **Base serveur (ClickHouse, PostgreSQL)** : installation et administration sur le poste, import des fichiers ; contraire au besoin d'une application autonome.
+
+**Contreparties** : 62 Mo de bibliothèque native dans le paquet ; un CSV n'a ni index ni statistiques, donc chaque requête le relit en entier (le Parquet reste conseillé pour les gros fichiers).
+
+### 4.2 Visualisation : Perspective, en serveur virtuel
+
+**Pourquoi Perspective**
+- **Composant complet** : grille virtualisée et une douzaine de types de graphes (lignes, barres, aires, heatmap, nuages de points, treemap…), avec un panneau de configuration (colonnes, regroupements, pivots, filtres, agrégats, tris, colonnes calculées, mise en forme). Écrire l'équivalent avec une bibliothèque de graphes seule (ECharts, Plotly…) aurait demandé des semaines.
+- **Serveur virtuel** : Perspective peut déléguer tous ses calculs à une base SQL. Le viewer envoie sa configuration, le serveur virtuel la traduit en SQL DuckDB, et seules les données affichées (une page de la grille, les points d'un graphe) remontent à l'interface. C'est ce qui rend les gros fichiers utilisables.
+- **Configuration sérialisable** : l'état d'un graphe est un objet JSON (`viewer.save()` / `viewer.restore()`). Il se stocke dans l'état du tableau de bord, et un LLM peut le produire, à condition de le contrôler (section 7).
+- **Libre** (licence Apache 2.0) et actif.
+
+**Le handler « hybride »** : le handler DuckDB fourni par Perspective copie toute vue dans une table temporaire, ce qui, pour l'affichage à plat d'un fichier de plusieurs milliards de lignes, revient à copier le fichier entier (21 Go de fichiers temporaires, puis disque plein, lors d'un test). Le POC utilise une variante (`hybridHandler.ts`) :
+- vue à plat : une **vue SQL**, rien n'est copié ;
+- vue groupée : une **table temporaire** (le résultat d'agrégation est petit, et il n'est pas recalculé à chaque défilement) ;
+- **une connexion DuckDB par vue Perspective** : une connexion exécute ses requêtes une par une, et une seule connexion partagée faisait attendre tous les graphes derrière le plus lent.
+
+Le handler corrige aussi les filtres de date (millisecondes converties en littéraux SQL), le min et max des barres de la grille avec `split_by`, et le générateur SQL utilisé pour les fenêtres (`rowid` absent des vues sur fichiers).
+
+**Alternatives écartées** : outils de BI (Superset, Grafana, Power BI) : serveur à déployer, ou pas de pilotage fin par un assistant ; bibliothèque de graphes seule : tout le panneau de configuration à écrire.
+
+### 4.3 Application de bureau : Electron
+
+**Besoin** : le client utilise lui-même le POC sur son poste Windows, sur des fichiers locaux volumineux, sans infrastructure.
+
+**Pourquoi Electron**
+- **Node.js dans le processus principal** : DuckDB natif s'y charge directement (Tauri impose un moteur en Rust ; .NET imposerait de réécrire l'interface et de se passer de Perspective, qui est un composant web).
+- **Un seul code** pour le navigateur (développement) et l'application de bureau : l'interface est une page web, le moteur un module Node.
+- **Chromium connu** : le rendu de Perspective (WebAssembly, WebGL) est identique en développement et chez le client.
+- **Réseau du système** : les requêtes au LLM passent par `net.fetch`, la pile réseau de Chromium, qui utilise le proxy du système et le **magasin de certificats Windows** (nécessaire pour un serveur interne signé par une autorité d'entreprise ; le `fetch` de Node n'utilise ni l'un ni l'autre).
+- **Dialogue natif** de choix de dossier : le chemin des données ne vient jamais de l'interface ni du LLM.
+- **Fuseau horaire maîtrisé** : la page tourne en UTC (`Emulation.setTimezoneOverride`), pour que dates affichées, filtres et fichiers concordent.
+
+**Durcissement** : `contextIsolation`, `sandbox`, pas de `nodeIntegration` ni de script de préchargement, navigation et ouverture de fenêtres externes bloquées.
+
+**Contreparties** : paquet de 190 Mo (450 Mo décompressé, dont Chromium et 62 Mo de DuckDB) ; exécutable non signé dans cette version (alerte SmartScreen).
+
+**Empaquetage** : electron-builder, cible **zip** (pas d'installateur : pas de droits d'administrateur nécessaires). DuckDB est hors de l'archive `asar` (une bibliothèque native ne se charge pas depuis l'archive).
+
+### 4.4 Interface : React, TypeScript, Vite
+
+- **React** : composants pour les panneaux, les onglets et les blocs ; Perspective s'y intègre comme un élément HTML personnalisé (`<perspective-viewer>`).
+- **TypeScript partout** : les types de l'état, des actions et du protocole (`src/shared/`) sont **partagés** entre l'interface et le moteur. En développement, Node 24 exécute le TypeScript du moteur directement (suppression native des types), sans étape de compilation.
+- **Vite** : rechargement à chaud de l'interface, relais des WebSocket vers le moteur en développement, construction de production.
+- Pas de bibliothèque de gestion d'état (Redux…) : l'état est détenu par le moteur (section 6), l'interface ne fait que l'afficher et envoyer des actions.
+
+### 4.5 Transport : WebSocket sur 127.0.0.1
+
+- Le **client Perspective parle WebSocket** nativement : aucun adaptateur à écrire.
+- **Même transport** dans le navigateur (développement) et dans Electron : un seul chemin à tester.
+- Le moteur **pousse** les changements (état, progression de l'assistant) à l'interface, sans interrogation périodique.
+- Écoute sur **127.0.0.1 uniquement**, port aléatoire, et refus de toute connexion dont l'en-tête `Origin` ou `Host` est étranger (protection contre une page web tierce et contre le *DNS rebinding*).
+- Les canaux internes d'Electron (`MessagePort`, IPC) ont été écartés pour le POC : ils auraient demandé un second transport pour le développement dans le navigateur.
+
+### 4.6 Assistant : boucle de *tool calling* maison
+
+- **Pas l'agent intégré de Perspective** : il écrit des expressions ExprTK (langage du moteur en mémoire de Perspective), incompatibles avec DuckDB, et ne connaît ni les onglets ni l'agencement.
+- **Pas de framework d'agent** (LangChain, etc.) : la boucle tient en 160 lignes (`loop.ts`), et le POC garde la maîtrise de chaque contrôle, des limites et des messages d'erreur renvoyés au modèle.
+- **Interface de fournisseur commune** (`LlmProvider`) avec deux implémentations :
+  - **Claude** par le SDK officiel : le raisonnement doit être renvoyé tel quel d'un tour à l'autre, la mise en cache du prompt réduit le coût des longues conversations, les nouvelles tentatives sont gérées par le SDK ;
+  - **compatible OpenAI** par `fetch`, sans dépendance : c'est le protocole des serveurs d'inférence courants (vLLM, etc.), donc d'un serveur interne.
+- Le fournisseur (URL, modèle, clé) est **configuré par l'utilisateur** dans l'application : l'exécutable ne contient ni adresse ni clé.
+
+### 4.7 État du tableau de bord : un objet JSON et des actions typées
+
+- Tout le tableau de bord tient dans **un objet JSON versionné** (`AppState`) : onglets, rangées, blocs (graphe ou texte), et pour chaque graphe sa table et sa configuration Perspective.
+- Toute modification passe par une **action typée** (`create_tab`, `add_chart`, `move_block`…), validée par `parseAction` puis appliquée par une fonction pure (`applyAction`). **Les mêmes actions servent à l'interface et à l'assistant** : l'assistant ne peut rien faire que l'utilisateur ne puisse faire à la main, et ses graphes restent modifiables à la main.
+- L'état est détenu par le moteur et diffusé à l'interface à chaque changement.
+- Un objet JSON unique rend la sauvegarde et le rechargement simples à ajouter (non faits dans cette version).
+
+## 5. Organisation du code
+
+```
+src/
+  shared/      types et règles communs : état, actions, protocole, catalogue des plugins
+  backend/     moteur (Node.js)
+    server.ts        HTTP, WebSocket /ws et /api, contrôle Origin/Host
+    duckdb.ts        instance DuckDB restreinte, adaptateur @duckdb/node-api → Arrow
+    hybridHandler.ts serveur virtuel Perspective sur DuckDB (variante hybride)
+    sources.ts       dossiers, une vue par fichier, vues combinées
+    appState.ts      état du tableau de bord
+    api.ts           méthodes du canal /api
+    llm/             fournisseurs : interface commune, Claude, compatible OpenAI, réglages
+    assistant/       boucle, outils, prompt, contrôle des graphes et des expressions
+  renderer/    interface React (sources, onglets, blocs, discussion, réglages)
+  electron/    processus principal : fenêtre, dialogue de dossier, net.fetch, fuseau UTC
+scripts/       données factices, mesures de volume, tests de l'exe
+```
+
+### Parcours d'un graphe
+
+1. L'utilisateur clique sur une table (ou l'assistant appelle `add_chart`) : une action `add_chart` modifie l'état ; le moteur diffuse le nouvel état.
+2. L'interface crée un `<perspective-viewer>` et lui applique la configuration (`restore`).
+3. Le viewer demande au serveur virtuel, par `/ws`, une vue correspondant à sa configuration.
+4. Le handler hybride ouvre une connexion DuckDB pour cette vue ; le générateur SQL de Perspective écrit la requête (vue SQL à plat, ou table temporaire si elle est groupée).
+5. DuckDB lit les colonnes et les blocs utiles des fichiers ; le résultat remonte en Arrow, page par page.
+6. Un réglage fait à la souris dans le viewer remonte au moteur en action `update_chart`.
+
+### Parcours d'une demande à l'assistant
+
+1. Le message part au moteur par `/api` (`assistantSend`).
+2. Le moteur appelle le LLM avec le prompt système, l'historique et les schémas JSON des 17 outils.
+3. Le LLM répond par des appels d'outils. Le moteur les exécute dans l'ordre, chacun après contrôle, et renvoie les résultats (erreurs comprises) au LLM.
+4. Chaque action réussie modifie l'état, diffusé aussitôt : les onglets et les graphes apparaissent au fil de l'exécution.
+5. La boucle s'arrête à la réponse texte du LLM (au plus 20 tours et 60 appels d'outils par message). Le bouton Stop l'interrompt à tout moment, jusqu'à la requête HTTP en cours.
+
+## 6. Les données
+
+- **Racine de données** : un dossier choisi par l'utilisateur dans le dialogue Windows. Chaque sous-dossier (par exemple « Simu 1 ») est une simulation.
+- **Une vue DuckDB par fichier** (`read_parquet` ou `read_csv`), nommée `<simu>__<fichier>`. Ouvrir un dossier ne lit que les métadonnées : instantané en Parquet.
+- **Vues combinées** (`all__<fichier>`, « All simus » dans l'interface) : le même fichier de toutes les simulations ouvertes, réunies par `UNION ALL BY NAME` avec une colonne `simu`. Les colonnes sont associées par leur nom ; un type qui diffère d'un fichier à l'autre est promu (entier et texte deviennent du texte).
+- **Calcul à la demande** : rien n'est précalculé, chaque graphe lance sa requête au moment où il s'affiche.
+
+| Mesure (portable de test : 24 cœurs, 32 Go de RAM, SSD) | Résultat |
 | --- | --- |
 | Données testées | 2 simulations, 13,5 milliards de lignes, 36 Go de Parquet (dont deux fichiers de 18 Go) |
 | Ouverture d'un dossier | 0,5 s |
 | Une série (un lieu, une métrique) dans le temps | 0,6 à 1,9 s |
 | Regroupement sur les 13,5 milliards de lignes | 25 à 40 s |
 | Mémoire de l'application | 1 à 2 Go, quelle que soit la taille des fichiers |
+| Fichiers temporaires de DuckDB | aucun |
 
-Le réglage à 40 s simulait un poste de 16 Go (moteur limité à 8 cœurs et 4 Go de mémoire).
+La valeur de 40 s simulait un poste de 16 Go (DuckDB limité à 8 threads et 4 Go de mémoire).
 
-## Les tableaux de bord
+## 7. L'assistant
 
-Un tableau de bord est une suite d'onglets, et chaque onglet une pile de blocs, graphes ou textes, que l'on place, redimensionne et déplace à la souris. Les textes servent aux titres et aux commentaires ; leur mise en forme est simple (titres, listes, gras, italique) et ils ne sont jamais interprétés comme du HTML. Les graphes sont ceux de Perspective, une bibliothèque libre de visualisation : tableaux, courbes, barres, heatmaps, nuages de points, treemaps…
+L'assistant traduit une demande en langage naturel (« un onglet par pays avec la consommation des deux simus ») en une suite d'actions. Il n'agit que par **17 outils** :
 
-- **Chaque graphe se règle directement** dans son panneau de configuration : colonnes, regroupements, filtres, agrégats, tris, colonnes calculées et mise en forme.
-- **Tout le tableau de bord tient dans un seul objet** : la liste des onglets, l'agencement des blocs, la configuration de chaque graphe et le contenu de chaque texte. Il est gardé par le moteur local.
-- **Une même liste d'actions** (créer un onglet, ajouter, modifier, déplacer ou supprimer un graphe ou un texte…) sert à l'interface comme à l'assistant. L'assistant ne peut donc rien faire que vous ne puissiez faire à la main, et ses modifications restent modifiables à la main.
-- Le tableau de bord n'est pas encore enregistré d'un lancement à l'autre (voir les limites).
+| Famille | Outils |
+| --- | --- |
+| Exploration | `list_sources`, `open_folder`, `get_schema`, `distinct_values`, `get_dashboard`, `get_style_schema` |
+| Onglets | `create_tab`, `rename_tab`, `select_tab`, `remove_tab` |
+| Graphes | `add_chart`, `update_chart` |
+| Textes | `add_text`, `update_text` |
+| Agencement | `move_block`, `resize_block`, `remove_block` |
 
-## L'assistant
+**Spécification de graphe** : le LLM ne fournit pas la configuration brute de Perspective, mais une spécification structurée (`plugin`, `columns`, `group_by`, `split_by`, `filter`, `aggregates`, `sort`, `expressions`, `windows`, mise en forme), que le moteur convertit.
 
-L'assistant traduit une demande en français (« un onglet par pays avec la consommation des deux simus ») en une suite d'actions sur le tableau de bord. Il n'agit que par une quinzaine d'outils, et chaque action est contrôlée avant d'être appliquée.
+**Trois niveaux de contrôle avant toute modification** :
+1. **Contrôles du moteur** : plugin connu, colonnes présentes dans le schéma, agrégats et opérateurs de filtre permis pour le type de chaque colonne (d'après les capacités annoncées par le serveur virtuel), valeurs de filtre converties au type de la colonne, mise en forme validée contre les schémas des plugins, argument inconnu refusé.
+2. **`validate("viewer", …)` de Perspective** : forme de la configuration.
+3. **Essai à blanc** : un `DESCRIBE` de la requête SQL générée, qui ne lit aucune donnée (5 à 17 ms) et attrape ce que DuckDB refuserait.
 
-1. **Il explore** : liste des dossiers, ouverture d'un dossier, schéma d'une table, valeurs possibles d'une colonne de dimension (lieux, métriques, scénarios).
-2. **Il agit** : création et renommage d'onglets, ajout, modification, déplacement et redimensionnement de graphes et de textes.
-3. **Le moteur contrôle chaque graphe** avant de l'afficher : colonnes existantes, agrégats et filtres adaptés au type de chaque colonne, essai à blanc du calcul. Un graphe refusé n'est pas appliqué, et l'erreur est renvoyée à l'assistant, qui corrige sa demande.
-4. **Il signale ses choix** : par exemple la correspondance retenue entre les codes de lieu et les pays, ou le scénario choisi quand plusieurs se mélangeraient. Si la demande est vraiment ambiguë, il pose une question au lieu d'agir.
+Un appel refusé ne modifie rien ; le message d'erreur, qui liste les valeurs possibles, est renvoyé au LLM, qui corrige son appel. Le moteur renvoie aussi des **avertissements** (par exemple quand un graphe additionne plusieurs scénarios), pour que le LLM corrige ou signale son choix.
 
-Chaque action apparaît dans la discussion (réussie ou refusée), et les graphes se construisent sous vos yeux. Le bouton Stop interrompt l'assistant à tout moment.
+**Colonnes calculées** : le LLM peut écrire des expressions SQL DuckDB (heure d'une date, `CASE`, conversion d'unité). Chaque expression est analysée par DuckDB (`json_serialize_sql`) et refusée si son arbre contient autre chose qu'une liste blanche : colonnes de la table, constantes, opérateurs, `CASE`, `CAST`, fonctions scalaires autorisées. Le SQL enregistré est celui que DuckDB **régénère** à partir de l'arbre, jamais le texte du LLM.
 
-**Fournisseur du modèle de langage** : c'est vous qui le choisissez et le configurez dans l'application (adresse, modèle, clé d'API). Deux types sont pris en charge : l'API Claude d'Anthropic, et tout serveur compatible avec l'API d'OpenAI, comme votre serveur interne. L'application livrée ne contient aucune adresse ni clé. Les modèles testés, leurs résultats et les prérequis d'un serveur interne sont dans `COMPARATIF_LLM.md`.
+**Aucune règle métier codée en dur** : l'assistant déduit, par exemple, le pays d'un code de lieu, annonce la correspondance retenue, et pose une question si la demande est vraiment ambiguë.
 
-## Sécurité et confidentialité
+Les modèles testés, leurs résultats et les prérequis d'un serveur interne sont dans `COMPARATIF_LLM.md`.
 
-Les valeurs des simulations ne quittent jamais le poste : le modèle de langage ne voit que la structure des données, jamais les valeurs mesurées.
+## 8. Sécurité et confidentialité
+
+Les valeurs des simulations ne quittent jamais le poste : le LLM ne voit que la structure des données, jamais les valeurs mesurées.
 
 | Envoyé au fournisseur du modèle | Jamais envoyé |
 | --- | --- |
@@ -81,14 +236,20 @@ Les valeurs des simulations ne quittent jamais le poste : le modèle de langage 
 | Valeurs distinctes des colonnes de dimension (lieux, métriques, scénarios) | Chemin des dossiers sur le disque |
 | Votre message, la configuration des graphes et le début des textes du tableau de bord (300 caractères par bloc) | Clé d'API (elle ne sert qu'à authentifier la requête) |
 
-- **Aucun serveur ouvert sur le réseau** : l'interface et le moteur communiquent uniquement à l'intérieur du poste (adresse locale 127.0.0.1), et les demandes venant d'une autre origine sont refusées.
-- **Accès aux fichiers limité** au dossier de données choisi par l'utilisateur dans une fenêtre de sélection Windows. Ni l'interface ni l'assistant ne peuvent indiquer un autre chemin, et le moteur refuse toute lecture en dehors de ce dossier.
-- **Pas de requête libre** : l'assistant ne fournit que des paramètres (colonnes, filtres, agrégats), à partir desquels le moteur écrit lui-même ses requêtes. Seule exception, les colonnes calculées (par exemple l'heure d'une date) : elles sont analysées et refusées si elles contiennent autre chose que des opérations simples sur les colonnes de la table. L'assistant ne reçoit jamais leurs valeurs : elles ne sont calculées que pour l'affichage des graphes, et ne lui permettent donc pas de lire les mesures de façon détournée.
-- **Pas de lecture indirecte des mesures** : aucune information renvoyée à l'assistant ne dépend d'un filtre sur une colonne de mesure. La version 0.2.1 a corrigé une exception : un avertissement de contrôle pouvait apparaître ou non selon un tel filtre.
-- **Clé d'API** : saisie dans l'application, gardée en mémoire par le moteur, jamais réaffichée, et effacée si l'adresse du fournisseur change. Elle est à ressaisir à chaque lancement.
-- **Contenu des fichiers** : les noms et valeurs lus dans les fichiers sont traités comme des données, jamais comme des instructions pour l'assistant.
-- **Fichiers CSV** : la règle ci-dessus suppose que les colonnes de mesure sont reconnues comme telles. Un CSV d'une autre structure que celle décrite dans le mode d'emploi (section 2) peut être mal lu, et l'assistant peut alors lire les valeurs de `metric_value` (voir les limites du mode d'emploi).
+- **Aucun serveur ouvert sur le réseau** : écoute sur 127.0.0.1 uniquement, contrôle des en-têtes `Origin` et `Host` (section 4.5).
+- **DuckDB confiné** au dossier de données : `allowed_directories` = la racine choisie, `enable_external_access = false`, extensions jamais téléchargées ni chargées automatiquement, `lock_configuration = true` (aucune requête ne peut lever ces restrictions). Changer de racine crée une nouvelle instance DuckDB. Le chemin vient du dialogue Windows, jamais de l'interface ni du LLM ; les dossiers s'ouvrent par leur nom (`..`, chemins absolus et liens sortant de la racine refusés).
+- **Pas de SQL libre venant du LLM** : le moteur écrit les requêtes à partir de paramètres validés ; noms vérifiés contre le schéma, valeurs passées en **paramètres liés**. Seule exception, les colonnes calculées, contrôlées par liste blanche (section 7). Leurs valeurs ne sont jamais renvoyées au LLM : elles ne servent qu'à l'affichage.
+- **Pas de lecture indirecte des mesures** : `distinct_values` refuse les colonnes de mesure, et aucune information renvoyée au LLM ne dépend d'un filtre sur une mesure. La version 0.2.1 a corrigé une exception : un avertissement de contrôle pouvait apparaître ou non selon un tel filtre.
+- **Clé d'API** : saisie dans l'application, gardée en mémoire par le moteur, jamais renvoyée à l'interface, effacée si l'adresse ou le type de fournisseur change. Le SDK Claude ne lit aucune clé de l'environnement ni du disque. Elle est à ressaisir à chaque lancement.
+- **Contenu des fichiers** : les noms et valeurs lus dans les fichiers sont traités comme des données non fiables, jamais comme des instructions pour l'assistant (consigne du prompt système). Même si le LLM était trompé, il ne pourrait agir que par les outils contrôlés ci-dessus.
+- **Interface** : les textes du tableau de bord sont rendus en Markdown restreint par des nœuds texte React, jamais interprétés comme du HTML ; aucun lien ne s'ouvre depuis un contenu qui peut venir du LLM.
+- **Fichiers CSV** : les règles ci-dessus supposent que les colonnes de mesure sont reconnues comme des nombres. Un CSV d'une autre structure que celle décrite dans le mode d'emploi (section 2) peut être mal lu, et l'assistant peut alors lire les valeurs de `metric_value` (voir les limites du mode d'emploi).
 
-## Limites de cette version
+## 9. Points d'attention techniques
 
-Cette version est faite pour évaluer l'approche sur des données factices, pas pour un usage en production : rien n'est encore enregistré d'un lancement à l'autre, et l'exécutable n'est pas signé. La liste complète des limites est dans le mode d'emploi (`MODE_EMPLOI.md`, section 5).
+- **Interfaces non documentées de Perspective** : l'adaptateur entre `@duckdb/node-api` et le handler DuckDB de Perspective, et le handler hybride, s'appuient sur des éléments internes (générateur SQL, `VirtualServer` du module WebAssembly). Ils sont à revérifier à chaque mise à jour de Perspective : d'où les versions figées.
+- **Limites héritées de Perspective** : nombre de lignes plafonné à 2³²−1 dans la grille à plat (un fichier de plusieurs milliards de lignes ne s'affiche à plat qu'une fois filtré) ; défilement lointain lent (`LIMIT/OFFSET`) ; filtre « OU » ignoré par le générateur SQL ; infobulles de la heatmap absentes avec un axe vertical numérique (contourné par l'assistant).
+- **Non fait dans le POC** : enregistrement du tableau de bord, signature de l'exécutable, tests automatisés intégrés à la construction (les vérifications sont des scripts Node lancés à la main).
+- **Développement** : `npm run dev` (moteur et interface dans un navigateur), `npm run dev:electron`, `npm run package` (zip Windows), `npm run typecheck`, `npm run lint`, `npm run gen:data` (données factices).
+
+La liste des limites fonctionnelles est dans le mode d'emploi (`MODE_EMPLOI.md`, section 5).
