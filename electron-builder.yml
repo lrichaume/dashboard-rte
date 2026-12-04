@@ -27,6 +27,8 @@ extraFiles:
     to: MODE_EMPLOI.md
   - from: docs/VISITE_GUIDEE.md
     to: VISITE_GUIDEE.md
+  - from: docs/COMPARATIF_LLM.md
+    to: COMPARATIF_LLM.md
 win:
   target:
     - target: zip
