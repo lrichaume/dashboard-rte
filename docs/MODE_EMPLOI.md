@@ -2,6 +2,12 @@
 
 Application de bureau Windows pour construire des tableaux de bord sur des fichiers de simulation, à la main ou en discutant avec un assistant (LLM). Version de démonstration : voir les limites en fin de document. Pour une prise en main pas à pas, suivre la visite guidée (`VISITE_GUIDEE.md`).
 
+Les documents livrés sont dans le dossier `Documentation`, à côté de `Dashboard RTE.exe` :
+- `MODE_EMPLOI.md` : ce document ;
+- `VISITE_GUIDEE.md` : la visite guidée, avec une zone de remarques par étape ;
+- `ARCHITECTURE.md` (et son schéma `ARCHITECTURE.png`) : comment l'application est construite, et ce qui est envoyé ou non au LLM ;
+- `COMPARATIF_LLM.md` : les modèles de langage testés (Qwen et Claude) et leurs résultats.
+
 ## 1. Installation et lancement
 
 1. Décompresser le fichier `Dashboard RTE-<version>-win.zip` dans un dossier de votre choix (par exemple `C:\Outils\Dashboard RTE`). Aucune installation, aucun droit administrateur.
