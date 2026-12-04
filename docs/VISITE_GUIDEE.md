@@ -6,7 +6,7 @@ Pour chaque étape : ce qu'il faut faire, ce qu'on doit voir, une case à cocher
 
 Les demandes à l'assistant sont données à titre d'exemple : vous pouvez les reformuler à votre façon, c'est même l'intérêt.
 
-**Coût** : avec l'API Claude, l'ensemble de la partie B coûte environ 1 à 2 $ (de quelques centimes à 0,20 $ par demande). Le reste de l'application n'utilise pas le LLM et ne coûte rien.
+**Coût** : avec l'API Claude, l'ensemble de la partie B coûte environ 1 à 2$ (de quelques centimes à 0,20$ par demande). Le reste de l'application n'utilise pas le LLM et ne coûte rien.
 
 ---
 

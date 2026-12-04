@@ -41,7 +41,7 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 
 ## Questions ouvertes
 - ~~Protocole du serveur Qwen interne~~ : résolu le 30/11, compatible OpenAI avec `tools` (voir J3).
-- Quel LLM le client utilisera-t-il ? Le serveur interne n'est probablement pas accessible depuis chez lui.
+- Quel LLM le client utilisera-t-il ? Notre serveur interne n'est probablement pas accessible depuis chez lui. **04/12** : le client dispose a priori de son propre serveur interne avec **Qwen 3.8** (fournisseur « compatible OpenAI » de l'application). À vérifier chez lui : appels d'outils (`tools`) acceptés, et certificat de son autorité interne dans le magasin Windows. Qwen 3.8 n'a pas été testé (nos essais : Qwen 3.6).
 - L'exécutable n'est pas signé : alerte SmartScreen probable, et la politique informatique du client peut le bloquer.
 - Fichiers des « vues » : CSV, Parquet ou les deux ? (données factices en Parquet en attendant ; `read_csv` est prévu dans le backend mais non testé)
 
