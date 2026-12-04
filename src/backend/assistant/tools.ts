@@ -252,11 +252,15 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
   try {
     const schema = await host.sources().schema(table);
     const inTable = new Set(schema.map((c) => c.name));
+    // a filter on a measure column is never used to narrow the counts: the warning (present or not) would
+    // tell the model something about measure values (e.g. whether rows with metric_value == x exist)
+    const measures = new Set(schema.filter((c) => isMeasureType(c.type)).map((c) => c.name));
     const where: { column: string; values: (string | number | boolean)[] }[] = [];
     const single = new Set<string>();
     for (const f of list("filter")) {
       const [column, op, value] = f as [string, string, unknown];
       if (!inTable.has(column)) continue; // a computed column: not counted
+      if (measures.has(column)) continue; // confidential values: see above
       const values = op === "==" ? [value] : op === "in" && Array.isArray(value) ? value : undefined;
       if (values === undefined || !values.every((v) => ["string", "number", "boolean"].includes(typeof v))) continue;
       where.push({ column, values: values as (string | number | boolean)[] });
