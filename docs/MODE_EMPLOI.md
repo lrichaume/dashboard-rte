@@ -32,7 +32,14 @@ D:\Simulations          <- racine
 
 - Panneau **Sources** (à gauche), bouton **Change...** : choisir la racine. Seuls les dossiers de cette racine sont lisibles par l'application (et par l'assistant).
 - Bouton **Open** devant une simulation : ses fichiers deviennent des tables. Les fichiers ne sont jamais modifiés, ni copiés en mémoire : ils sont lus à la demande, même très gros (testé avec des fichiers de 18 Go).
-- Formats : **Parquet** (testé). Le CSV est prévu mais n'a pas été testé.
+- Formats : **Parquet** et **CSV** (testés). Une même simulation peut mélanger les deux. Les CSV doivent avoir :
+  - une virgule comme séparateur de colonnes ;
+  - un **point** comme séparateur décimal ;
+  - des dates au format `2026-01-02T22:00:00` ;
+  - une case vide pour une valeur absente.
+
+  C'est le format des fichiers d'exemple. Les colonnes et leurs types sont reconnus automatiquement.
+- Pour les gros fichiers, préférer le **Parquet** : un CSV est relu en entier à chaque calcul. Il faut compter environ 1,5 s par graphe pour un CSV de 2 Go, et sans doute plusieurs minutes pour un CSV de 20 Go (non mesuré).
 - Quand plusieurs simulations sont ouvertes, la rubrique **All simus** propose, pour chaque type de vue, une table qui les réunit, avec une colonne `simu` en plus. C'est elle qu'il faut utiliser pour comparer des simulations sur un même graphe. L'ordre des colonnes peut varier d'un fichier à l'autre : les colonnes sont rapprochées par leur nom.
 
 La racine choisie n'est pas mémorisée : elle est à choisir de nouveau à chaque lancement.
@@ -99,7 +106,7 @@ Le LLM reçoit la structure des données (noms des tables et des colonnes, codes
 - Les regroupements sur des milliards de lignes prennent de quelques secondes à environ une minute ; les autres graphes restent utilisables pendant ce temps.
 - Un filtre « A ou B » sur deux colonnes différentes n'est pas possible dans la configuration des graphes (utiliser une liste de valeurs `in` sur une colonne, ou une colonne calculée).
 - Une couleur se règle par colonne, pas par courbe : pour une couleur par simulation, l'assistant réorganise le graphe (une colonne calculée par simulation).
-- Les fichiers CSV sont prévus, mais seuls les fichiers Parquet ont été testés.
+- Des fichiers CSV d'une autre structure que celle décrite à la section 2 peuvent être mal lus. Dans ce cas, `metric_value` peut ne plus être reconnue comme une mesure, et **l'assistant peut alors en lire les valeurs**. Ne pas utiliser l'assistant avec de tels fichiers.
 - Un bloc de texte vide s'ouvre en modification à chaque affichage. Un texte qui quitte une rangée partagée avec un graphe garde la hauteur de cette rangée : la réduire avec le bord bas ou le menu `⋯`.
 
 ## 6. Versions

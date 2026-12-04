@@ -86,6 +86,7 @@ Les valeurs des simulations ne quittent jamais le poste : le modèle de langage 
 - **Pas de requête libre** : l'assistant ne fournit que des paramètres (colonnes, filtres, agrégats), à partir desquels le moteur écrit lui-même ses requêtes. Seule exception, les colonnes calculées (par exemple l'heure d'une date) : elles sont analysées et refusées si elles contiennent autre chose que des opérations simples sur les colonnes de la table.
 - **Clé d'API** : saisie dans l'application, gardée en mémoire par le moteur, jamais réaffichée, et effacée si l'adresse du fournisseur change. Elle est à ressaisir à chaque lancement.
 - **Contenu des fichiers** : les noms et valeurs lus dans les fichiers sont traités comme des données, jamais comme des instructions pour l'assistant.
+- **Fichiers CSV** : la règle ci-dessus suppose que les colonnes de mesure sont reconnues comme telles. Un CSV d'une autre structure que celle décrite dans le mode d'emploi (section 2) peut être mal lu, et l'assistant peut alors lire les valeurs de `metric_value` (voir les limites du mode d'emploi).
 
 ## Limites de cette version
 
