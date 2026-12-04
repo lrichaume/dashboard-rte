@@ -56,6 +56,7 @@ Tant qu'aucun fournisseur n'est configuré, l'écran de réglages est ouvert ; e
 - **Save and test** enregistre les réglages et vérifie la connexion (sans utiliser le modèle, donc gratuitement) : le message indique si le modèle a été trouvé. Le panneau se ferme si la connexion fonctionne ; sinon, il reste ouvert avec le message d'erreur (les réglages restent enregistrés).
 - Les réglages et la clé restent **en mémoire seulement** : ils sont à ressaisir à chaque lancement. La clé n'est jamais réaffichée et n'est envoyée qu'à l'adresse pour laquelle elle a été saisie (elle est effacée si l'URL ou le type de fournisseur change).
 - Le proxy et les certificats de Windows sont utilisés automatiquement.
+- Pour choisir entre un serveur interne (Qwen) et l'API Claude, et pour les prérequis d'un serveur interne, voir `COMPARATIF_LLM.md`.
 
 ### Exemples de demandes
 
