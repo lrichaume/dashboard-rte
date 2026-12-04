@@ -8,13 +8,13 @@ Scénario de démo cible :
 ## Découpage indicatif (5 jours)
 Les risques techniques passent en premier : module natif DuckDB dans Electron, empaquetage, tool calling avec le serveur Qwen.
 
-### J1. Squelette et Electron (fait le 27/11, sauf le test sur une machine sans Node)
+### J1. Squelette et Electron (fait le 27/11 ; test sur une machine sans Node fait le 03/12)
 - Frontend Vite, React et TypeScript ; backend Node en TypeScript : DuckDB natif, serveur virtuel hybride (`reference/spike/`), WebSocket sur 127.0.0.1 (ou `MessagePort` dans Electron).
 - Le même backend se lance seul (`npm run dev` : interface dans le navigateur) ou dans Electron (`npm run dev:electron`).
 - **Test d'empaquetage dès J1** : un `.exe` qui démarre sur une machine sans Node, charge DuckDB et affiche un viewer sur un fichier factice.
 - Script de données factices (adapter `reference/spike/gen.py`) : dossiers `Simu 1` et `Simu 2`, une dizaine de fichiers « vues » chacun, avec l'ordre de colonnes qui varie, des métriques dont `LOAD`, et des valeurs différentes entre les deux simus.
 
-### J2. Sources, onglets et blocs
+### J2. Sources, onglets et blocs (fait le 30/11)
 - Ouvrir un dossier : une table (vue DuckDB) par fichier ; vue combinée par type de vue avec une colonne `simu` (`UNION ALL BY NAME`) ; liste des sources.
 - Onglets React, chaque onglet étant une liste de blocs graphe, d'après l'état JSON versionné et les actions typées. Plusieurs graphes par onglet.
 - **Test de volume (fin de J2)**, dans l'exe empaqueté (fait le 30/11, résultats ci-dessous). Le volume n'a été mesuré que sur le spike (étape 3), pas sur le code du POC (handler porté, DuckDB dans Electron, vues combinées).
@@ -23,14 +23,21 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
   - Relever la mémoire du processus (`memory_limit` de DuckDB) et la taille du dossier temporaire.
   - Consigner les résultats dans « Fait / décisions » (J2) et les comparer à `docs/etape3_resultats.md`.
 
-### J3-J4. Assistant
+### J3-J4. Assistant (fait du 30/11 au 03/12, avec Qwen et Claude)
 - Panneau de discussion ; boucle de tool calling dans le backend ; écran de réglage du fournisseur (URL, modèle, clé ; jamais dans le code).
 - Fournisseur principal : serveur interne Qwen. Fournisseur secondaire : Claude API.
 - Outils : `list_sources`, `open_folder`, `get_schema`, `distinct_values` (colonnes de dimension seulement), `create_tab`, `add_chart`, `update_chart`, `remove_tab`, `remove_block`. L'assistant peut aussi répondre par une **question de clarification**, sans action.
 - Valider chaque configuration avant de l'appliquer (`validate("viewer", …)` de Perspective, schéma de la table) et renvoyer les erreurs au LLM. Afficher les actions effectuées dans la discussion.
 
-### J5. Démo et livraison
+### J5. Démo et livraison (fait les 03 et 04/12, sauf le numéro de version)
 - Le scénario de démo fonctionne de bout en bout ; corrections ; exécutable final ; court mode d'emploi pour le client (configuration du fournisseur LLM).
+- Livré en plus : visite guidée, comparatif des LLM et document d'architecture, dans le dossier `Documentation` du zip.
+
+## Reste à faire (état au 04/12)
+- **Lecture des fichiers CSV** : prévue dans le backend (`read_csv`), jamais testée. À vérifier : dossier tout en CSV, dossier mixte CSV et Parquet, types déduits (`view_date`, `scenario_id`), vue combinée entre une simu CSV et une simu Parquet, filtres de date, `distinct_values`, durée sur un gros CSV.
+- **Numéro de version** : le zip porte encore `0.0.0` (`package.json`).
+- Chez le client : vérifier son serveur Qwen 3.8 (appels d'outils, certificat), et la réaction de sa politique informatique à l'exe non signé (voir « Questions ouvertes »).
+- Évolutions possibles : voir « Si le temps le permet ».
 
 ### Si le temps le permet (sinon après le 4 décembre)
 - Blocs de texte.
@@ -43,7 +50,7 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - ~~Protocole du serveur Qwen interne~~ : résolu le 30/11, compatible OpenAI avec `tools` (voir J3).
 - Quel LLM le client utilisera-t-il ? Notre serveur interne n'est probablement pas accessible depuis chez lui. **04/12** : le client dispose a priori de son propre serveur interne avec **Qwen 3.8** (fournisseur « compatible OpenAI » de l'application). À vérifier chez lui : appels d'outils (`tools`) acceptés, et certificat de son autorité interne dans le magasin Windows. Qwen 3.8 n'a pas été testé (nos essais : Qwen 3.6).
 - L'exécutable n'est pas signé : alerte SmartScreen probable, et la politique informatique du client peut le bloquer.
-- Fichiers des « vues » : CSV, Parquet ou les deux ? (données factices en Parquet en attendant ; `read_csv` est prévu dans le backend mais non testé)
+- Fichiers des « vues » : CSV, Parquet ou les deux ? (données factices en Parquet en attendant ; `read_csv` est prévu dans le backend mais non testé : voir « Reste à faire »)
 
 ## Fait / décisions
 - Pas de règle métier codée en dur pour interpréter les noms de variables ; l'assistant demande des précisions si besoin (27/11).
@@ -70,9 +77,9 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - **`allowed_directories` ne peut plus changer une fois l'accès externe coupé** (résolu en J2 : nouvelle instance DuckDB à chaque changement de racine) : pour J2 (ouverture de dossiers choisis par l'utilisateur), il faudra soit recréer l'instance DuckDB avec la nouvelle liste (les vues sont peu coûteuses à recréer, mais les viewers ouverts devront se reconnecter), soit choisir les dossiers avant d'ouvrir la base.
 - `electron-builder` : un premier lancement a planté (segfault de Node) juste après le téléchargement d'Electron, puis a fonctionné ; renommage `EPERM` de `win-unpacked.tmp` (antivirus probable), contourné automatiquement par copie.
 - Exe non signé, sans icône ni métadonnées (`signAndEditExecutable: false`).
-- Les dates s'affichent décalées d'une heure (`01:00`) : affichage en heure locale de Perspective d'horodatages sans fuseau. À traiter si gênant.
+- ~~Les dates s'affichent décalées d'une heure (`01:00`) : affichage en heure locale de Perspective d'horodatages sans fuseau.~~ Corrigé le 03/12 (voir J3).
 - 14 vulnérabilités « modérées » signalées par `npm audit` dans l'outillage ESLint (développement uniquement), non corrigées.
-- **Reste à faire** : tester le zip sur une machine sans Node (Windows Sandbox ou autre poste), réseau coupé.
+- ~~Tester le zip sur une machine sans Node, réseau coupé~~ : fait le 03/12 sur un PC personnel (voir J3, « Test manuel de l'exe »).
 
 ### J2 (30/11)
 **Fait**
@@ -346,8 +353,8 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
 
 **À faire**
 - ~~Rejouer les demandes contre Qwen avec la version finale~~ : fait le 04/12 (voir plus bas).
-- Reconstruire l'exe (`npm run package`) et le vérifier.
-- Le `date_format` des colonnes accepte `timeZone: "UTC"` : piste pour le décalage d'une heure à l'affichage (problème connu de J1).
+- ~~Reconstruire l'exe (`npm run package`) et le vérifier~~ : fait le 03/12 (voir plus bas).
+- ~~Piste `date_format.timeZone` pour le décalage d'une heure~~ : écartée, décalage corrigé autrement le 03/12 (voir plus bas).
 
 **Fait : fournisseur Claude API (03/12)**
 - Thoth injoignable en télétravail : on avance sur le fournisseur secondaire, qui sera sans doute celui du client.
@@ -460,7 +467,7 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
   - Allemagne, Espagne et Italie regroupées dans un onglet, deux par rangée, onglets vides supprimés : 10 s.
   - Puis remises une par onglet : 7 s (il signale que les onglets passent en fin de liste).
   - Couleurs par simu : 8 s.
-  - L'avertissement à tort a été corrigé ensuite. Exe reconstruit avec ce correctif (03/12, 17 h 35, zip de 190 Mo), non rejoué avec Claude.
+  - L'avertissement à tort a été corrigé ensuite. Exe reconstruit avec ce correctif (03/12, 17 h 35, zip de 190 Mo), non rejoué avec Claude ; rejoué avec Qwen le 04/12 (voir plus bas).
 
 **Documents du client dans le zip (04/12)**
 - Visite guidée (`docs/VISITE_GUIDEE.md`) : 16 étapes sur les données d'exemple, à la main puis avec l'assistant, avec une case à cocher et une zone de remarques par étape. C'est une version pour le client du plan de test, sans les vérifications internes. Le mode d'emploi y renvoie.
