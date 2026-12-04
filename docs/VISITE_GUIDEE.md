@@ -34,7 +34,9 @@ Cliquer sur **Open** devant `Simu 1`, puis devant `Simu 2`.
 
 Cliquer sur la table `view_hour_area` de `Simu 1`.
 
-**Attendu** : un onglet « Tab 1 » est créé, avec un tableau des données. Les dates sont affichées telles qu'elles sont dans le fichier.
+Cliquer ensuite sur l'en-tête de la colonne `view_date` pour trier le tableau par date (du plus récent au plus ancien), puis une seconde fois (du plus ancien au plus récent).
+
+**Attendu** : un onglet « Tab 1 » est créé, avec un tableau des données. Après le premier clic, la première ligne affiche la date **07/01/2026 23:00:00** ; après le second, **01/01/2026 00:00:00**.
 
 - [ ] Fait
 - Remarques :
@@ -69,8 +71,8 @@ Fermer ensuite `Simu 2` (bouton **Close**) : la courbe de Simu 2 disparaît. La 
 
 - **+** pour créer un onglet, double-clic sur son titre pour le renommer, **×** pour le fermer.
 - Poignée **⠿** d'un graphe : le glisser à côté d'un autre graphe, ou entre deux rangées.
-- Bord bas d'un graphe : changer sa hauteur. Bord droit : changer sa largeur. Séparateur entre deux graphes : changer leur partage.
-- Menu **⋯** d'un graphe : tailles précises et placement.
+- Bord bas d'un graphe : changer sa hauteur. En tirant contre le bas de la zone des onglets, le graphe continue de grandir et la page défile ; en tirant contre le haut, il continue de rétrécir et la page remonte. Bord droit : changer sa largeur. Séparateur entre deux graphes : changer leur partage.
+- Menu **⋯** d'un graphe : tailles précises, **Fit to window height** (hauteur de la fenêtre), et placement.
 
 **Attendu** : les graphes gardent leurs réglages quand on les déplace, et quand on change d'onglet puis qu'on revient.
 
@@ -91,9 +93,9 @@ Courbes de **LOAD** pour `fr_node`, *une par simulation*.
 
 Puis **Ctrl+Entrée** (ou cliquer en dehors du bloc). Double-cliquer sur le texte pour le modifier, puis appuyer sur **Échap** : la modification est annulée.
 
-Placer ensuite le texte à côté d'un graphe ou au-dessus (poignée **⠿**), et réduire sa hauteur (bord bas).
+Placer ensuite le texte au-dessus d'un graphe (poignée **⠿**), puis changer sa hauteur (bord bas), et revenir à la hauteur automatique avec **Fit to content** du menu **⋯**.
 
-**Attendu** : un titre, du gras, de l'italique, du code et une liste mis en forme. Le texte se déplace et se redimensionne comme un graphe, et l'en-tête du bloc reprend sa première ligne.
+**Attendu** : un titre, du gras, de l'italique, du code et une liste mis en forme. Le bloc prend juste la hauteur de son texte. Il se déplace et se redimensionne comme un graphe, et l'en-tête du bloc reprend sa première ligne.
 
 - [ ] Fait
 - Remarques :

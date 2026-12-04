@@ -56,7 +56,9 @@ La racine choisie n'est pas mémorisée : elle est à choisir de nouveau à chaq
   - une ligne vide entre deux paragraphes.
 
   Le reste (liens, images, HTML) s'affiche tel quel, en texte.
-- **Agencement** : graphes et textes s'agencent de la même façon. Poignée `⠿` pour déplacer un bloc (glisser-déposer), bords du bloc pour changer sa hauteur et sa largeur, menu `⋯` pour des valeurs précises et le placement côte à côte (deux blocs au plus par rangée).
+- **Agencement** : graphes et textes s'agencent de la même façon. Poignée `⠿` pour déplacer un bloc (glisser-déposer), bords du bloc pour changer sa hauteur et sa largeur, menu `⋯` pour des valeurs précises, la hauteur de la fenêtre (**Fit to window height**) et le placement côte à côte (deux blocs au plus par rangée).
+  - En tirant le bord bas contre le bas (ou le haut) de la zone des onglets, le bloc continue de grandir (ou de rétrécir) et la page défile.
+  - Un texte seul sur sa rangée prend automatiquement la hauteur de son contenu. Une fois sa hauteur changée à la main, **Fit to content** (menu `⋯`) lui rend la hauteur automatique. À côté d'un graphe, il a la hauteur du graphe.
 
 ## 4. L'assistant
 
@@ -107,9 +109,11 @@ Le LLM reçoit la structure des données (noms des tables et des colonnes, codes
 - Un filtre « A ou B » sur deux colonnes différentes n'est pas possible dans la configuration des graphes (utiliser une liste de valeurs `in` sur une colonne, ou une colonne calculée).
 - Une couleur se règle par colonne, pas par courbe : pour une couleur par simulation, l'assistant réorganise le graphe (une colonne calculée par simulation).
 - Des fichiers CSV d'une autre structure que celle décrite à la section 2 peuvent être mal lus. Dans ce cas, `metric_value` peut ne plus être reconnue comme une mesure, et **l'assistant peut alors en lire les valeurs**. Ne pas utiliser l'assistant avec de tels fichiers.
-- Un bloc de texte vide s'ouvre en modification à chaque affichage. Un texte qui quitte une rangée partagée avec un graphe garde la hauteur de cette rangée : la réduire avec le bord bas ou le menu `⋯`.
+- Un bloc de texte vide s'ouvre en modification à chaque affichage.
+- Heatmap : quand l'axe vertical porte des nombres (par exemple les heures de 0 à 23), l'infobulle ne s'affiche pas sur une partie des cases (à partir de 10). Défaut de Perspective, sans effet sur le dessin du graphe.
 
 ## 6. Versions
 
+- **0.2.1** (4 décembre 2026) : hauteur automatique des textes ; « Fit to window height » et « Fit to content » dans le menu `⋯` ; un bloc très haut se réduit en tirant son bord bas vers le haut de la zone des onglets ; correction de confidentialité (voir `ARCHITECTURE.md`).
 - **0.2.0** (4 décembre 2026) : blocs de texte (bouton **+ Text**, et à la demande par l'assistant) ; l'assistant place un graphe ou un texte au-dessus ou en dessous d'un bloc donné.
 - **0.1.0** (4 décembre 2026) : première version livrée.

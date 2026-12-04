@@ -560,7 +560,7 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
 
 **Problèmes connus**
 - Le menu ⋯ d'un bloc très étroit (fenêtre de 800 px, deux blocs côte à côte) est rogné à gauche par le cadre du bloc. Déjà le cas pour les graphes.
-- Un texte qui quitte une paire garde la hauteur de la rangée (500 px à côté d'un graphe), comme un graphe : à réduire avec la poignée ou le menu.
+- ~~Un texte qui quitte une paire garde la hauteur de la rangée (500 px à côté d'un graphe)~~ : corrigé en 0.2.1 (hauteur automatique, voir plus bas).
 - Un texte vide s'ouvre en édition à chaque affichage (par exemple après un rechargement).
 
 **Rejoué contre Qwen (Thoth), dans le backend de dev en mémoire (04/12)**
@@ -588,3 +588,46 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
   - comparatif : textes testés avec Qwen seulement.
 - Vérifié : dossier `Documentation` du zip avec les documents du jour, démarrage de l'exe (capture : bouton « + Text » et nouveau message de la zone centrale). L'assistant n'a pas été rejoué dans l'exe : il l'a été contre Qwen dans le backend de dev (voir plus haut).
 - CSV (04/12, après l'empaquetage) : le mode d'emploi décrit le format de CSV testé et conseille le Parquet pour les gros fichiers. Ses limites disent seulement qu'un CSV d'une autre structure peut être mal lu, et que l'assistant peut alors lire `metric_value`, sans détailler les défauts observés (liste non exhaustive, décision de l'utilisatrice). Une phrase dans la section sécurité de l'architecture y renvoie. **Le zip n'est pas encore reconstruit avec ces changements** : il le sera après la visite guidée de l'utilisatrice.
+
+### Retours de la visite guidée de la 0.2.0 (04/12)
+**Retours de l'utilisatrice et décisions**
+- Étape 3 : « Les dates sont affichées telles qu'elles sont dans le fichier » n'est pas vérifiable par le client, qui ne connaît pas les fichiers. La visite demande maintenant de trier par `view_date` en cliquant sur l'en-tête : le premier clic trie du plus récent au plus ancien (première ligne **07/01/2026 23:00:00**), le second dans l'autre sens (**01/01/2026 00:00:00**). Ordre des clics vérifié dans le navigateur.
+- Étape 6 : un bloc plus haut que la fenêtre était difficile à réduire (il fallait faire défiler jusqu'à son bord bas, puis tirer par petits bouts).
+- Étape 12 : sur la heatmap date × heure, l'infobulle ne s'affiche pas sur les cases de 10 h à 23 h. **Défaut de Perspective, non corrigé** (décision de l'utilisatrice : petit défaut d'affichage, acceptable pour un POC). Reproduit dans le navigateur : les données sont correctes et toutes les cases sont dessinées. Avec l'heure en texte sur deux chiffres (`lpad(CAST(hour(view_date) AS VARCHAR), 2, '0')`), l'infobulle fonctionne à toutes les heures. Le défaut tient donc à l'axe vertical numérique du plugin Heatmap de `viewer-charts`. Noté dans les limites du mode d'emploi.
+- Étape 14 : « un court texte » gardait la hauteur par défaut (200 px), et la rangée ne descendait pas sous 150 px à la main. Décision : un texte prend automatiquement la hauteur de son contenu, sauf s'il a été redimensionné.
+- Question de l'utilisatrice : les colonnes calculées donnent-elles à l'assistant un accès indirect à `metric_value` ? **Non** : aucun outil ne renvoie les valeurs d'une colonne calculée. `distinct_values` ne prend que les colonnes de la table et refuse les mesures, l'essai à blanc ne lit aucune donnée, et `get_dashboard` ne renvoie que la configuration. **Mais une fuite indirecte, faible, a été trouvée en cherchant** (voir ci-dessous).
+
+**Corrigé : fuite par l'avertissement de mélange**
+- L'avertissement compte les valeurs des autres colonnes de dimension sous les filtres `==` et `in` du graphe. Un filtre sur `metric_value` (`==` est permis sur un nombre) était pris en compte. L'avertissement apparaissait donc ou non selon qu'il existe des lignes avec cette valeur : une réponse oui ou non sur les mesures, à chaque appel.
+- Correction : les filtres sur une colonne de mesure sont ignorés par ce contrôle.
+- Vérifié (test Node, 3 vérifications) : avertissement identique avec un filtre sur une valeur existante et sur une valeur absente. Sans le correctif, le même test échoue (l'avertissement disparaît avec la valeur absente).
+
+**Fait : hauteur automatique des textes**
+- État : `Row.height` vaut `number | null` ; `null` = la rangée prend la hauteur de son contenu, **seulement pour une rangée de textes**. Numéro de version de l'état inchangé (rien n'est enregistré).
+- Actions :
+  - `add_text` crée une rangée automatique ; un texte qui quitte une paire (dans l'onglet ou vers un autre) aussi ;
+  - `resize_row` accepte `height: null` pour une rangée de textes, et refuse sinon. Hauteur minimale de 50 px pour une rangée de textes (`LAYOUT.minTextHeight`), 150 px dès qu'il y a un graphe ;
+  - après chaque action, une passe (`fixHeights`) garde les hauteurs cohérentes : un graphe qui rejoint une rangée automatique lui donne 500 px (ou au moins 150 px), et une rangée qui perd son graphe et ne contient plus que des textes redevient automatique. Une hauteur réglée à la main pendant que le graphe était là est alors perdue (choix assumé).
+- Assistant : `resize_block` accepte `height: "auto"` ; `get_dashboard` affiche `"auto"`. Prompt : ne pas redimensionner un texte sans demande.
+- Interface :
+  - rangée automatique sans hauteur fixe ; l'éditeur s'agrandit avec le texte (8 lignes au moins) ;
+  - le bord bas part de la hauteur affichée ;
+  - menu ⋯ : **Fit to content** (rangée de textes à hauteur fixe), et champ de hauteur vide (« auto ») pour une rangée automatique.
+
+**Fait : réduire un bloc très haut**
+- En tirant le bord bas contre le haut de la zone des onglets, le bloc continue de rétrécir et la page remonte (comme elle descend déjà quand on agrandit contre le bas).
+- Menu ⋯ : **Fit to window height**, qui donne au bloc la hauteur visible de la zone des onglets et fait défiler jusqu'à lui.
+
+**Vérifié (04/12)**
+- `npm run typecheck` et `npm run lint` sans erreur.
+- Test Node de la hauteur automatique, **22 vérifications** : texte créé en automatique ; graphe à côté (500 px), puis départ du graphe (le texte redevient automatique) ; départ d'un texte d'une paire, dans l'onglet et vers un autre onglet ; suppression du graphe d'une paire ; hauteur fixe de 60 px pour un texte, relevée à 150 px quand un graphe arrive ; refus de 60 px et de l'automatique pour une rangée avec graphe ; outils `resize_block` (`80`, `"auto"`, refus), `get_dashboard` et libellé.
+- Anciens tests : blocs de texte 57 (deux vérifications adaptées : un texte est créé en automatique), agencement 38, écriture 38, lecture 31, onglets 14, plan B 61, expressions 52, boucle 22.
+- Navigateur :
+  - un texte d'une ligne mesure 78 px, en-tête compris, et un texte avec titre et liste 153 px ;
+  - l'éditeur s'agrandit en modification, et Échap revient au texte ;
+  - réduction d'un graphe de 2 000 px en un seul glisser vers le haut (événements simulés) : la page remonte, et la hauteur finale est enregistrée ;
+  - **Fit to window height** : le graphe remplit la zone des onglets et s'y place en haut ;
+  - **Fit to content** : un texte de 300 px revient à 78 px.
+- Non rejoué contre Qwen ou Claude (outils vérifiés par le test Node).
+
+**Version 0.2.1** : `package.json` (0.2.1) et section « Versions » du mode d'emploi. Documents du client mis à jour : étapes 3, 6 et 7 de la visite, agencement et limites du mode d'emploi, sécurité de l'architecture. **Zip non reconstruit.**
