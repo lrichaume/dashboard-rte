@@ -40,7 +40,7 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 
 ### Si le temps le permet (sinon après le 4 décembre)
 - ~~Blocs de texte~~ : faits le 04/12 (voir « Blocs de texte » en fin de document).
-- Sauvegarde et rechargement de l'état JSON.
+- ~~Sauvegarde et rechargement de l'état JSON~~ : faits le 04/12, avec le partage entre collègues (voir « Sessions enregistrées » en fin de document). Prioritaire pour la démo du vendredi 11/12.
 - Fichier de description des données (règles de nommage) fourni au LLM.
 - Graphes liés (`perspective-workspace` : un clic ou une sélection dans un graphe filtre les autres).
 - Cartes (plugins Map Scatter, Map Line, Map Density) : points placés par longitude et latitude ; l'assistant pourrait écrire un `CASE` des centres des pays à partir des noms de lieux. Le fond de carte est chargé depuis Internet (`osm` ou `versatiles-satellite`) : à valider avec le client. Pas de carte choroplèthe (remplissage des pays) dans Perspective.
@@ -647,3 +647,94 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
 - Le titre de section « Sécurité et confidentialité », cité par le mode d'emploi et le comparatif, est conservé.
 - Question du client : « utilisez-vous un serveur MCP ? ». Non : paragraphe « Pourquoi pas de serveur MCP » ajouté en section 4.6 (tool calling direct, outils dans la même application ; MCP utile pour piloter les tableaux de bord depuis un autre assistant ou accéder à d'autres sources).
 - `release/Dashboard RTE-0.2.1-win.zip` reconstruit (190 Mo, 04/12, 16 h 55) : seuls les documents d'architecture changent. Vérifié : `Documentation/ARCHITECTURE.md` (avec le paragraphe MCP) et le nouveau PNG dans le zip, démarrage de l'exe décompressé (capture).
+
+### Sessions enregistrées (04/12, version 0.3.0)
+**Besoin et décisions (questions-réponses avec l'utilisatrice)**
+- Demande du client, prioritaire pour la démo du **vendredi 11/12** : enregistrer des sessions et les partager entre plusieurs personnes.
+- Contenu d'une session : onglets et blocs (graphes, textes, agencement) et simulations ouvertes. **Pas** la conversation de l'assistant, ni les réglages du fournisseur LLM.
+- Partage par **fichier** (`.rtedash`, JSON lisible), échangé comme n'importe quel fichier. Pas de bibliothèque partagée ni de serveur. Chacun travaille sur sa copie locale : pas de modification concurrente à gérer.
+- Chacun a sa propre copie des données, et c'est aux utilisateurs de transmettre les dossiers de simulation avec la session. La session est enregistrée par défaut dans la racine de données, à côté des simulations ; **à l'ouverture, le dossier du fichier devient la racine**, et les simulations sont rouvertes par leur nom. Aucun chemin local dans le fichier.
+- Simulation absente à l'ouverture : on ouvre quand même, et ses graphes affichent « Unknown table ». La correspondance « Simu 1 → Simu 3 » (session utilisée comme modèle) est une évolution possible.
+- Métadonnées : nom (= nom du fichier), description facultative, date. Pas d'auteur.
+- Sécurité : une session reçue est une donnée non fiable ; les colonnes calculées passent par la liste blanche de l'assistant.
+- Menu « Session » (New, Open..., Save, Save as...), dialogues natifs (le chemin ne vient jamais de l'interface). Ouvrir **remplace** le tableau de bord, avec une alerte s'il n'est pas enregistré. L'assistant ne peut ni enregistrer ni ouvrir de session.
+- La visite guidée et le mode d'emploi sont mis à jour à chaque fonctionnalité ; le zip n'est reconstruit que sur demande.
+
+**Fait**
+- `src/shared/session.ts` : format `{format: "dashboard-rte-session", version: 1, name, description, savedAt, appVersion, folders, state: {tabs, activeTabId}}`. `parseSessionFile` contrôle tout le fichier :
+  - 5 Mo au plus, format et version ;
+  - noms de dossiers avec les règles de `openFolder` ;
+  - 100 onglets, 200 rangées par onglet, 1 ou 2 blocs par rangée ;
+  - hauteurs, largeurs et partages dans les limites de `LAYOUT`, hauteur automatique réservée aux rangées de textes ;
+  - textes de 10 000 caractères au plus ; configuration de graphe contrôlée comme dans `parseAction`.
+
+  Il **reconstruit l'état** à partir des seules valeurs contrôlées, avec de **nouveaux identifiants**. Sinon, une session rouverte garderait les identifiants et la révision du graphe affiché, et le viewer ne serait pas reconstruit.
+- `src/backend/session.ts` (`SessionManager`) :
+  - **Save** :
+    - dialogue ouvert dans la racine (ou dans le dossier de la session) ;
+    - nom de fichier nettoyé des caractères refusés par Windows, extension ajoutée si besoin ;
+    - écriture dans un fichier temporaire, puis renommage ;
+    - le résultat signale un enregistrement **hors de la racine** : l'interface prévient alors qu'à l'ouverture, ce dossier deviendra la racine.
+  - **Open** :
+    - alerte s'il y a des modifications non enregistrées ;
+    - lecture et contrôle complets **avant tout changement** : un fichier refusé ne change ni la racine ni l'état ;
+    - nouvelle racine = dossier du fichier (même mécanisme que « Change... », nouvelle instance DuckDB) ;
+    - dossiers rouverts par leur nom, dossiers absents signalés ;
+    - colonnes calculées contrôlées (`checkSessionExpressions`) avec le schéma de la table si elle est ouverte, sans contrôle des noms de colonnes sinon (une référence de colonne est sans danger : ce sont les fonctions et les sous-requêtes qui comptent). Une expression refusée est retirée, ainsi que ses mentions dans `columns`, `group_by`, `split_by`, `filter`, `sort`, `aggregates` et `columns_config`. Le nom d'une expression ne peut contenir ni guillemet, ni barre oblique inverse, ni caractère de contrôle ;
+    - conversation de l'assistant remise à zéro.
+  - **New** : alerte s'il y a des modifications non enregistrées ; tableau de bord vide, racine et dossiers inchangés.
+  - **Modifications non enregistrées** : comparaison des onglets avec ceux du dernier enregistrement, sans les révisions. Changer d'onglet n'est pas une modification, la reconstruction d'un viewer non plus.
+- `server.ts` : `changeDataRoot` est découpé en un dialogue et `switchRoot(root)`, que l'ouverture de session réutilise. Nouvelles options `sessionDialogs` et `appVersion` ; nouvelle méthode `Backend.sessionDirty()`.
+- `/api` : méthodes `getSession`, `saveSession`, `openSession`, `newSession`, et événement `session` (`{name, description, file, dirty, available}`). `file` est le nom du fichier seul, jamais son chemin.
+- Electron (`main.ts`) : `showSaveDialog` et `showOpenDialog` filtrés sur `.rtedash`. Alerte (`showMessageBox`) avant Open et New, et **à la fermeture de la fenêtre**, si le tableau de bord n'est pas enregistré.
+- Interface (`SessionBar.tsx`, en haut du panneau Sources) :
+  - menu **Session ▾** ;
+  - formulaire nom et description pour **Save as...** ;
+  - nom de la session, suivi de `•` s'il y a des modifications ;
+  - message après une ouverture (simulations introuvables, colonnes calculées retirées) ou après un enregistrement hors de la racine.
+
+  Le menu est absent quand les sessions ne sont pas disponibles (dev dans un navigateur).
+- Version **0.3.0** (`package.json`). Documents :
+  - mode d'emploi : « Enregistrer et partager une session », limites, versions ;
+  - visite guidée : partie C, étape 19 ;
+  - architecture : état JSON, organisation du code, sécurité.
+
+  Zip non reconstruit.
+
+**Vérifié (04/12)**
+- `npm run typecheck` et `npm run lint` sans erreur.
+- Test Node (backend complet avec dialogues simulés, piloté par `/api` comme l'interface), **58 vérifications** :
+  - **enregistrement** :
+    - annulation ;
+    - dialogue ouvert dans la racine, avec un nom nettoyé ;
+    - extension ajoutée ; nom de session = nom du fichier ; description ;
+    - contenu du fichier : format, dossiers dans l'ordre, **aucun chemin local**, ni fournisseur ni conversation ;
+    - pas de fichier temporaire restant ;
+    - **Save** sans dialogue, dans le même fichier ;
+  - **modifications** : changer d'onglet ne compte pas, renommer compte, une révision seule ne compte pas ;
+  - **New** : refus de l'alerte sans effet ; puis tableau de bord vide, dossiers toujours ouverts ; pas d'alerte sans modification ;
+  - **ouverture chez un « collègue »** qui n'a que `Simu 1` :
+    - alerte refusée sans effet ;
+    - racine = dossier du fichier (nouvelle instance) ;
+    - `Simu 2` signalée absente ;
+    - onglets, titres, onglet actif, graphe, expression et texte restaurés, avec de nouveaux identifiants ;
+    - table combinée recréée avec une seule simu ;
+    - expression interdite retirée même quand sa table manque, et retirée des colonnes ;
+    - conversation vide ;
+  - **13 fichiers refusés** sans rien changer : pas du JSON, autre format, version future, dossier avec `..`, avec un séparateur ou en chemin absolu, hauteur hors limites, trois blocs par rangée, type de bloc inconnu, texte trop long, configuration invalide, hauteur automatique avec un graphe, fichier de plus de 5 Mo ;
+  - **expressions hostiles** (`read_text`, `getenv`, sous-requête, commentaire `--` suivi d'un `UNION`, colonne inexistante avec la table ouverte, nom avec guillemet) : retirées, et leurs mentions nettoyées. Les expressions acceptées, dont un nom avec parenthèses et apostrophe, sont stockées sous leur forme canonique et **fonctionnent dans une vraie vue Perspective** ;
+  - enregistrement hors de la racine signalé ;
+  - sans dialogues (dev dans un navigateur) : sessions indisponibles et ouverture refusée.
+- Non-régression : « Change... » (choix et annulation), et refus d'une expression de l'assistant.
+- Navigateur (backend de test avec dialogues simulés, interface construite) :
+  - graphe sur « All simus », **Save** → formulaire, nom affiché ;
+  - rechargement de la page sans `•` ;
+  - modification dans le viewer → `•` ;
+  - **Save** sans dialogue → plus de `•` ;
+  - ouverture chez le « collègue » : racine changée, graphe affiché avec `Simu 1` seule, message « Simu 2 introuvable », pas de `•`, aucune erreur dans la console.
+- Electron : l'application démarre, mais la capture de test échoue de nouveau (`UnknownVizError`, problème de session Windows déjà vu à l'étape 8). **Les dialogues natifs (enregistrer, ouvrir, alertes, fermeture) n'ont pas été vus : à essayer à la main avec `npm run dev:electron`.**
+- Assistant non rejoué : il n'a pas d'outil de session, et il voit le tableau de bord ouvert par `get_dashboard`, comme avant.
+
+**Problèmes connus**
+- Une colonne calculée faite à la main avec une fonction hors de la liste blanche est retirée à la réouverture, même dans sa propre session (le message le signale).
+- La description ne se modifie qu'avec **Save as...**.

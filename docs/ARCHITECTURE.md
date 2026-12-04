@@ -150,7 +150,7 @@ MCP deviendrait utile pour piloter les tableaux de bord depuis un autre assistan
 - Tout le tableau de bord tient dans **un objet JSON versionné** (`AppState`) : onglets, rangées, blocs (graphe ou texte), et pour chaque graphe sa table et sa configuration Perspective.
 - Toute modification passe par une **action typée** (`create_tab`, `add_chart`, `move_block`…), validée par `parseAction` puis appliquée par une fonction pure (`applyAction`). **Les mêmes actions servent à l'interface et à l'assistant** : l'assistant ne peut rien faire que l'utilisateur ne puisse faire à la main, et ses graphes restent modifiables à la main.
 - L'état est détenu par le moteur et diffusé à l'interface à chaque changement.
-- Un objet JSON unique rend la sauvegarde et le rechargement simples à ajouter (non faits dans cette version).
+- Un objet JSON unique rend la sauvegarde simple : une **session** (fichier `.rtedash`, version 0.3.0) contient cet objet et la liste des simulations ouvertes, sans aucun chemin local. À l'ouverture, le dossier du fichier devient la racine de données et les simulations sont rouvertes par leur nom.
 
 ## 5. Organisation du code
 
@@ -163,6 +163,7 @@ src/
     hybridHandler.ts serveur virtuel Perspective sur DuckDB (variante hybride)
     sources.ts       dossiers, une vue par fichier, vues combinées
     appState.ts      état du tableau de bord
+    session.ts       enregistrement et ouverture des sessions
     api.ts           méthodes du canal /api
     llm/             fournisseurs : interface commune, Claude, compatible OpenAI, réglages
     assistant/       boucle, outils, prompt, contrôle des graphes et des expressions
@@ -251,13 +252,14 @@ Les valeurs des simulations ne quittent jamais le poste : le LLM ne voit que la 
 - **Clé d'API** : saisie dans l'application, gardée en mémoire par le moteur, jamais renvoyée à l'interface, effacée si l'adresse ou le type de fournisseur change. Le SDK Claude ne lit aucune clé de l'environnement ni du disque. Elle est à ressaisir à chaque lancement.
 - **Contenu des fichiers** : les noms et valeurs lus dans les fichiers sont traités comme des données non fiables, jamais comme des instructions pour l'assistant (consigne du prompt système). Même si le LLM était trompé, il ne pourrait agir que par les outils contrôlés ci-dessus.
 - **Interface** : les textes du tableau de bord sont rendus en Markdown restreint par des nœuds texte React, jamais interprétés comme du HTML ; aucun lien ne s'ouvre depuis un contenu qui peut venir du LLM.
+- **Sessions** : une session reçue d'un collègue est une donnée non fiable. Le fichier est entièrement contrôlé avant tout changement (format, version, limites d'agencement, noms de dossiers sans `..` ni séparateur, 5 Mo au plus), et l'état est reconstruit à partir des seules valeurs contrôlées, avec de nouveaux identifiants. Les colonnes calculées passent par la même liste blanche que celles du LLM ; celles qui sont refusées sont retirées et signalées. Le fichier ne contient ni chemin local, ni clé, ni conversation ; ses chemins viennent des dialogues Windows, jamais de l'interface ni du LLM.
 - **Fichiers CSV** : les règles ci-dessus supposent que les colonnes de mesure sont reconnues comme des nombres. Un CSV d'une autre structure que celle décrite dans le mode d'emploi (section 2) peut être mal lu, et l'assistant peut alors lire les valeurs de `metric_value` (voir les limites du mode d'emploi).
 
 ## 9. Points d'attention techniques
 
 - **Interfaces non documentées de Perspective** : l'adaptateur entre `@duckdb/node-api` et le handler DuckDB de Perspective, et le handler hybride, s'appuient sur des éléments internes (générateur SQL, `VirtualServer` du module WebAssembly). Ils sont à revérifier à chaque mise à jour de Perspective : d'où les versions figées.
 - **Limites héritées de Perspective** : nombre de lignes plafonné à 2³²−1 dans la grille à plat (un fichier de plusieurs milliards de lignes ne s'affiche à plat qu'une fois filtré) ; défilement lointain lent (`LIMIT/OFFSET`) ; filtre « OU » ignoré par le générateur SQL ; infobulles de la heatmap absentes avec un axe vertical numérique (contourné par l'assistant).
-- **Non fait dans le POC** : enregistrement du tableau de bord, signature de l'exécutable, tests automatisés intégrés à la construction (les vérifications sont des scripts Node lancés à la main).
+- **Non fait dans le POC** : signature de l'exécutable, tests automatisés intégrés à la construction (les vérifications sont des scripts Node lancés à la main).
 - **Développement** : `npm run dev` (moteur et interface dans un navigateur), `npm run dev:electron`, `npm run package` (zip Windows), `npm run typecheck`, `npm run lint`, `npm run gen:data` (données factices).
 
 La liste des limites fonctionnelles est dans le mode d'emploi (`MODE_EMPLOI.md`, section 5).

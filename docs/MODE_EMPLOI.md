@@ -42,7 +42,7 @@ D:\Simulations          <- racine
 - Pour les gros fichiers, préférer le **Parquet** : un CSV est relu en entier à chaque calcul. Il faut compter environ 1,5 s par graphe pour un CSV de 2 Go, et sans doute plusieurs minutes pour un CSV de 20 Go (non mesuré).
 - Quand plusieurs simulations sont ouvertes, la rubrique **All simus** propose, pour chaque type de vue, une table qui les réunit, avec une colonne `simu` en plus. C'est elle qu'il faut utiliser pour comparer des simulations sur un même graphe. L'ordre des colonnes peut varier d'un fichier à l'autre : les colonnes sont rapprochées par leur nom.
 
-La racine choisie n'est pas mémorisée : elle est à choisir de nouveau à chaque lancement.
+La racine choisie n'est pas mémorisée : elle est à choisir de nouveau à chaque lancement, ou elle est donnée par la session ouverte (section 3, « Enregistrer et partager une session »).
 
 ## 3. Construire un tableau de bord à la main
 
@@ -59,6 +59,26 @@ La racine choisie n'est pas mémorisée : elle est à choisir de nouveau à chaq
 - **Agencement** : graphes et textes s'agencent de la même façon. Poignée `⠿` pour déplacer un bloc (glisser-déposer), bords du bloc pour changer sa hauteur et sa largeur, menu `⋯` pour des valeurs précises, la hauteur de la fenêtre (**Fit to window height**) et le placement côte à côte (deux blocs au plus par rangée).
   - En tirant le bord bas contre le bas (ou le haut) de la zone des onglets, le bloc continue de grandir (ou de rétrécir) et la page défile.
   - Un texte seul sur sa rangée prend automatiquement la hauteur de son contenu. Une fois sa hauteur changée à la main, **Fit to content** (menu `⋯`) lui rend la hauteur automatique. À côté d'un graphe, il a la hauteur du graphe.
+
+### Enregistrer et partager une session
+
+Une **session** est un fichier `.rtedash` qui garde le tableau de bord : les onglets, les graphes avec tous leurs réglages, les textes, l'agencement, et la liste des simulations ouvertes. Elle ne contient **aucune donnée** des fichiers de simulation, ni les réglages de l'assistant, ni la conversation.
+
+- Menu **Session** (en haut du panneau Sources) :
+  - **Save as...** : un nom et une description facultative, puis la fenêtre d'enregistrement de Windows. Elle s'ouvre dans la racine de données : **enregistrer la session à cet endroit, à côté des dossiers de simulation**. Le nom de la session est celui du fichier ;
+  - **Save** : enregistre dans le même fichier (la première fois, comme **Save as...**) ;
+  - **Open...** : ouvre une session ;
+  - **New** : tableau de bord vide (les simulations ouvertes le restent).
+- Le nom de la session s'affiche à côté du menu, suivi de `•` s'il y a des modifications non enregistrées. Avant **Open...**, **New** et la fermeture de l'application, une alerte prévient s'il y a des modifications non enregistrées.
+- À l'ouverture d'une session :
+  - le dossier qui contient le fichier `.rtedash` **devient la racine de données** ;
+  - les simulations de la session y sont rouvertes **par leur nom** ;
+  - la conversation avec l'assistant repart de zéro.
+
+  Un message indique les simulations introuvables : leurs graphes affichent « Unknown table » jusqu'à ce qu'un dossier du même nom soit ouvert.
+- **Partager une session** : transmettre le fichier `.rtedash` **avec les dossiers de simulation** qu'il utilise, ou indiquer à vos collègues où les trouver. Ils placent le fichier dans le dossier qui contient ces simulations (sous les mêmes noms), puis l'ouvrent avec **Open...**. Chacun travaille sur sa propre copie : deux personnes ne modifient pas le même fichier en même temps.
+- Une session reçue est contrôlée à l'ouverture. Les colonnes calculées passent par les mêmes règles que celles de l'assistant (fonctions autorisées seulement) : une colonne calculée refusée est retirée du graphe, et le message le signale.
+- Une session ne contient aucune valeur de mesure, mais elle contient les textes du tableau de bord et les valeurs des filtres : y penser avant de la transmettre.
 
 ## 4. L'assistant
 
@@ -102,7 +122,8 @@ Le LLM reçoit la structure des données (noms des tables et des colonnes, codes
 
 ## 5. Limites connues de cette version
 
-- **Rien n'est sauvegardé** : onglets, graphes et réglages sont perdus à la fermeture de l'application.
+- Une session ne garde ni les réglages de l'assistant, ni la conversation. Les sessions ne peuvent pas être ouvertes par l'assistant.
+- Une colonne calculée créée à la main avec une fonction hors de la liste autorisée est retirée quand la session est rouverte (le message le signale).
 - Les dates et heures sont affichées telles qu'elles sont stockées dans les fichiers, sans conversion de fuseau horaire.
 - Une table de plus de 4 milliards de lignes reste vide en affichage « tableau » à plat : la filtrer (ou utiliser un graphe) avant de l'afficher. Le défilement loin dans une très grande table est lent.
 - Les regroupements sur des milliards de lignes prennent de quelques secondes à environ une minute ; les autres graphes restent utilisables pendant ce temps.
@@ -114,6 +135,7 @@ Le LLM reçoit la structure des données (noms des tables et des colonnes, codes
 
 ## 6. Versions
 
+- **0.3.0** (en préparation) : enregistrement et ouverture des sessions (menu **Session**), pour reprendre un tableau de bord ou le partager avec ses collègues.
 - **0.2.1** (4 décembre 2026) : hauteur automatique des textes ; l'assistant écrit l'axe vertical d'une heatmap en texte (infobulles sur toutes les cases) ; « Fit to window height » et « Fit to content » dans le menu `⋯` ; un bloc très haut se réduit en tirant son bord bas vers le haut de la zone des onglets ; correction de confidentialité (voir `ARCHITECTURE.md`).
 - **0.2.0** (4 décembre 2026) : blocs de texte (bouton **+ Text**, et à la demande par l'assistant) ; l'assistant place un graphe ou un texte au-dessus ou en dessous d'un bloc donné.
 - **0.1.0** (4 décembre 2026) : première version livrée.
