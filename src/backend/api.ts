@@ -12,6 +12,7 @@ import { ALL_TOOLS, type ToolHost } from "./assistant/tools.ts";
 import type { HybridHandler } from "./hybridHandler.ts";
 import { ProviderStore } from "./llm/settings.ts";
 import type { FetchFn } from "./llm/types.ts";
+import { SessionManager, type SessionDialogs } from "./session.ts";
 import type { SourceRegistry } from "./sources.ts";
 
 /** What the control channel needs from the backend. The source registry changes with the data root. */
@@ -26,6 +27,11 @@ export type ApiBackend = {
   initialProvider?: ProviderInput;
   /** Virtual server handler of the current data root (chart checks: schema, features, dry run). */
   handler: () => HybridHandler;
+  /** New data root, without dialog (opening a session: the folder of its file). */
+  switchRoot: (root: string) => Promise<void>;
+  /** Undefined: sessions cannot be saved or opened here (dev in a browser). */
+  sessionDialogs: SessionDialogs | undefined;
+  appVersion: string;
 };
 
 /** What the chart checks need about a table, from the virtual server handler (the same one the charts use). */
@@ -66,6 +72,7 @@ export class ApiServer {
   /** Backend access for the assistant tools: same sources and state as the UI. */
   readonly toolHost: ToolHost;
   readonly assistant: Assistant;
+  readonly session: SessionManager;
   /** Plugin catalog sent by the UI (the latest one). */
   private plugins: PluginCatalog | undefined;
 
@@ -74,7 +81,10 @@ export class ApiServer {
     const sources = (): Sources => ({ ...backend.sources().get(), epoch: backend.epoch(), canChooseRoot: backend.chooseDataRoot !== undefined });
     this.state = new AppStateStore(
       () => backend.sources().tables(),
-      (data) => this.broadcast({ event: "state", data }),
+      (data) => {
+        this.broadcast({ event: "state", data });
+        this.session.stateChanged();
+      },
     );
     const openFolder = async (name: string) => {
       const result = await backend.sources().openFolder(name);
@@ -90,6 +100,19 @@ export class ApiServer {
       plugins: () => this.plugins,
     };
     this.assistant = new Assistant(ALL_TOOLS, this.toolHost, () => this.llm.provider(), (data) => this.broadcast({ event: "assistant", data }));
+    this.session = new SessionManager({
+      state: this.state,
+      sources: backend.sources,
+      switchRoot: async (root) => {
+        await backend.switchRoot(root);
+        this.broadcast({ event: "sources", data: sources() });
+      },
+      openFolder,
+      resetAssistant: () => this.assistant.reset(),
+      onChange: (data) => this.broadcast({ event: "session", data }),
+      dialogs: backend.sessionDialogs,
+      appVersion: backend.appVersion,
+    });
     this.handlers = {
       getSources: () => Promise.resolve(sources()),
       openFolder: (p) => openFolder(stringParam(p, "name")),
@@ -114,6 +137,15 @@ export class ApiServer {
       assistantSend: (p) => Promise.resolve(this.assistant.send(p.text)).then(() => null),
       assistantStop: () => Promise.resolve(this.assistant.stop()).then(() => null),
       assistantReset: () => Promise.resolve(this.assistant.reset()).then(() => null),
+      getSession: () => Promise.resolve(this.session.info()),
+      saveSession: (p) =>
+        this.session.save({
+          saveAs: p.saveAs === true,
+          ...(typeof p.name === "string" ? { name: p.name.slice(0, 100) } : {}),
+          ...(p.description === undefined ? {} : { description: p.description as string }),
+        }),
+      openSession: () => this.session.open(),
+      newSession: () => this.session.startNew(),
       setPluginCatalog: (p) => {
         this.plugins = parseCatalog(p.catalog);
         return Promise.resolve(null);

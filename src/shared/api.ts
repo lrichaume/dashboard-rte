@@ -2,6 +2,7 @@
 // The Perspective protocol stays on WS_PATH; this channel carries everything else: data sources, and
 // the application state and its actions.
 import type { ActionOutput } from "./actions.ts";
+import type { OpenSessionReport, SessionInfo } from "./session.ts";
 import type { AppState } from "./state.ts";
 
 /** One table exposed to Perspective. `table` is the name to give to `viewer.restore({table})`. */
@@ -79,6 +80,16 @@ export type ApiMethods = {
   assistantStop: { params: Record<string, never>; result: null };
   /** Starts a new conversation (cancels the current run). */
   assistantReset: { params: Record<string, never>; result: null };
+  getSession: { params: Record<string, never>; result: SessionInfo };
+  /**
+   * Saves the dashboard and its opened folders (native dialog unless the session already has a file and
+   * `saveAs` is false). `name`: default file name; the session name is the file name. saved: false = cancelled.
+   */
+  saveSession: { params: { saveAs: boolean; name?: string; description?: string }; result: { saved: boolean; outsideRoot: boolean } };
+  /** Opens a session file (native dialog; asks first if there are unsaved changes); null = cancelled. */
+  openSession: { params: Record<string, never>; result: OpenSessionReport | null };
+  /** Empty dashboard (asks first if there are unsaved changes); false = cancelled. */
+  newSession: { params: Record<string, never>; result: boolean };
   /** Catalog of the viewer plugins (shared/plugins.ts), read by the UI from the plugins; sent once per connection. */
   setPluginCatalog: { params: { catalog: unknown }; result: null };
 };
@@ -90,5 +101,6 @@ export type ApiResponse = { id: number; result: unknown } | { id: number; error:
 export type ApiEvent =
   | { event: "sources"; data: Sources }
   | { event: "state"; data: AppState }
-  | { event: "assistant"; data: AssistantInfo };
+  | { event: "assistant"; data: AssistantInfo }
+  | { event: "session"; data: SessionInfo };
 export type ApiMessage = ApiResponse | ApiEvent;

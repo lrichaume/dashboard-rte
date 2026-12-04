@@ -56,6 +56,67 @@ button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* saved session (top of the Sources panel) */
+.session {
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.session-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.session-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.menu-popup.left {
+  left: 0;
+  right: auto;
+}
+.session .menu-popup .hint {
+  white-space: normal;
+}
+.session-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.session-form label.column {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.session-form input,
+.session-form textarea {
+  font: inherit;
+  min-width: 0;
+  flex: 1;
+}
+.session-form .buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.session-notice {
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  background: #e8f0fc;
+}
+.session-notice.warning {
+  background: #fdf3e1;
+}
+.session-notice p {
+  margin: 2px 0;
+}
 .sources .root {
   display: flex;
   align-items: center;

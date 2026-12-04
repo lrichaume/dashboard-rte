@@ -16,6 +16,7 @@ import { API_PATH, WS_PATH } from "../shared/protocol.ts";
 import { ApiServer } from "./api.ts";
 import { NodeApiConnection, openDatabase, type Database } from "./duckdb.ts";
 import { HybridHandler } from "./hybridHandler.ts";
+import type { SessionDialogs } from "./session.ts";
 import type { FetchFn } from "./llm/types.ts";
 import { SourceRegistry } from "./sources.ts";
 
@@ -37,13 +38,23 @@ export type BackendOptions = {
    * When omitted (dev in a browser), the data root cannot be changed from the UI.
    */
   pickFolder?: () => Promise<string | undefined>;
+  /** Native dialogs of the saved sessions (Electron); sessions cannot be saved or opened without them. */
+  sessionDialogs?: SessionDialogs;
+  /** Written in the saved sessions. */
+  appVersion?: string;
   /** `fetch` for the LLM requests (Electron: net.fetch, with the system proxy); Node's fetch by default. */
   llmFetch?: FetchFn;
   /** LLM provider at startup (development only); the user sets it in the app otherwise. */
   llmProvider?: ProviderInput;
 };
 
-export type Backend = { url: string; dataRoot: () => string; close: () => Promise<void> };
+export type Backend = {
+  url: string;
+  dataRoot: () => string;
+  /** The dashboard has unsaved changes (asked before quitting). */
+  sessionDirty: () => boolean;
+  close: () => Promise<void>;
+};
 
 /** Everything tied to a data root: allowed_directories cannot change, so a new root means a new DuckDB instance. */
 type DataLayer = { db: Database; ddl: NodeApiConnection; handler: HybridHandler; virtualServer: VirtualServer; sources: SourceRegistry };
@@ -128,10 +139,16 @@ export async function startBackend(options: BackendOptions): Promise<Backend> {
   let epoch = 0;
   const pickFolder = options.pickFolder;
 
-  /** New data root: the new instance is opened first (the current one stays if it fails), then swapped. */
+  /** New data root chosen in a dialog; false if cancelled. */
   async function changeDataRoot(): Promise<boolean> {
     const root = await pickFolder?.();
     if (root === undefined) return false;
+    await switchRoot(root);
+    return true;
+  }
+
+  /** New data root: the new instance is opened first (the current one stays if it fails), then swapped. */
+  async function switchRoot(root: string): Promise<void> {
     const next = await openDataLayer(root, options);
     const previous = layer;
     layer = next;
@@ -140,7 +157,6 @@ export async function startBackend(options: BackendOptions): Promise<Backend> {
     for (const client of wss.clients) client.terminate();
     void closeDataLayer(previous).catch((e: unknown) => console.error("[backend] closing the previous data root:", e));
     console.log(`[backend] data root: ${next.sources.root}`);
-    return true;
   }
 
   const api = new ApiServer({
@@ -151,6 +167,9 @@ export async function startBackend(options: BackendOptions): Promise<Backend> {
     llmFetch: options.llmFetch ?? ((url, init) => fetch(url, init)),
     initialProvider: options.llmProvider,
     handler: () => layer.handler,
+    switchRoot,
+    sessionDialogs: options.sessionDialogs,
+    appVersion: options.appVersion ?? "dev",
   });
 
   const httpServer = http.createServer((req, res) => {
@@ -204,6 +223,7 @@ export async function startBackend(options: BackendOptions): Promise<Backend> {
   return {
     url,
     dataRoot: () => layer.sources.root,
+    sessionDirty: () => api.session.dirty(),
     close: async () => {
       for (const client of wss.clients) client.terminate();
       api.close();

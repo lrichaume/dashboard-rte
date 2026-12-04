@@ -62,7 +62,7 @@ const MAX_TITLE = 100;
 const MAX_ID = 100;
 const MAX_CONFIG_BYTES = 100_000;
 
-class ActionError extends Error {}
+export class ActionError extends Error {}
 
 function field(obj: Record<string, unknown>, key: string, max: number): string {
   const v = obj[key];
@@ -97,7 +97,7 @@ function numberIn(obj: Record<string, unknown>, key: string, min: number, max: n
 }
 
 /** Plain JSON object, without its `table` key (the table is held by the block). */
-function viewerConfig(v: unknown): ViewerConfig {
+export function viewerConfig(v: unknown): ViewerConfig {
   if (typeof v !== "object" || v === null || Array.isArray(v)) throw new ActionError(`"config" must be an object`);
   const text = JSON.stringify(v);
   if (text.length > MAX_CONFIG_BYTES) throw new ActionError(`"config" is too large`);

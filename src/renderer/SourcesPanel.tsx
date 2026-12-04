@@ -1,5 +1,6 @@
 import type { Sources } from "../shared/api.ts";
-import { api } from "./api.ts";
+import { api, useSessionInfo } from "./api.ts";
+import { SessionBar } from "./SessionBar.tsx";
 
 type Props = {
   sources: Sources;
@@ -10,6 +11,7 @@ type Props = {
 
 /** Left panel: folders of the data root (open / close) and the tables of the opened ones. */
 export function SourcesPanel({ sources, onAddChart, onError }: Props) {
+  const session = useSessionInfo();
   const opened = new Map(sources.folders.map((f) => [f.name, f]));
   const run = (p: Promise<unknown>) => void p.catch(onError);
   const tableButton = (table: string, label: string, title: string) => (
@@ -22,6 +24,7 @@ export function SourcesPanel({ sources, onAddChart, onError }: Props) {
 
   return (
     <aside className="sources">
+      {session !== undefined && <SessionBar session={session} onError={onError} />}
       <h2>Sources</h2>
       <div className="root">
         <p className="hint" title={sources.root}>

@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 import type { Action, ActionOutput } from "../shared/actions.ts";
 import type { ApiEvent, ApiMessage, ApiMethod, ApiMethods, AssistantInfo, Sources } from "../shared/api.ts";
+import type { SessionInfo } from "../shared/session.ts";
 import type { AppState } from "../shared/state.ts";
 import { API_PATH } from "../shared/protocol.ts";
 import { buildPluginCatalog } from "./pluginCatalog.ts";
@@ -21,6 +22,7 @@ class ApiClient {
   private sources: Sources | undefined;
   private state: AppState | undefined;
   private assistant: AssistantInfo | undefined;
+  private sessionInfo: SessionInfo | undefined;
   /** Number of the current backend connection (a reconnection means the backend may have restarted). */
   private session = 0;
   private readonly listeners = new Set<() => void>();
@@ -43,6 +45,7 @@ class ApiClient {
   getSources = () => this.sources;
   getState = () => this.state;
   getAssistant = () => this.assistant;
+  getSessionInfo = () => this.sessionInfo;
   /** Backend connection and data root: a new Perspective client is needed when either changes. */
   getSession = () => `${this.session}:${this.sources?.epoch ?? 0}`;
 
@@ -61,6 +64,10 @@ class ApiClient {
         // initial values, then kept up to date by "sources" and "state" events
         void this.request("getSources", {}).then((s) => this.setSources(s));
         void this.request("getState", {}).then((s) => this.setState(s));
+        void this.request("getSession", {}).then((s) => {
+          this.sessionInfo = s;
+          this.notify();
+        });
         void this.request("getAssistant", {}).then((a) => {
           this.assistant = a;
           this.notify();
@@ -95,7 +102,10 @@ class ApiClient {
   private onEvent(event: ApiEvent) {
     if (event.event === "sources") this.setSources(event.data);
     else if (event.event === "state") this.setState(event.data);
-    else {
+    else if (event.event === "session") {
+      this.sessionInfo = event.data;
+      this.notify();
+    } else {
       this.assistant = event.data;
       this.notify();
     }
@@ -139,6 +149,11 @@ export function useBackendSession(): string {
 /** Conversation with the assistant (undefined until the backend has answered). */
 export function useAssistant(): AssistantInfo | undefined {
   return useSyncExternalStore(api.subscribe, api.getAssistant);
+}
+
+/** Saved session: name, unsaved changes (undefined until the backend has answered). */
+export function useSessionInfo(): SessionInfo | undefined {
+  return useSyncExternalStore(api.subscribe, api.getSessionInfo);
 }
 
 /** Sends an action to the backend; rejects with its readable error if it is refused. */

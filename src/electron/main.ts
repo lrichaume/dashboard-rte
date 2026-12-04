@@ -4,6 +4,8 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { app, BrowserWindow, dialog, net, session, shell } from "electron";
 import { startBackend, type Backend } from "../backend/server.ts";
+import type { SessionDialogs } from "../backend/session.ts";
+import { SESSION_EXTENSION } from "../shared/session.ts";
 
 let backend: Backend | undefined;
 let mainWindow: BrowserWindow | undefined;
@@ -23,6 +25,8 @@ async function createWindow() {
     dataRoot: dataRoot(),
     staticDir: path.join(app.getAppPath(), "dist"),
     pickFolder,
+    sessionDialogs,
+    appVersion: app.getVersion(),
     // test aids (volume test): DuckDB memory limit (e.g. "4GB") and threads; DuckDB defaults otherwise
     memoryLimit: process.env.DASHBOARD_DUCKDB_MEMORY || undefined,
     threads: Number(process.env.DASHBOARD_DUCKDB_THREADS) || undefined,
@@ -41,6 +45,27 @@ async function createWindow() {
   });
   mainWindow = win;
   win.on("closed", () => (mainWindow = undefined));
+  // unsaved dashboard: ask before quitting
+  let quitConfirmed = false;
+  win.on("close", (event) => {
+    if (quitConfirmed || !backend?.sessionDirty()) return;
+    event.preventDefault();
+    void dialog
+      .showMessageBox(win, {
+        type: "warning",
+        buttons: ["Quit without saving", "Cancel"],
+        defaultId: 1,
+        cancelId: 1,
+        title: "Dashboard RTE",
+        message: "The dashboard has unsaved changes.",
+        detail: "Use Session > Save to keep them.",
+      })
+      .then(({ response }) => {
+        if (response !== 0) return;
+        quitConfirmed = true;
+        win.close();
+      });
+  });
   // stay on the backend's origin; open nothing else inside the app
   win.webContents.on("will-navigate", (event, url) => {
     if (new URL(url).origin !== origin) event.preventDefault();
@@ -64,6 +89,35 @@ async function pickFolder(): Promise<string | undefined> {
   const result = mainWindow ? await dialog.showOpenDialog(mainWindow, options) : await dialog.showOpenDialog(options);
   return result.canceled ? undefined : result.filePaths[0];
 }
+
+const SESSION_FILTERS = [{ name: "Dashboard session", extensions: [SESSION_EXTENSION] }];
+
+/** Native dialogs of the saved sessions (the UI never sends a path). */
+const sessionDialogs: SessionDialogs = {
+  saveFile: async (defaultPath) => {
+    const options: Electron.SaveDialogOptions = { title: "Save the session", defaultPath, filters: SESSION_FILTERS };
+    const result = mainWindow ? await dialog.showSaveDialog(mainWindow, options) : await dialog.showSaveDialog(options);
+    return result.canceled || !result.filePath ? undefined : result.filePath;
+  },
+  openFile: async (defaultDir) => {
+    const options: Electron.OpenDialogOptions = { title: "Open a session", defaultPath: defaultDir, filters: SESSION_FILTERS, properties: ["openFile"] };
+    const result = mainWindow ? await dialog.showOpenDialog(mainWindow, options) : await dialog.showOpenDialog(options);
+    return result.canceled ? undefined : result.filePaths[0];
+  },
+  confirmDiscard: async (next) => {
+    const options: Electron.MessageBoxOptions = {
+      type: "warning",
+      buttons: [next === "open" ? "Discard changes and open" : "Discard changes", "Cancel"],
+      defaultId: 1,
+      cancelId: 1,
+      title: "Dashboard RTE",
+      message: "The dashboard has unsaved changes.",
+      detail: "Use Session > Save to keep them.",
+    };
+    const { response } = mainWindow ? await dialog.showMessageBox(mainWindow, options) : await dialog.showMessageBox(options);
+    return response === 0;
+  },
+};
 
 /**
  * The simulation timestamps have no time zone and are sent to Perspective as UTC epoch milliseconds: the page

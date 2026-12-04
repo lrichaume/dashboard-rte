@@ -1,4 +1,4 @@
-// Holder of the application state (in memory; no persistence on disk yet). Every change goes through
+// Holder of the application state (in memory; saved to a file by session.ts). Every change goes through
 // dispatch(), for the UI (/api) and, in J3, for the assistant's tools.
 import { randomUUID } from "node:crypto";
 import { applyAction, parseAction, type ActionOutput } from "../shared/actions.ts";
@@ -21,6 +21,12 @@ export class AppStateStore {
 
   get(): AppState {
     return this.state;
+  }
+
+  /** Replaces the whole state (session opened, new session): already checked by the caller. */
+  replace(state: AppState) {
+    this.state = state;
+    this.onChange(this.state);
   }
 
   /** Checks and applies an untrusted action. Throws an Error with a readable message if it is refused. */
