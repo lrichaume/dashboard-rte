@@ -5,7 +5,7 @@
 ## État (07/12)
 - **0.2.1 livrée** au client le 04/12 (zip avec le dossier `Documentation` : mode d'emploi, visite guidée, architecture, comparatif des LLM).
 - **0.3.0 : sessions enregistrées**, testée et approuvée par l'utilisatrice, fusionnée dans `main`. Zip non reconstruit.
-- **0.4.0 en cours sur `poc`** : annuler / rétablir et aperçu de l'assistant faits (07/12, avant la date prévue), à tester par l'utilisatrice, et dans l'exe (Ctrl+Z avec le menu par défaut d'Electron).
+- **0.4.0 en cours sur `poc`** : annuler / rétablir et aperçu de l'assistant faits (07/12, avant la date prévue), Ctrl+Z / Ctrl+Y vérifiés dans Electron par l'utilisatrice ; reste à la tester en entier.
 - **Prochaine échéance : démo le vendredi 11/12 à 10 h 30**, devant la branche DIA² de RTE (déploiement de l'IA), qui décide de la suite du projet. Pilotée par l'utilisatrice, avec Qwen 3.6 (Claude possible : environ 15 $ de crédit), sur le **jeu de volume** (`C:\rte-volume`). Livraison ensuite en **0.4.0**.
 - **Fil de la démo** : volume rapide ; « voici notre rapport » (HTML R Markdown d'exemple, hors dépôt : `..\..\RapportHTML\RapportHTML\Rapport analyse MonEtude.html`) joint, l'assistant en refait une section sur nos données ; aperçu, correction, validation ; annulation ; compteur de tokens ; session ; feuille de route. Arguments pour DIA² : LLM interne, garde-fous, coût mesuré, outil général.
 - **Plan de la semaine** (une session par fonctionnalité, l'une après l'autre) :
