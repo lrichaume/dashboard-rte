@@ -34,6 +34,7 @@
 - Session utilisée comme modèle : correspondance de dossiers à l'ouverture (« Simu 1 → Simu 3 »).
 - Sauvegarde automatique de la dernière session.
 - Fichier de description des données (règles de nommage) fourni au LLM.
+- Tables croisées : ajouter à une table une série d'une autre table, à la même heure et au même scénario (exemple : LOLD de `fr_node` sur chaque ligne de `view_hour_link`, pour les échanges en défaillance du rapport). Vue DuckDB construite par le backend à partir de paramètres validés ; à prévoir : état et sessions, panneau Sources, outil de l'assistant. Estimation : 1,5 à 2 jours.
 - Graphes liés (`perspective-workspace` : une sélection dans un graphe filtre les autres).
 - Cartes (Map Scatter, Map Line, Map Density) : points par longitude et latitude, l'assistant écrirait un `CASE` des centres des pays. Fond de carte chargé depuis Internet, à valider avec le client. Pas de carte choroplèthe dans Perspective.
 
