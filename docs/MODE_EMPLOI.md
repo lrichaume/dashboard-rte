@@ -121,6 +121,7 @@ Conseils :
 - L'assistant annonce les correspondances qu'il a déduites (par exemple, le pays d'un code de lieu) et les titres d'onglets contiennent les codes utilisés : **vérifier ces correspondances**. Il peut se tromper, ou poser une question si la demande est ambiguë.
 - Chaque action apparaît dans la discussion (✓ réussie, ✗ refusée avec la raison). Bouton **Stop** pour l'interrompre, lien **New** pour repartir d'une conversation vide (les onglets restent).
 - Une demande prend en général de quelques secondes à une minute.
+- **Tokens** : sous chaque réponse, une ligne grise donne ce que la demande a consommé auprès du LLM : nombre d'appels au modèle, tokens envoyés (*in* : consigne, description des outils, conversation, résultats des outils) et tokens produits (*out*, raisonnement compris). En-tête de la discussion : total depuis le début de la conversation (**Σ**), remis à zéro par **New**. L'infobulle donne les nombres exacts et, si le serveur l'indique, la part relue depuis son cache (moins chère avec Claude). Les tokens envoyés croissent avec la longueur de la conversation : **New** pour repartir à zéro quand on change de sujet. L'application n'affiche pas de prix : il dépend du fournisseur et du modèle.
 - L'assistant peut aussi réorganiser les graphes et les textes : les placer côte à côte, au-dessus ou en dessous d'un autre bloc, changer leur taille, les déplacer vers un autre onglet.
 - Il peut écrire et modifier des textes (titres, commentaires, listes), quand on le lui demande. Il ne voit pas les valeurs des données : ses textes décrivent ce que montrent les graphes (métrique, lieux, filtres), pas les chiffres.
 
@@ -157,7 +158,7 @@ Le LLM reçoit la structure des données (noms des tables et des colonnes, codes
 
 ## 6. Versions
 
-- **0.4.0** (en préparation) : annuler et rétablir toutes les modifications (`↶` `↷`, **Ctrl+Z**, **Ctrl+Y**) ; aperçu des modifications de l'assistant, à valider ou rejeter.
+- **0.4.0** (en préparation) : annuler et rétablir toutes les modifications (`↶` `↷`, **Ctrl+Z**, **Ctrl+Y**) ; aperçu des modifications de l'assistant, à valider ou rejeter ; tokens consommés par chaque demande et par la conversation.
 - **0.3.0** (en préparation) : enregistrement et ouverture des sessions (menu **Session**), pour reprendre un tableau de bord ou le partager avec ses collègues.
 - **0.2.1** (4 décembre 2026) : hauteur automatique des textes ; l'assistant écrit l'axe vertical d'une heatmap en texte (infobulles sur toutes les cases) ; « Fit to window height » et « Fit to content » dans le menu `⋯` ; un bloc très haut se réduit en tirant son bord bas vers le haut de la zone des onglets ; correction de confidentialité (voir `ARCHITECTURE.md`).
 - **0.2.0** (4 décembre 2026) : blocs de texte (bouton **+ Text**, et à la demande par l'assistant) ; l'assistant place un graphe ou un texte au-dessus ou en dessous d'un bloc donné.

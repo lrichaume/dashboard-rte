@@ -303,3 +303,19 @@ Essayer les graphes et les questions qui vous seraient utiles au quotidien.
 
 - [ ] Fait
 - Remarques :
+
+## E. Consommation du LLM
+
+### 22. Compteur de tokens
+
+1. Après les demandes précédentes, regarder la ligne grise sous la dernière réponse de l'assistant, puis passer la souris dessus.
+2. Regarder **Σ** dans l'en-tête de la discussion, puis passer la souris dessus.
+3. Cliquer sur **New** (en haut de la discussion), puis faire une petite demande (par exemple « Quelles simulations sont disponibles ? »).
+
+**Attendu** :
+1. La ligne indique le nombre d'appels au modèle et les tokens envoyés et produits (par exemple « 3 calls · 25k in · 600 out ») ; l'infobulle donne les nombres exacts.
+2. **Σ** donne le total de la conversation, plus grand que celui d'une seule demande.
+3. **New** vide la discussion et retire **Σ** ; après la nouvelle demande, **Σ** revient avec le seul total de cette demande (environ 18k tokens avec Qwen pour une question simple : la consigne et la description des outils sont envoyées à chaque appel).
+
+- [ ] Fait
+- Remarques :

@@ -5,12 +5,12 @@
 ## État (07/12)
 - **0.2.1 livrée** au client le 04/12 (zip avec le dossier `Documentation` : mode d'emploi, visite guidée, architecture, comparatif des LLM).
 - **0.3.0 : sessions enregistrées**, testée et approuvée par l'utilisatrice, fusionnée dans `main`. Zip non reconstruit.
-- **0.4.0 en cours sur `poc`** : annuler / rétablir et aperçu de l'assistant faits (07/12, avant la date prévue), Ctrl+Z / Ctrl+Y vérifiés dans Electron par l'utilisatrice ; reste à la tester en entier.
+- **0.4.0 en cours sur `poc`** : annuler / rétablir, aperçu de l'assistant et compteur de tokens faits (07/12, avant la date prévue), Ctrl+Z / Ctrl+Y vérifiés dans Electron par l'utilisatrice ; reste à la tester en entier.
 - **Prochaine échéance : démo le vendredi 11/12 à 10 h 30**, devant la branche DIA² de RTE (déploiement de l'IA), qui décide de la suite du projet. Pilotée par l'utilisatrice, avec Qwen 3.6 (Claude possible : environ 15 $ de crédit), sur le **jeu de volume** (`C:\rte-volume`). Livraison ensuite en **0.4.0**.
 - **Fil de la démo** : volume rapide ; « voici notre rapport » (HTML R Markdown d'exemple, hors dépôt : `..\..\RapportHTML\RapportHTML\Rapport analyse MonEtude.html`) joint, l'assistant en refait une section sur nos données ; aperçu, correction, validation ; annulation ; compteur de tokens ; session ; feuille de route. Arguments pour DIA² : LLM interne, garde-fous, coût mesuré, outil général.
 - **Plan de la semaine** (une session par fonctionnalité, l'une après l'autre) :
   - lundi 07 : données de volume réalistes (saisons, profils, prix, défaillance rare) et régénération ; essai de graphes du rapport avec Qwen ; Qwen 3.6 et les images ;
-  - mercredi 09 : compteur de tokens ; chat agrandissable (annuler / rétablir et aperçu : faits le 07/12) ;
+  - mercredi 09 : chat agrandissable (annuler / rétablir, aperçu et compteur de tokens : faits le 07/12) ;
   - jeudi 10 : pièce jointe texte ou HTML (structure des graphes extraite, sans valeurs ; avertissement si Claude), image si Qwen la lit ; documentation, exe 0.4.0, répétition complète.
   - Après la démo : bibliothèque de graphes (« skills » tirés des rapports et du Bilan prévisionnel) ; comparaison avant/après de l'aperçu.
 - **Rapport d'exemple** (59 graphes Plotly, 11 tableaux) : environ 45 graphes faisables (barres par pays ou filière, profils mois/heure, saisons, heatmaps, séries). Impossibles aujourd'hui : monotones, épisodes par durée, quantiles (fonctions de fenêtre) ; absents des sorties (non reproduits, accord de la cliente) : capacités installées, modulation nucléaire ; besoin d'une jointure entre vues : les 3 graphes d'échanges en défaillance (voir « Tables croisées »).
@@ -25,7 +25,7 @@
 - **0.2.0** : blocs de texte (Markdown restreint) ; placement au-dessus et en dessous d'un bloc par l'assistant.
 - **0.2.1** : hauteur automatique des textes ; « Fit to window height » et « Fit to content » ; axe vertical des heatmaps en texte ; correction d'une fuite indirecte (avertissement de mélange).
 - **0.3.0** : sessions `.rtedash` (menu Session, Ctrl+S, description modifiable), partagées avec les dossiers de simulation.
-- **0.4.0** (en cours) : annuler / rétablir (`↶` `↷`, Ctrl+Z, Ctrl+Y) ; aperçu des modifications de l'assistant (bandeau Validate / Reject).
+- **0.4.0** (en cours) : annuler / rétablir (`↶` `↷`, Ctrl+Z, Ctrl+Y) ; aperçu des modifications de l'assistant (bandeau Validate / Reject) ; compteur de tokens (par demande et par conversation).
 
 ## Reste à faire
 - Zip à livrer après la démo en 0.4.0 (sessions comprises) ; mettre sa date dans la section « Versions » du mode d'emploi.
@@ -53,6 +53,7 @@
 - Données factices en Parquet (`npm run gen:data`) : ordre des colonnes variable, `scenario_id` BIGINT ou VARCHAR selon le fichier, valeurs différentes par simu et par scénario.
 - L'application démarre sans onglet ; un clic sur une table crée l'onglet s'il n'y en a pas. `create_tab` de l'assistant réutilise un onglet vide au titre par défaut.
 - **Annuler / aperçu** : historique d'états entiers dans le backend (100 étapes, vidé par une session), une étape par tour de l'assistant et par passage dans le panneau de configuration d'un viewer (de l'ouverture à la fermeture ; hors panneau, réglages à moins de 1,5 s). `settings` (panneau ouvert) n'est jamais stocké. Aperçu ouvert par la première modification de l'assistant ; les modifications à la main en font partie ; Reject = une étape (Ctrl+Z rend tout et rouvre l'aperçu) ; Ctrl+S enregistre l'aperçu tel quel. L'assistant reçoit une note quand le tableau a changé hors de lui.
+- **Compteur de tokens** : tokens seulement, **pas de prix** dans l'application (il vieillirait). Table de conversion à bâtir lors des prochains essais avec Claude (relever tokens affichés et coût réel).
 - Réglages du fournisseur LLM **en mémoire seulement**, à ressaisir à chaque lancement ; un seul bouton « Save and test ». Défaut Claude : `claude-opus-5-5`.
 - **Sessions** : fichier JSON `.rtedash` (onglets, blocs, agencement, description, simulations ouvertes), **sans chemin local**, ni conversation, ni réglages du LLM. Enregistré par défaut dans la racine, à côté des simulations ; **à l'ouverture, le dossier du fichier devient la racine** et les simulations sont rouvertes par leur nom (absentes : graphes en « Unknown table », signalées). Ouvrir remplace le tableau de bord ; conversation remise à zéro. Pas de verrou (chacun travaille sur sa copie). L'assistant n'a pas d'outil de session.
 
