@@ -13,6 +13,8 @@
   - jeudi 10 : pièce jointe texte ou HTML (structure des graphes extraite, sans valeurs ; avertissement si Claude), image si Qwen la lit ; documentation, exe 0.4.0, répétition complète.
   - Après la démo : bibliothèque de graphes (« skills » tirés des rapports et du Bilan prévisionnel) ; comparaison avant/après de l'aperçu.
 - **Rapport d'exemple** (59 graphes Plotly, 11 tableaux) : environ 45 graphes faisables (barres par pays ou filière, profils mois/heure, saisons, heatmaps, séries). Impossibles aujourd'hui : monotones, épisodes par durée, quantiles (fonctions de fenêtre) ; absents des données : capacités installées, H2, modulation nucléaire (échanges : `FLOW_LIN` sur `xx_fr_link`, seulement dans les petites vues). Nommage des échanges et des capacités demandé au client le 07/12.
+- **Essais du 07/12** (Qwen, jeu d'essai `C:\rte-volume-test`, config de lancement `dev-volume-test`) : production mensuelle par filière et défaillance (profil mensuel, heatmap mois × heure) réussies. Qwen confond puissance et énergie (moyenne de MW au lieu de somme / nombre de scénarios) : à mettre dans la consigne ou la description des données. **Le serveur Qwen refuse les images** (« At most 0 image(s) ») : images seulement avec Claude, sauf réglage du serveur.
+- Jeu de volume réaliste en cours de génération dans `C:\rte-volume-v2` (7,05 milliards de lignes par simu) ; remplacera `C:\rte-volume` une fois vérifié.
 - Scénario de démo d'origine (réussi avec Qwen et Claude, dans l'exe) :
   > « Charge-moi le dossier Simu 1 et le dossier Simu 2, et crée-moi un onglet par pays avec, dans chaque onglet, la consommation (metric_id = load) pour les deux simus. »
 
@@ -74,6 +76,7 @@
 - Qwen : raisonnement dans un champ `reasoning`, `max_tokens` = 4 096 (réponse coupée : relance une fois). Claude : renvoyer les blocs de raisonnement tels quels (`providerData`), clé vide refusée (le SDK irait sinon chercher des identifiants dans l'environnement).
 
 ## Problèmes connus (ouverts)
+- **Essai à blanc incomplet** : `DESCRIBE` ne détecte pas une erreur à l'exécution d'une colonne calculée (exemple : `regexp_extract` avec `(?<=…)`, refusé par RE2) ; l'assistant annonce un succès, le graphe affiche une erreur. Exécuter l'expression sur quelques lignes.
 - **CSV à virgule décimale** (format Excel français) : `metric_value` lue comme du texte, pour toutes les simus de la table combinée, et alors envoyable au LLM par `distinct_values`.
 - **CSV dont le type est déduit d'un échantillon** : entiers au début puis décimales → BIGINT, décimales arrondies sans erreur, colonne traitée comme une dimension.
 - Gros CSV : relu en entier à chaque requête (Parquet conseillé).
