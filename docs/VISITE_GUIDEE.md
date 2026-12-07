@@ -272,8 +272,8 @@ Essayer les graphes et les questions qui vous seraient utiles au quotidien.
 
 ### 20. Annuler et rétablir
 
-1. Dans un onglet, ouvrir le panneau de configuration d'un graphe, changer son type (par exemple passer en **Y Bar**), attendre quelques secondes, ajouter un filtre, puis fermer le panneau. Agrandir ensuite ce graphe en tirant son bord bas.
-2. Cliquer dans une zone vide de l'onglet, puis appuyer deux fois sur **Ctrl+Z**.
+1. Dans un onglet, ouvrir le panneau de configuration d'un graphe, changer son type (par exemple passer en **Y Bar**), puis ajouter un filtre : faire glisser la colonne `scenario_id` dans la zone **Where** et saisir la valeur `0`. Fermer le panneau, puis agrandir ce graphe en tirant son bord bas.
+2. Appuyer deux fois sur **Ctrl+Z**.
 3. Appuyer deux fois sur **Ctrl+Y**.
 4. Supprimer un onglet avec `×`, puis cliquer sur `↶`.
 
@@ -292,13 +292,13 @@ Essayer les graphes et les questions qui vous seraient utiles au quotidien.
    > Ajoute à côté du premier graphe de l'onglet de la France un graphe en barres de la consommation moyenne par simu.
 2. Puis, sans valider :
    > Mets plutôt des barres horizontales, et ajoute un titre au-dessus.
-3. Cliquer sur **Reject**, puis appuyer sur **Ctrl+Y** jusqu'à ce que `↷` soit grisé.
+3. Cliquer sur **Reject**, puis appuyer sur **Ctrl+Z**.
 4. Refaire une petite demande (par exemple « Renomme cet onglet en France ») et cliquer sur **Validate**.
 
 **Attendu** :
 1. Un bandeau orange résume les modifications (« 1 block added ») ; le nouveau graphe est entouré en orange, et un point orange suit le titre de l'onglet.
 2. Le bandeau reste et cumule les deux demandes (« 2 blocks added »).
-3. **Reject** rend l'onglet tel qu'il était avant la première demande, et la discussion le note ; **Ctrl+Y** rétablit les modifications, sans bandeau.
+3. **Reject** rend l'onglet tel qu'il était avant la première demande, et la discussion le note ; **Ctrl+Z** annule le rejet : les modifications des deux demandes reviennent d'un coup, avec le bandeau.
 4. Le bandeau disparaît, la discussion note « Changes validated. », et **Ctrl+Z** annule encore cette modification.
 
 - [ ] Fait

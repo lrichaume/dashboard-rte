@@ -52,7 +52,7 @@
 - Exe livré en **dossier zippé** (pas d'installateur), documents dans `Documentation`. Versions `0.x` : correction = `0.x.y`, fonctionnalité = `0.(x+1).0`.
 - Données factices en Parquet (`npm run gen:data`) : ordre des colonnes variable, `scenario_id` BIGINT ou VARCHAR selon le fichier, valeurs différentes par simu et par scénario.
 - L'application démarre sans onglet ; un clic sur une table crée l'onglet s'il n'y en a pas. `create_tab` de l'assistant réutilise un onglet vide au titre par défaut.
-- **Annuler / aperçu** : historique d'états entiers dans le backend (100 étapes, vidé par une session), une étape par tour de l'assistant et par passage dans le panneau de configuration d'un viewer (de l'ouverture à la fermeture ; hors panneau, réglages à moins de 1,5 s). `settings` (panneau ouvert) n'est jamais stocké. Aperçu ouvert par la première modification de l'assistant ; les modifications à la main en font partie ; Reject = annuler jusqu'à la base (Ctrl+Y les rend) ; Ctrl+S enregistre l'aperçu tel quel. L'assistant reçoit une note quand le tableau a changé hors de lui.
+- **Annuler / aperçu** : historique d'états entiers dans le backend (100 étapes, vidé par une session), une étape par tour de l'assistant et par passage dans le panneau de configuration d'un viewer (de l'ouverture à la fermeture ; hors panneau, réglages à moins de 1,5 s). `settings` (panneau ouvert) n'est jamais stocké. Aperçu ouvert par la première modification de l'assistant ; les modifications à la main en font partie ; Reject = une étape (Ctrl+Z rend tout et rouvre l'aperçu) ; Ctrl+S enregistre l'aperçu tel quel. L'assistant reçoit une note quand le tableau a changé hors de lui.
 - Réglages du fournisseur LLM **en mémoire seulement**, à ressaisir à chaque lancement ; un seul bouton « Save and test ». Défaut Claude : `claude-opus-5-5`.
 - **Sessions** : fichier JSON `.rtedash` (onglets, blocs, agencement, description, simulations ouvertes), **sans chemin local**, ni conversation, ni réglages du LLM. Enregistré par défaut dans la racine, à côté des simulations ; **à l'ouverture, le dossier du fichier devient la racine** et les simulations sont rouvertes par leur nom (absentes : graphes en « Unknown table », signalées). Ouvrir remplace le tableau de bord ; conversation remise à zéro. Pas de verrou (chacun travaille sur sa copie). L'assistant n'a pas d'outil de session.
 
@@ -68,7 +68,7 @@
 ## Pièges techniques (à relire avant de toucher au code concerné)
 - **Une connexion DuckDB par vue Perspective** (`hybridHandler.ts`) : une connexion exécute ses requêtes une par une, et une seule connexion bloquait tous les graphes. Fermer une connexion qui a encore une requête en file provoque des `bad_weak_ptr` : les appels en cours sont suivis vue par vue.
 - Le handler hybride et l'adaptateur `NodeApiConnection` s'appuient sur des **interfaces non documentées** de Perspective : à revérifier à chaque mise à jour. Vues à plat en `TEMPORARY VIEW`.
-- Nos tables n'ont pas de `rowid` : le générateur SQL « unordered » est utilisé pour les vues groupées avec fenêtre.
+- Nos tables n'ont pas de `rowid` : le générateur SQL « unordered » sert aux vues avec fenêtre, aux vues avec `split_by` sans `group_by` et aux essais à blanc (`tableDescribe`) ; le générateur standard seulement aux vues groupées sans fenêtre.
 - **Filtres de date** : le viewer envoie des millisecondes ; le handler les convertit en texte UTC.
 - **Min/max des barres d'un Datagrid avec `split_by`** : calculé par le handler sur les colonnes scindées (`viewGetMinMax`).
 - **Fenêtres** : Perspective les calcule avant les filtres ; le backend ajoute à `partition_by` les colonnes filtrées par `==` et celles de `group_by`/`split_by`.
@@ -112,7 +112,9 @@ Depuis la connexion par vue, une série lancée pendant un gros `group_by` répo
 **Assistant** : démo en 30 à 56 s (Qwen, selon la charge du serveur) et 31 à 35 s (Claude), environ 0,20 $ la démo avec Claude ; suites de 4 à 30 s.
 
 ## Outils de développement et de test
-- Configurations de lancement `dev` (données factices), `dev-volume-test` (`C:te-volume-test`) et `dev-volume` (`C:te-volume`).
+- Configurations de lancement `dev` (données factices), `dev-volume-test` (`C:
+te-volume-test`) et `dev-volume` (`C:
+te-volume`).
 - `npm run dev` (navigateur, backend sans rechargement automatique : le relancer après une modification du backend), `npm run dev:electron`, `npm run package`, `npm run gen:data`, `npm run gen:volume -- --out=<racine>`.
 - Fournisseur en dev : `.env.local` (`LLM_KIND`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`) ; `.env.claude` pour Claude. Ignorés par git.
 - Variables de l'exe : `DASHBOARD_DATA_ROOT`, `DASHBOARD_DUCKDB_MEMORY`, `DASHBOARD_DUCKDB_THREADS`, `DASHBOARD_SCREENSHOT` (capture puis fermeture ; échoue parfois avec `UnknownVizError`, problème de session Windows réglé par un redémarrage), `DASHBOARD_SCREENSHOT_DELAY`. Backend de dev : `DASHBOARD_PORT=<port> node src/backend/cli.ts <racine> --static` pour un second backend.

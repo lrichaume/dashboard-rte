@@ -91,7 +91,7 @@ Les choix structurants ont été faits **après mesure** sur des données factic
 - vue groupée : une **table temporaire** (le résultat d'agrégation est petit, et il n'est pas recalculé à chaque défilement) ;
 - **une connexion DuckDB par vue Perspective** : une connexion exécute ses requêtes une par une, et une seule connexion partagée faisait attendre tous les graphes derrière le plus lent.
 
-Le handler corrige aussi les filtres de date (millisecondes converties en littéraux SQL), le min et max des barres de la grille avec `split_by`, et le générateur SQL utilisé pour les fenêtres (`rowid` absent des vues sur fichiers).
+Le handler corrige aussi les filtres de date (millisecondes converties en littéraux SQL), le min et max des barres de la grille avec `split_by`, et le générateur SQL utilisé pour les fenêtres et pour un `split_by` sans `group_by` (`rowid` absent des vues sur fichiers).
 
 **Alternatives écartées** : outils de BI (Superset, Grafana, Power BI) : serveur à déployer, ou pas de pilotage fin par un assistant ; bibliothèque de graphes seule : tout le panneau de configuration à écrire.
 

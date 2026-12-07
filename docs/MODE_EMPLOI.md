@@ -132,7 +132,7 @@ Les modifications de l'assistant s'appliquent tout de suite, mais restent **en a
 - les blocs ajoutés sont entourés en orange (en pointillés pour les blocs modifiés), et un point orange suit le titre des onglets concernés ;
 - les demandes suivantes **affinent l'aperçu** (« mets plutôt des barres », « ajoute un titre ») : il reste ouvert et le bandeau cumule tout ce qui a changé depuis le début ;
 - **Validate** garde les modifications (elles restent annulables une par une avec **Ctrl+Z**) ;
-- **Reject** revient au tableau de bord d'avant l'aperçu, **y compris les modifications faites à la main entre-temps**. **Ctrl+Y** les rétablit en cas d'erreur.
+- **Reject** revient au tableau de bord d'avant l'aperçu, **y compris les modifications faites à la main entre-temps**. En cas d'erreur, **Ctrl+Z** annule le rejet : tout revient d'un coup, et l'aperçu avec son bandeau.
 
 La discussion note la validation ou le rejet. L'assistant est prévenu au message suivant que le tableau de bord a changé (rejet, annulation, modification à la main) et le relit. Une session enregistrée pendant un aperçu contient ce qu'on voit, aperçu compris.
 
