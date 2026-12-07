@@ -43,5 +43,7 @@ Plan et avancement : @docs/POC_PLAN.md
 - Une fonctionnalité de `docs/POC_PLAN.md` à la fois ; pour une fonctionnalité qui touche plusieurs fichiers, proposer un plan avant de coder.
 - Après chaque changement : typecheck et lint. Pour l'interface, vérifier dans le navigateur (capture d'écran) et montrer la preuve (sortie de commande, capture).
 - Petits commits descriptifs sur la branche `poc`. Ne jamais faire de `git push` sans demande. Ne jamais lancer `npm audit fix --force`.
+- Branches : on travaille sur `poc`. `main` ne reçoit une fonctionnalité qu'une fois testée et approuvée par l'utilisatrice, par avance rapide depuis `poc` ; ce merge est fait par l'utilisatrice. `apprentissage` garde l'ancien `main` (apprentissage à la main) : ne pas y toucher.
+- Sur ce poste, git ne joint GitHub qu'avec le magasin de certificats Windows (`http.sslBackend=schannel`) : certificat de l'entreprise.
 - Demander avant d'ajouter une dépendance ; installer en version exacte.
 - À la fin de chaque fonctionnalité, mettre à jour `docs/POC_PLAN.md` (fait, décisions, problèmes connus).
