@@ -37,6 +37,13 @@ export type ColumnInfo = { name: string; type: string };
 /** Floating-point and decimal columns hold measures (e.g. metric_value): their values are never listed. */
 export const isMeasureType = (type: string) => /^(DOUBLE|FLOAT|REAL|DECIMAL)/i.test(type);
 
+/** Date and timestamp columns: their range (first and last value) is given with the schema. */
+export const isDateType = (type: string) => /^(DATE|TIMESTAMP)/i.test(type);
+
+/** First and last value of a date column, as text ("2026-01-01 00:00:00"). */
+export type DateRange = { min: string | null; max: string | null };
+const RANGE_TIMEOUT_MS = 20_000;
+
 function dataFiles(dir: string): Dirent[] {
   return readdirSync(dir, { withFileTypes: true })
     .filter((e) => e.isFile() && path.extname(e.name).toLowerCase() in READERS)
@@ -48,6 +55,8 @@ export class SourceRegistry {
   private readonly conn: NodeApiConnection;
   private readonly folders: OpenFolder[] = [];
   private combined: CombinedInfo[] = [];
+  /** Date ranges of the per-file views (their files do not change while open), by view then column. */
+  private readonly ranges = new Map<string, Promise<Record<string, DateRange>>>();
   /** DDL statements are serialized: two concurrent openFolder calls would race on the combined views. */
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -160,6 +169,46 @@ export class SourceRegistry {
     }
   }
 
+  /**
+   * Range of each date column of a table. Computed per file (Parquet statistics make it fast) and kept while the
+   * file is open; a combined table merges the ranges of its files.
+   */
+  async dateRanges(table: string): Promise<Record<string, DateRange>> {
+    const view = this.viewOf(table);
+    // a combined table: the files of the same name in the opened folders (its label is that name)
+    const combined = this.combined.find((c) => c.table === table);
+    const parts = combined === undefined ? [view] : this.folders.flatMap((f) => f.files.filter((x) => x.base === combined.label).map((x) => x.view));
+    const results = await Promise.all(parts.map((v) => this.fileRanges(v)));
+    const out: Record<string, DateRange> = {};
+    const pick = (a: string | null, b: string | null, f: (x: string, y: string) => boolean) => (a === null ? b : b === null ? a : f(a, b) ? a : b);
+    for (const r of results)
+      for (const [column, range] of Object.entries(r)) {
+        const prev = out[column];
+        out[column] = prev === undefined ? range : { min: pick(prev.min, range.min, (x, y) => x <= y), max: pick(prev.max, range.max, (x, y) => x >= y) };
+      }
+    return out;
+  }
+
+  private fileRanges(view: string): Promise<Record<string, DateRange>> {
+    let p = this.ranges.get(view);
+    if (p === undefined) {
+      p = this.read(async (c) => {
+        const columns = (await c.rows(`DESCRIBE SELECT * FROM ${sqlIdent(view)}`))
+          .filter((r) => isDateType(r.column_type as string))
+          .map((r) => r.column_name as string);
+        if (columns.length === 0) return {};
+        const select = columns.map((col, i) => `CAST(min(${sqlIdent(col)}) AS VARCHAR) AS lo${i}, CAST(max(${sqlIdent(col)}) AS VARCHAR) AS hi${i}`).join(", ");
+        const [row] = await c.rows(`SELECT ${select} FROM ${sqlIdent(view)}`);
+        const text = (v: unknown) => (typeof v === "string" ? v : null); // CAST(... AS VARCHAR)
+        return Object.fromEntries(columns.map((col, i) => [col, { min: text(row[`lo${i}`]), max: text(row[`hi${i}`]) }]));
+      }, RANGE_TIMEOUT_MS);
+      this.ranges.set(view, p);
+      // a failure (timeout) is not kept: tried again next time
+      p.catch(() => this.ranges.delete(view));
+    }
+    return p;
+  }
+
   /** Runs a read query on a short-lived connection, interrupted after `timeoutMs`. */
   private async read<T>(fn: (c: NodeApiConnection) => Promise<T>, timeoutMs: number): Promise<T> {
     const c = await this.connect();
@@ -237,7 +286,10 @@ export class SourceRegistry {
       const [folder] = this.folders.splice(index, 1);
       // combined views first: they reference the per-file views
       await this.rebuildCombined();
-      for (const f of folder.files) await this.conn.run(`DROP VIEW IF EXISTS ${sqlIdent(f.view)}`);
+      for (const f of folder.files) {
+        await this.conn.run(`DROP VIEW IF EXISTS ${sqlIdent(f.view)}`);
+        this.ranges.delete(f.view);
+      }
       return null;
     });
   }

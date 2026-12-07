@@ -36,6 +36,10 @@ const BASE_PROMPT = `You are the assistant of a dashboard application on energy 
 - A text must not contain data values you have not seen; describe what the charts show (tables, filters, choices made), not their numbers.
 - A text alone on its row fits its content (height "auto" in get_dashboard): do not resize it unless the user asks (resize_block height "auto" makes it fit again).
 
+# Dates
+- Never assume a year, and never take the current year: the data may be about any year. get_schema gives the range of each date column (first and last value): use the years found there.
+- A month, a season, a day of the week or an hour named without a year (e.g. "January", "winter", "weekends") is a filter on that part of the date, whatever the year: a computed column such as month("view_date"), then a filter on it (e.g. == 1 for January). Use a date range only when the user gives dates or a year.
+
 # Interpreting names
 - The user may name things that are not columns (a country, a region, a technology...). Infer the mapping from how the values are named (e.g. location codes), group several values of the same entity with an "in" filter when that makes sense, give tabs readable names that also show the values used, e.g. "France (fr_node)", so that the user can check the mapping, and state the mapping in your answer. Each tab title must match the values filtered by its charts.
 - Ask a clarification question (without calling tools) only when you are really blocked, e.g. when no value matches at all.

@@ -8,7 +8,7 @@ import type { FolderInfo } from "../../shared/api.ts";
 import type { PluginCatalog } from "../../shared/plugins.ts";
 import { LAYOUT, MAX_TEXT, type AppState, type Block, type ChartBlock } from "../../shared/state.ts";
 import type { ToolDefinition } from "../llm/types.ts";
-import { isMeasureType, type SourceRegistry } from "../sources.ts";
+import { isMeasureType, type DateRange, type SourceRegistry } from "../sources.ts";
 import { styleSchema } from "./catalog.ts";
 import { chartConfig, chartSummary, SPEC_PROPERTIES, type ChartContext } from "./chartSpec.ts";
 import { ToolError } from "./errors.ts";
@@ -97,13 +97,25 @@ const getSchema: Tool = {
     name: "get_schema",
     description:
       'Columns of a table with their types. "measure" columns (floating-point) hold the values to plot (aggregate them); ' +
-      '"dimension" columns can be used in group_by, split_by and filters, and their values listed with distinct_values.',
+      '"dimension" columns can be used in group_by, split_by and filters, and their values listed with distinct_values. ' +
+      "Date and timestamp columns come with their range (first and last value): read the years of the data there.",
     parameters: object({ table: tableParam }, ["table"]),
   },
   run: async (input, host) => {
     const table = str(input, "table");
-    const columns = await host.sources().schema(table);
-    return { table, columns: columns.map((c) => ({ name: c.name, type: c.type, role: isMeasureType(c.type) ? "measure" : "dimension" })) };
+    const sources = host.sources();
+    const columns = await sources.schema(table);
+    // the range is a help: a table too large to read in time still gets its schema
+    const ranges: Record<string, DateRange> = await sources.dateRanges(table).catch(() => ({}));
+    return {
+      table,
+      columns: columns.map((c) => ({
+        name: c.name,
+        type: c.type,
+        role: isMeasureType(c.type) ? "measure" : "dimension",
+        ...(c.name in ranges ? { range: ranges[c.name] } : {}),
+      })),
+    };
   },
 };
 
