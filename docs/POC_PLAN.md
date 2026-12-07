@@ -5,7 +5,14 @@
 ## État (07/12)
 - **0.2.1 livrée** au client le 04/12 (zip avec le dossier `Documentation` : mode d'emploi, visite guidée, architecture, comparatif des LLM).
 - **0.3.0 : sessions enregistrées**, testée et approuvée par l'utilisatrice, fusionnée dans `main`. Zip non reconstruit.
-- **Prochaine échéance : démo client le vendredi 11/12.** Le client a demandé de nouvelles fonctionnalités : certaines sont prioritaires pour la démo, les autres viendront si le temps le permet. Organisation de la semaine à décider.
+- **Prochaine échéance : démo le vendredi 11/12 à 10 h 30**, devant la branche DIA² de RTE (déploiement de l'IA), qui décide de la suite du projet. Pilotée par l'utilisatrice, avec Qwen 3.6 (Claude possible : environ 15 $ de crédit), sur le **jeu de volume** (`C:\rte-volume`). Livraison ensuite en **0.4.0**.
+- **Fil de la démo** : volume rapide ; « voici notre rapport » (HTML R Markdown d'exemple, hors dépôt : `..\..\RapportHTML\RapportHTML\Rapport analyse MonEtude.html`) joint, l'assistant en refait une section sur nos données ; aperçu, correction, validation ; annulation ; compteur de tokens ; session ; feuille de route. Arguments pour DIA² : LLM interne, garde-fous, coût mesuré, outil général.
+- **Plan de la semaine** (une session par fonctionnalité, l'une après l'autre) :
+  - lundi 07 : données de volume réalistes (saisons, profils, prix, défaillance rare) et régénération ; essai de graphes du rapport avec Qwen ; Qwen 3.6 et les images ;
+  - mercredi 09 : annuler / rétablir (toutes les modifications) ; aperçu des changements de l'assistant (appliqués, bandeau « Valider / Rejeter », les prompts suivants itèrent dessus) ; compteur de tokens ; chat agrandissable ;
+  - jeudi 10 : pièce jointe texte ou HTML (structure des graphes extraite, sans valeurs ; avertissement si Claude), image si Qwen la lit ; documentation, exe 0.4.0, répétition complète.
+  - Après la démo : bibliothèque de graphes (« skills » tirés des rapports et du Bilan prévisionnel) ; comparaison avant/après de l'aperçu.
+- **Rapport d'exemple** (59 graphes Plotly, 11 tableaux) : environ 45 graphes faisables (barres par pays ou filière, profils mois/heure, saisons, heatmaps, séries). Impossibles aujourd'hui : monotones, épisodes par durée, quantiles (fonctions de fenêtre) ; absents des données : capacités installées, H2, modulation nucléaire (échanges : `FLOW_LIN` sur `xx_fr_link`, seulement dans les petites vues). Nommage des échanges et des capacités demandé au client le 07/12.
 - Scénario de démo d'origine (réussi avec Qwen et Claude, dans l'exe) :
   > « Charge-moi le dossier Simu 1 et le dossier Simu 2, et crée-moi un onglet par pays avec, dans chaque onglet, la consommation (metric_id = load) pour les deux simus. »
 
@@ -16,7 +23,7 @@
 - **0.3.0** : sessions `.rtedash` (menu Session, Ctrl+S, description modifiable), partagées avec les dossiers de simulation.
 
 ## Reste à faire
-- Reconstruire le zip 0.3.0 avant de le livrer ; mettre sa date dans la section « Versions » du mode d'emploi.
+- Zip à livrer après la démo en 0.4.0 (sessions comprises) ; mettre sa date dans la section « Versions » du mode d'emploi.
 - `docs/PLAN_TEST.md` : plan de test interne de l'exe du 03/12, non mis à jour (il dit encore que rien n'est sauvegardé). À refaire si l'exe est retesté avant la démo.
 - **CSV : deux défauts non corrigés** (voir « Problèmes connus »). Il faut aussi connaître le format exact des CSV du client.
 - Chez le client : vérifier son serveur Qwen 3.8 (appels d'outils, certificat de son autorité dans le magasin Windows) et la réaction de sa politique informatique à l'exe non signé.
