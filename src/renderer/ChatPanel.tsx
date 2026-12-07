@@ -1,6 +1,6 @@
 // Right panel: conversation with the assistant (our own panel, not the viewer's built-in agent). The run
 // happens in the backend; this panel sends messages and shows the entries pushed by the backend.
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { ChatEntry, ProviderInfo, TokenUsage } from "../shared/api.ts";
 import { api, useAssistant } from "./api.ts";
 import { Inline } from "./markdown.tsx";
@@ -65,6 +65,28 @@ function Entry({ entry }: { entry: ChatEntry }) {
   }
 }
 
+// Panel size: a preference of this browser (or of the Electron app), not part of the dashboard or of sessions.
+const DEFAULT_WIDTH = 360;
+const MIN_WIDTH = 280;
+const MAX_SHARE = 0.7;
+const WIDE_SHARE = 0.5;
+const WIDTH_KEY = "chat.width";
+const COLLAPSED_KEY = "chat.collapsed";
+
+function storedWidth(): number {
+  const n = Number(localStorage.getItem(WIDTH_KEY));
+  return Number.isFinite(n) && n >= MIN_WIDTH ? n : DEFAULT_WIDTH;
+}
+
+/** Room kept for the sources panel (250 px) and the dashboard. */
+const KEEP_LEFT = 600;
+
+/** Width within the limits of the current window. */
+function clamp(width: number): number {
+  const max = Math.min(window.innerWidth * MAX_SHARE, window.innerWidth - KEEP_LEFT);
+  return Math.round(Math.max(MIN_WIDTH, Math.min(width, max)));
+}
+
 export function ChatPanel() {
   const assistant = useAssistant();
   const [provider, setProvider] = useState<ProviderInfo | null | undefined>(undefined);
@@ -72,6 +94,12 @@ export function ChatPanel() {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | undefined>(undefined);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const [width, setWidth] = useState(storedWidth);
+  /** Width before the ⤢ button widened the panel (undefined: not widened). */
+  const [beforeWide, setBeforeWide] = useState<number | undefined>(undefined);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "true");
+  const [, setWindowWidth] = useState(window.innerWidth);
   const busy = assistant?.busy ?? false;
   const entries = assistant?.entries ?? [];
   const usage = assistant?.usage;
@@ -90,11 +118,28 @@ export function ChatPanel() {
     );
   }, []);
 
+  // the width limit follows the window
+  useEffect(() => {
+    const onResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  useEffect(() => localStorage.setItem(WIDTH_KEY, String(width)), [width]);
+  useEffect(() => localStorage.setItem(COLLAPSED_KEY, String(collapsed)), [collapsed]);
+
+  // the message box grows with its text (up to a third of the window: CSS max-height), then scrolls
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (input === null) return;
+    input.style.height = "auto";
+    input.style.height = `${input.scrollHeight + 2}px`;
+  }, [text, width, collapsed]);
+
   // keep the latest entry in view
   useEffect(() => {
     const list = listRef.current;
     if (list) list.scrollTop = list.scrollHeight;
-  }, [entries.length]);
+  }, [entries.length, collapsed]);
 
   const run = (p: Promise<unknown>) => {
     setError(undefined);
@@ -115,8 +160,58 @@ export function ChatPanel() {
   const configured = provider !== null && provider !== undefined;
   const settingsOpen = showSettings;
 
+  // dragging the left edge: the panel is the rightmost one, its width is the distance to the window's right edge
+  const onResizeStart = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const handle = e.currentTarget;
+    handle.setPointerCapture(e.pointerId);
+    const move = (m: globalThis.PointerEvent) => setWidth(clamp(window.innerWidth - m.clientX));
+    const end = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", end);
+      document.body.classList.remove("resizing-chat");
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+    document.body.classList.add("resizing-chat");
+    setBeforeWide(undefined);
+  };
+  const toggleWide = () => {
+    if (beforeWide === undefined) {
+      setBeforeWide(width);
+      setWidth(clamp(window.innerWidth * WIDE_SHARE));
+    } else {
+      setWidth(beforeWide);
+      setBeforeWide(undefined);
+    }
+  };
+
+  if (collapsed)
+    return (
+      <aside className="chat collapsed">
+        <button title="Show the assistant" onClick={() => setCollapsed(false)}>
+          «
+        </button>
+        <span className="chat-collapsed-label" onClick={() => setCollapsed(false)}>
+          Assistant{busy ? " (working...)" : ""}
+        </span>
+      </aside>
+    );
+
   return (
-    <aside className="chat">
+    <aside className="chat" style={{ width: clamp(width) }}>
+      <div
+        className="chat-resize"
+        title="Drag to resize the assistant panel (double-click: default width)"
+        onPointerDown={onResizeStart}
+        onDoubleClick={() => {
+          setWidth(DEFAULT_WIDTH);
+          setBeforeWide(undefined);
+        }}
+      />
       <div className="chat-header">
         <h2>Assistant</h2>
         <span className="hint" title={configured ? `${provider.model} at ${provider.baseUrl}` : undefined}>
@@ -132,6 +227,12 @@ export function ChatPanel() {
         </button>
         <button className="link" title="Start a new conversation" disabled={entries.length === 0} onClick={() => run(api.request("assistantReset", {}))}>
           New
+        </button>
+        <button className="icon" title={beforeWide === undefined ? "Widen the assistant panel" : "Restore the assistant panel's width"} onClick={toggleWide}>
+          ⤢
+        </button>
+        <button className="icon" title="Hide the assistant panel" onClick={() => setCollapsed(true)}>
+          »
         </button>
       </div>
       {settingsOpen && (
@@ -160,6 +261,7 @@ export function ChatPanel() {
       )}
       <div className="chat-input">
         <textarea
+          ref={inputRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
