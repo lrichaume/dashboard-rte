@@ -111,6 +111,7 @@ Tant qu'aucun fournisseur n'est configuré, l'écran de réglages est ouvert ; e
 - « Ajoute à côté une heatmap de la consommation de la France : la date en X, l'heure de la journée en Y. »
 - « Regroupe les graphes de l'Allemagne, de l'Espagne et de l'Italie dans un seul onglet, deux par ligne, et supprime les onglets devenus vides. »
 - « Dans l'onglet de la France, ajoute au-dessus du graphe un titre et une phrase qui explique ce qu'il montre. »
+- « Combien y a-t-il de scénarios dans chacune des simus ? » (l'assistant compte les valeurs distinctes d'une colonne, sans lire les mesures).
 
 D'autres exemples (calculs, tableaux de synthèse, mise en forme), avec le résultat attendu, sont dans la visite guidée.
 
@@ -150,6 +151,7 @@ Le LLM reçoit la structure des données (noms des tables et des colonnes, codes
 - Une couleur se règle par colonne, pas par courbe : pour une couleur par simulation, l'assistant réorganise le graphe (une colonne calculée par simulation).
 - Des fichiers CSV d'une autre structure que celle décrite à la section 2 peuvent être mal lus. Dans ce cas, `metric_value` peut ne plus être reconnue comme une mesure, et **l'assistant peut alors en lire les valeurs**. Ne pas utiliser l'assistant avec de tels fichiers.
 - Un bloc de texte vide s'ouvre en modification à chaque affichage.
+- Annuler ou rétablir la modification d'un graphe relance son calcul : sur un graphe regroupé de plusieurs milliards de lignes, comme à sa création, cela peut prendre de quelques secondes à une vingtaine de secondes.
 - **Ctrl+Z** moins d'un tiers de seconde après un réglage dans le panneau de Perspective annule la modification précédente, et le réglage est perdu (il n'était pas encore pris en compte).
 - Heatmap : quand l'axe vertical porte des nombres (par exemple les heures de 0 à 23), l'infobulle ne s'affiche pas sur une partie des cases (à partir de 10). Défaut de Perspective, sans effet sur le dessin du graphe. L'assistant l'évite en écrivant ces valeurs en texte (« 00 » à « 23 ») ; pour une heatmap faite à la main, faire de même avec une colonne calculée, par exemple `lpad(CAST(hour("view_date") AS VARCHAR), 2, '0')`.
 

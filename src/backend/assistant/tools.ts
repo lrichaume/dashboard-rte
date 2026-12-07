@@ -111,8 +111,10 @@ const distinctValues: Tool = {
   definition: {
     name: "distinct_values",
     description:
-      "Distinct values of a dimension column (sorted, at most `limit`), optionally only among the rows where other columns equal given values " +
-      '(e.g. metric_location values where metric_id = "LOAD"). Not available for measure columns. Slow on very large tables: prefer narrowing conditions.',
+      "Distinct values of a dimension column (sorted, at most `limit`) and their exact number (`count`, even when more values exist than are listed), " +
+      'optionally only among the rows where other columns equal given values (e.g. metric_location values where metric_id = "LOAD"). ' +
+      "Use `count` to answer \"how many\" questions (e.g. how many scenarios in each simu: one call per simu on the combined table, where simu = <name>). " +
+      "Not available for measure columns. Slow on very large tables: prefer narrowing conditions.",
     parameters: object(
       {
         table: tableParam,
@@ -143,12 +145,13 @@ const distinctValues: Tool = {
     const limit = input.limit === undefined ? DISTINCT_DEFAULT : input.limit;
     if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > DISTINCT_MAX)
       throw new ToolError(`"limit" must be an integer between 1 and ${DISTINCT_MAX}`);
-    const { values, truncated } = await host.sources().distinctValues(table, column, where, limit, DISTINCT_TIMEOUT_MS);
+    const { values, truncated, total } = await host.sources().distinctValues(table, column, where, limit, DISTINCT_TIMEOUT_MS);
     return {
       table,
       column,
+      count: total,
       values: values.map((v) => (typeof v === "string" && v.length > MAX_VALUE_CHARS ? `${v.slice(0, MAX_VALUE_CHARS)}...` : v)),
-      ...(truncated ? { truncated: true, note: `only the first ${limit} values are listed` } : {}),
+      ...(truncated ? { truncated: true, note: `${total} distinct values in all; only the first ${values.length} are listed` } : {}),
     };
   },
 };

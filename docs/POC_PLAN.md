@@ -112,6 +112,7 @@ Depuis la connexion par vue, une série lancée pendant un gros `group_by` répo
 **Assistant** : démo en 30 à 56 s (Qwen, selon la charge du serveur) et 31 à 35 s (Claude), environ 0,20 $ la démo avec Claude ; suites de 4 à 30 s.
 
 ## Outils de développement et de test
+- Configurations de lancement `dev` (données factices), `dev-volume-test` (`C:te-volume-test`) et `dev-volume` (`C:te-volume`).
 - `npm run dev` (navigateur, backend sans rechargement automatique : le relancer après une modification du backend), `npm run dev:electron`, `npm run package`, `npm run gen:data`, `npm run gen:volume -- --out=<racine>`.
 - Fournisseur en dev : `.env.local` (`LLM_KIND`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`) ; `.env.claude` pour Claude. Ignorés par git.
 - Variables de l'exe : `DASHBOARD_DATA_ROOT`, `DASHBOARD_DUCKDB_MEMORY`, `DASHBOARD_DUCKDB_THREADS`, `DASHBOARD_SCREENSHOT` (capture puis fermeture ; échoue parfois avec `UnknownVizError`, problème de session Windows réglé par un redémarrage), `DASHBOARD_SCREENSHOT_DELAY`. Backend de dev : `DASHBOARD_PORT=<port> node src/backend/cli.ts <racine> --static` pour un second backend.

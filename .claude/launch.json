@@ -14,6 +14,13 @@
       "runtimeArgs": ["concurrently", "-k", "-n", "api,web", "node --use-system-ca --env-file-if-exists=.env.local src/backend/cli.ts C:/rte-volume-test", "vite"],
       "port": 5173,
       "url": "http://127.0.0.1:5173"
+    },
+    {
+      "name": "dev-volume",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["concurrently", "-k", "-n", "api,web", "node --use-system-ca --env-file-if-exists=.env.local src/backend/cli.ts C:/rte-volume", "vite"],
+      "port": 5173,
+      "url": "http://127.0.0.1:5173"
     }
   ]
 }

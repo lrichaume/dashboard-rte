@@ -96,7 +96,7 @@ export class SourceRegistry {
     where: { column: string; value: string | number | boolean }[],
     limit: number,
     timeoutMs: number,
-  ): Promise<{ values: Json[]; truncated: boolean }> {
+  ): Promise<{ values: Json[]; truncated: boolean; total: number }> {
     const view = this.viewOf(table);
     const columns = await this.schema(table);
     const typeOf = (name: string) => {
@@ -110,13 +110,14 @@ export class SourceRegistry {
       // compared as text: the value comes from the LLM and the column type may differ between files
       return `CAST(${sqlIdent(w.column)} AS VARCHAR) = ?`;
     });
+    // the number of distinct values comes with them (window over the distinct values: one read of the data)
     const sql =
-      `SELECT DISTINCT ${sqlIdent(column)} AS v FROM ${sqlIdent(view)}` +
+      `SELECT v, count(*) OVER () AS total FROM (SELECT DISTINCT ${sqlIdent(column)} AS v FROM ${sqlIdent(view)}` +
       (conditions.length > 0 ? ` WHERE ${conditions.join(" AND ")}` : "") +
-      ` ORDER BY 1 NULLS LAST LIMIT ${limit + 1}`;
+      `) ORDER BY 1 NULLS LAST LIMIT ${limit}`;
     const rows = await this.read((c) => c.rows(sql, where.map((w) => String(w.value))), timeoutMs);
-    const values = rows.map((r) => r.v);
-    return { values: values.slice(0, limit), truncated: values.length > limit };
+    const total = rows.length === 0 ? 0 : Number(rows[0].total);
+    return { values: rows.map((r) => r.v), truncated: total > rows.length, total };
   }
 
   /**
