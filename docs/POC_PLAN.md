@@ -5,12 +5,12 @@
 ## État (07/12)
 - **0.2.1 livrée** au client le 04/12 (zip avec le dossier `Documentation` : mode d'emploi, visite guidée, architecture, comparatif des LLM).
 - **0.3.0 : sessions enregistrées**, testée et approuvée par l'utilisatrice, fusionnée dans `main`. Zip non reconstruit.
-- **0.4.0 en cours sur `poc`** : annuler / rétablir, aperçu de l'assistant et compteur de tokens faits (07/12, avant la date prévue), Ctrl+Z / Ctrl+Y vérifiés dans Electron par l'utilisatrice ; reste à la tester en entier.
+- **0.4.0 en cours sur `poc`** : annuler / rétablir, aperçu de l'assistant, compteur de tokens et chat agrandissable faits (07/12, avant la date prévue), Ctrl+Z / Ctrl+Y vérifiés dans Electron par l'utilisatrice ; reste à la tester en entier.
 - **Prochaine échéance : démo le vendredi 11/12 à 10 h 30**, devant la branche DIA² de RTE (déploiement de l'IA), qui décide de la suite du projet. Pilotée par l'utilisatrice, avec Qwen 3.6 (Claude possible : environ 15 $ de crédit), sur le **jeu de volume** (`C:\rte-volume`). Livraison ensuite en **0.4.0**.
 - **Fil de la démo** : volume rapide ; « voici notre rapport » (HTML R Markdown d'exemple, hors dépôt : `..\..\RapportHTML\RapportHTML\Rapport analyse MonEtude.html`) joint, l'assistant en refait une section sur nos données ; aperçu, correction, validation ; annulation ; compteur de tokens ; session ; feuille de route. Arguments pour DIA² : LLM interne, garde-fous, coût mesuré, outil général.
 - **Plan de la semaine** (une session par fonctionnalité, l'une après l'autre) :
   - lundi 07 : données de volume réalistes (saisons, profils, prix, défaillance rare) et régénération ; essai de graphes du rapport avec Qwen ; Qwen 3.6 et les images ;
-  - mercredi 09 : chat agrandissable (annuler / rétablir, aperçu et compteur de tokens : faits le 07/12) ;
+  - mercredi 09 : avancé au 07/12 (annuler / rétablir, aperçu, compteur de tokens, chat agrandissable : faits) ;
   - jeudi 10 : pièce jointe texte ou HTML (structure des graphes extraite, sans valeurs ; avertissement si Claude), image si Qwen la lit ; documentation, exe 0.4.0, répétition complète.
   - Après la démo : bibliothèque de graphes (« skills » tirés des rapports et du Bilan prévisionnel) ; comparaison avant/après de l'aperçu.
 - **Rapport d'exemple** (59 graphes Plotly, 11 tableaux) : environ 45 graphes faisables (barres par pays ou filière, profils mois/heure, saisons, heatmaps, séries). Impossibles aujourd'hui : monotones, épisodes par durée, quantiles (fonctions de fenêtre) ; absents des sorties (non reproduits, accord de la cliente) : capacités installées, modulation nucléaire ; besoin d'une jointure entre vues : les 3 graphes d'échanges en défaillance (voir « Tables croisées »).
@@ -25,7 +25,7 @@
 - **0.2.0** : blocs de texte (Markdown restreint) ; placement au-dessus et en dessous d'un bloc par l'assistant.
 - **0.2.1** : hauteur automatique des textes ; « Fit to window height » et « Fit to content » ; axe vertical des heatmaps en texte ; correction d'une fuite indirecte (avertissement de mélange).
 - **0.3.0** : sessions `.rtedash` (menu Session, Ctrl+S, description modifiable), partagées avec les dossiers de simulation.
-- **0.4.0** (en cours) : annuler / rétablir (`↶` `↷`, Ctrl+Z, Ctrl+Y) ; aperçu des modifications de l'assistant (bandeau Validate / Reject) ; compteur de tokens (par demande et par conversation).
+- **0.4.0** (en cours) : annuler / rétablir (`↶` `↷`, Ctrl+Z, Ctrl+Y) ; aperçu des modifications de l'assistant (bandeau Validate / Reject) ; compteur de tokens (par demande et par conversation) ; panneau de l'assistant redimensionnable, élargi (`⤢`) ou replié (`»`).
 
 ## Reste à faire
 - Zip à livrer après la démo en 0.4.0 (sessions comprises) ; mettre sa date dans la section « Versions » du mode d'emploi.

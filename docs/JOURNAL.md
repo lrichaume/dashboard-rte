@@ -824,3 +824,14 @@ te-volume` (nouvelle configuration de lancement `dev-volume`) : « Ouvre Simu 1 
   - fin de tour : entrée `usage` dans la discussion (après la réponse ou l'erreur) ; `AssistantInfo.usage` : total de la conversation, remis à zéro par `reset`.
 - **Interface** : ligne grise sous chaque tour (« 2 calls · 18k in · 158 out »), total « Σ 36k tokens » dans l'en-tête ; infobulles avec les nombres exacts, la part en cache, les appels sans comptage.
 - **Vérifié** : typecheck et lint sans erreur ; navigateur avec Qwen (données factices) : « Quelles simulations sont disponibles ? » → 2 appels, 17 573 tokens d'entrée, 158 de sortie (la consigne et la description des outils pèsent environ 8 700 tokens par appel) ; seconde demande → Σ 36k ; **New** → ligne et total retirés. Qwen ne renvoie pas de tokens en cache.
+
+### 0.4.0 : panneau de l'assistant agrandissable (07/12)
+
+- **Besoin** : lire de longues réponses et la suite des actions pendant la démo, coller de longues demandes (et bientôt une pièce jointe), ou au contraire donner toute la largeur au tableau de bord.
+- **Fait** (dans `ChatPanel` et `index.css` seulement) :
+  - bord gauche à tirer (`pointer capture`, largeur = distance au bord droit de la fenêtre), double-clic : 360 px ; pendant le glisser, les viewers ne reçoivent pas le pointeur et le texte n'est pas sélectionné (classe `resizing-chat` sur `body`) ;
+  - `⤢` : moitié de la fenêtre, puis largeur d'avant ; `»` : bande de 28 px (« Assistant (working...) » pendant un tour), un clic la rouvre ;
+  - limites : 280 px au moins, au plus 70 % de la fenêtre **et** de quoi laisser 600 px au panneau Sources et au tableau de bord (sur 1 024 px, 70 % ne laissait que 57 px au tableau de bord : vu au premier essai) ; recalculées quand la fenêtre change de taille ;
+  - champ de saisie à hauteur automatique, au plus un tiers de la hauteur de la fenêtre, puis défilement (poignée de redimensionnement retirée) ;
+  - largeur et état replié dans `localStorage` : préférences du poste, ni dans l'état, ni dans les sessions, ni annulables.
+- **Vérifié** : typecheck et lint sans erreur ; navigateur (données factices, un graphe ouvert) : glisser de 360 à 525 px → viewer resserré (358 → 193 px), valeur gardée après rechargement mais ramenée à 424 px sur une fenêtre de 1 024 px ; `»` → bande de 29 px et viewer sur toute la largeur, réouverture ; champ de saisie de 81 à 263 px avec 12 lignes puis défilement, 81 px une fois vidé ; fenêtre de 1 600 px : `⤢` → 800 px (viewer 494 px), double-clic → 360 px.

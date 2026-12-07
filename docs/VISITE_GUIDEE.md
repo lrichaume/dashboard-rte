@@ -304,7 +304,7 @@ Essayer les graphes et les questions qui vous seraient utiles au quotidien.
 - [ ] Fait
 - Remarques :
 
-## E. Consommation du LLM
+## E. Le panneau de l'assistant
 
 ### 22. Compteur de tokens
 
@@ -316,6 +316,24 @@ Essayer les graphes et les questions qui vous seraient utiles au quotidien.
 1. La ligne indique le nombre d'appels au modèle et les tokens envoyés et produits (par exemple « 3 calls · 25k in · 600 out ») ; l'infobulle donne les nombres exacts.
 2. **Σ** donne le total de la conversation, plus grand que celui d'une seule demande.
 3. **New** vide la discussion et retire **Σ** ; après la nouvelle demande, **Σ** revient avec le seul total de cette demande (environ 18k tokens avec Qwen pour une question simple : la consigne et la description des outils sont envoyées à chaque appel).
+
+- [ ] Fait
+- Remarques :
+
+### 23. Taille du panneau
+
+1. Tirer le bord gauche du panneau de l'assistant vers la gauche, puis double-cliquer sur ce bord.
+2. Cliquer sur `⤢` dans l'en-tête de la discussion, puis de nouveau sur `⤢`.
+3. Cliquer sur `»`, puis sur la bande « Assistant » à droite.
+4. Écrire dans le champ de saisie plusieurs lignes (**Maj+Entrée** pour passer à la ligne), sans envoyer, puis les effacer.
+5. Élargir le panneau, fermer l'application et la relancer.
+
+**Attendu** :
+1. Le panneau s'élargit et les graphes se resserrent ; le double-clic lui rend sa largeur d'origine.
+2. Le panneau prend la moitié de la fenêtre (moins sur un petit écran : le tableau de bord garde au moins 350 px), puis reprend sa largeur.
+3. Le panneau se replie en une bande étroite et le tableau de bord prend toute la largeur ; un clic le rouvre, avec la discussion intacte.
+4. Le champ grandit avec le texte, puis défile ; il reprend sa taille une fois vidé.
+5. Le panneau garde sa largeur.
 
 - [ ] Fait
 - Remarques :
