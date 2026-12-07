@@ -87,7 +87,7 @@ export type ApiMethods = {
   redo: { params: Record<string, never>; result: null };
   /** Keeps the assistant's changes: the preview ends. */
   validatePreview: { params: Record<string, never>; result: null };
-  /** Back to the dashboard before the assistant's changes (redo brings them back). */
+  /** Back to the dashboard before the assistant's changes, in one undo step (undo brings them back and reopens the preview). */
   rejectPreview: { params: Record<string, never>; result: null };
   /**
    * `action`: an Action (actions.ts), checked by the backend. `group` (viewer changes): changes with the same group

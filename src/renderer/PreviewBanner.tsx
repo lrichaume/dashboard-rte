@@ -33,7 +33,7 @@ export function PreviewBanner({ preview, busy, run }: Props) {
         </button>
         <button
           disabled={busy}
-          title="Back to the dashboard before the assistant's changes (Ctrl+Y brings them back)"
+          title="Back to the dashboard before the assistant's changes (Ctrl+Z brings them back)"
           onClick={() => run(api.request("rejectPreview", {}))}
         >
           Reject

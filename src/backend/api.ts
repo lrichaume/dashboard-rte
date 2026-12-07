@@ -149,7 +149,7 @@ export class ApiServer {
       rejectPreview: () =>
         this.history(() => {
           this.state.rejectPreview();
-          this.assistant.notice("Changes rejected: the dashboard is back to before them (Ctrl+Y brings them back).");
+          this.assistant.notice("Changes rejected: the dashboard is back to before them (Ctrl+Z brings them back).");
         }),
       getProvider: () => Promise.resolve(this.llm.info()),
       setProvider: (p) => Promise.resolve(this.llm.set(p)),

@@ -5,7 +5,7 @@
 //   step costs little). select_tab and a viewer's normalization of its config ("baseline") are not steps;
 //   successive changes of one viewer, and all the changes of one assistant run, make one step each;
 // - the assistant's preview: the state before the assistant's first change ("base"), kept until the user
-//   validates (the changes stay) or rejects them (back to the base; redo brings them back).
+//   validates (the changes stay) or rejects them (back to the base, in one undo step that reopens the preview).
 import { randomUUID } from "node:crypto";
 import { applyAction, parseAction, type Action, type ActionOutput } from "../shared/actions.ts";
 import type { HistoryInfo, PreviewInfo } from "../shared/api.ts";
@@ -24,8 +24,11 @@ const VIEWER_MERGE_MS = 1500;
  */
 export type ChangeSource = { kind: "ui"; group?: string } | { kind: "assistant"; run: number; prompt: string };
 
-/** One undo (redo) step: the state to go back (forward) to, and what the step did. */
-type Step = { state: AppState; label: string };
+/**
+ * One undo (redo) step: the state to go back (forward) to, and what the step did. `preview` (rejecting the
+ * assistant's changes, and undoing that): the preview's base once there (null: no preview).
+ */
+type Step = { state: AppState; label: string; preview?: AppState | null };
 
 const LABELS: Record<Action["type"], string> = {
   create_tab: "new tab",
@@ -189,8 +192,9 @@ export class AppStateStore {
           if (r === undefined) done.set(s, (r = rebaseChart(s, block.id, block.config, action.config)));
           return r;
         };
-        this.undoSteps = this.undoSteps.map((s) => ({ ...s, state: rebase(s.state) }));
-        this.redoSteps = this.redoSteps.map((s) => ({ ...s, state: rebase(s.state) }));
+        const rebaseStep = (s: Step): Step => ({ ...s, state: rebase(s.state), ...(s.preview ? { preview: rebase(s.preview) } : {}) });
+        this.undoSteps = this.undoSteps.map(rebaseStep);
+        this.redoSteps = this.redoSteps.map(rebaseStep);
         if (this.base !== undefined) this.base = rebase(this.base);
       }
     } else if (action.type !== "select_tab") {
@@ -235,9 +239,10 @@ export class AppStateStore {
     const to = redo ? this.undoSteps : this.redoSteps;
     const step = from.pop();
     if (step === undefined) throw new Error(redo ? "nothing to redo" : "nothing to undo");
-    to.push({ state: this.state, label: step.label });
-    // back to the preview's base: the preview is over (undoing all of it is rejecting it)
-    if (step.state === this.base) this.base = undefined;
+    to.push({ state: this.state, label: step.label, ...(step.preview === undefined ? {} : { preview: this.base ?? null }) });
+    // a rejection undone (redone) reopens (closes) the preview; back to the preview's base, the preview is over
+    if (step.preview !== undefined) this.base = step.preview ?? undefined;
+    else if (step.state === this.base) this.base = undefined;
     this.state = withRevisions(this.state, step.state);
     this.lastKey = undefined;
     this.outside++;
@@ -253,24 +258,15 @@ export class AppStateStore {
   }
 
   /**
-   * Back to the state before the assistant's changes, including the user's own changes made since: the steps are
-   * undone one by one, so that redo brings them back.
+   * Back to the state before the assistant's changes, including the user's own changes made since. One undo step:
+   * undoing it brings everything back at once and reopens the preview.
    */
   rejectPreview() {
     const base = this.base;
     if (base === undefined) throw new Error("no assistant changes to reject");
-    if (this.undoSteps.some((s) => s.state === base)) {
-      let last: AppState = this.state;
-      for (let step = this.undoSteps.pop(); step !== undefined; step = this.undoSteps.pop()) {
-        this.redoSteps.push({ state: last, label: step.label });
-        last = step.state;
-        if (step.state === base) break;
-      }
-    } else {
-      // the base has left the history (more than MAX_HISTORY steps since): one step back to it
-      this.undoSteps.push({ state: this.state, label: "assistant changes" });
-      this.redoSteps = [];
-    }
+    this.undoSteps.push({ state: this.state, label: "reject assistant changes", preview: base });
+    if (this.undoSteps.length > MAX_HISTORY) this.undoSteps.shift();
+    this.redoSteps = [];
     this.base = undefined;
     this.state = withRevisions(this.state, base);
     this.lastKey = undefined;
