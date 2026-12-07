@@ -1,6 +1,7 @@
 // One chart block: a <perspective-viewer> on a backend table, kept in sync with the application state.
 // - mount: restore({table, ...config});
 // - the user changes the viewer: its config is sent back as `update_chart` (origin "ui", debounced);
+// - after restore(), the config as completed by the viewer is sent once with `baseline` (not a user change);
 // - the block's revision changes (assistant, table change): the parent remounts this component (React key),
 //   since restore() only updates the keys it is given; likewise when the backend connection changes.
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
@@ -42,6 +43,8 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
     if (container === null) return;
     const { id, table, config, revision } = initial.current.block;
     let cancelled = false;
+    /** restore() has finished: until then, the viewer only reports its own normalization of the config. */
+    let restored = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let last = JSON.stringify(config);
 
@@ -51,7 +54,7 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
     viewer.addEventListener("perspective-config-update", (e) => {
       // a viewer replaced by a newer revision (e.g. changed by the assistant) can still finish its restore()
       // and emit its config: sent back, that outdated config would overwrite the newer one
-      if (cancelled) return;
+      if (cancelled || !restored) return;
       // getConfig() is only valid during the event dispatch
       const saved = e.detail.getConfig() as Record<string, unknown>;
       delete saved.table;
@@ -73,6 +76,16 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
       await viewer.load(client);
       if (cancelled) return;
       await viewer.restore({ ...config, table });
+      if (cancelled) return;
+      // the viewer completes the stored config with its defaults: sent as a "baseline", which is not a change
+      // of the dashboard (a session just opened must not show unsaved changes)
+      const normalized = (await viewer.save()) as Record<string, unknown>;
+      delete normalized.table;
+      restored = true;
+      const text = JSON.stringify(normalized);
+      if (cancelled || text === last) return;
+      last = text;
+      await dispatch({ type: "update_chart", blockId: id, config: normalized, origin: "ui", revision, baseline: true });
     };
     load().catch((e: unknown) => {
       if (!cancelled) setError(e instanceof Error ? e.message : String(e));

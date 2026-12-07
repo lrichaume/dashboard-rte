@@ -20,7 +20,8 @@ export type Action =
   | ({ type: "add_chart"; tabId: string; table: string; config?: ViewerConfig } & Placement)
   /** `origin: "ui"`: the config comes from the viewer itself (no restore needed); `table` changes the table. */
   /** `revision` (ui): the block revision the viewer was built from; refused if the block has changed since. */
-  | { type: "update_chart"; blockId: string; config: ViewerConfig; table?: string; origin: "ui" | "assistant"; revision?: number }
+  /** `baseline` (ui): the viewer's normalization of the stored config after a restore, not a change by the user. */
+  | { type: "update_chart"; blockId: string; config: ViewerConfig; table?: string; origin: "ui" | "assistant"; revision?: number; baseline?: boolean }
   /** Placed like add_chart. The text may be empty. */
   | ({ type: "add_text"; tabId: string; text: string } & Placement)
   /** Replaces the whole text of a text block. */
@@ -136,6 +137,7 @@ export function parseAction(raw: unknown): Action {
         ...optionalField(a, "table", MAX_ID),
         origin: a.origin,
         ...(Number.isInteger(a.revision) ? { revision: a.revision as number } : {}),
+        ...(a.baseline === true && a.origin === "ui" && a.table === undefined ? { baseline: true } : {}),
       };
     }
     case "add_text":

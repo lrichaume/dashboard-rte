@@ -82,10 +82,12 @@ export type ApiMethods = {
   assistantReset: { params: Record<string, never>; result: null };
   getSession: { params: Record<string, never>; result: SessionInfo };
   /**
-   * Saves the dashboard and its opened folders (native dialog unless the session already has a file and
-   * `saveAs` is false). `name`: default file name; the session name is the file name. saved: false = cancelled.
+   * Saves the dashboard, its description and its opened folders (native dialog unless the session already has a
+   * file and `saveAs` is false). The session name is the file name. saved: false = cancelled.
    */
-  saveSession: { params: { saveAs: boolean; name?: string; description?: string }; result: { saved: boolean; outsideRoot: boolean } };
+  saveSession: { params: { saveAs: boolean }; result: { saved: boolean; outsideRoot: boolean } };
+  /** Description of the current session (an unsaved change until the session is saved). */
+  setSessionDescription: { params: { description: string }; result: null };
   /** Opens a session file (native dialog; asks first if there are unsaved changes); null = cancelled. */
   openSession: { params: Record<string, never>; result: OpenSessionReport | null };
   /** Empty dashboard (asks first if there are unsaved changes); false = cancelled. */

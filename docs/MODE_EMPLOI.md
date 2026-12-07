@@ -62,14 +62,15 @@ La racine choisie n'est pas mémorisée : elle est à choisir de nouveau à chaq
 
 ### Enregistrer et partager une session
 
-Une **session** est un fichier `.rtedash` qui garde le tableau de bord : les onglets, les graphes avec tous leurs réglages, les textes, l'agencement, et la liste des simulations ouvertes. Elle ne contient **aucune donnée** des fichiers de simulation, ni les réglages de l'assistant, ni la conversation.
+Une **session** est un fichier `.rtedash` qui garde le tableau de bord : les onglets, les graphes avec tous leurs réglages, les textes, l'agencement, une description, et la liste des simulations ouvertes. Elle ne contient **aucune donnée** des fichiers de simulation, ni les réglages de l'assistant, ni la conversation.
 
 - Menu **Session** (en haut du panneau Sources) :
-  - **Save as...** : un nom et une description facultative, puis la fenêtre d'enregistrement de Windows. Elle s'ouvre dans la racine de données : **enregistrer la session à cet endroit, à côté des dossiers de simulation**. Le nom de la session est celui du fichier ;
-  - **Save** : enregistre dans le même fichier (la première fois, comme **Save as...**) ;
+  - **Save as...** (**Ctrl+Maj+S**) : la fenêtre d'enregistrement de Windows, ouverte dans la racine de données : **enregistrer la session à cet endroit, à côté des dossiers de simulation**. Le nom de la session est celui du fichier ;
+  - **Save** (**Ctrl+S**) : enregistre dans le même fichier (la première fois, comme **Save as...**). Un texte ou une description en cours de modification est enregistré aussi ;
   - **Open...** : ouvre une session ;
   - **New** : tableau de bord vide (les simulations ouvertes le restent).
-- Le nom de la session s'affiche à côté du menu, suivi de `•` s'il y a des modifications non enregistrées. Avant **Open...**, **New** et la fermeture de l'application, une alerte prévient s'il y a des modifications non enregistrées.
+- Le nom de la session s'affiche à côté du menu, suivi de `•` s'il y a des modifications non enregistrées.
+- **Description** : sous le nom, le lien **▸ Description** affiche ou cache la description de la session (sa première ligne reste visible quand elle est cachée). Elle se modifie directement ; un clic en dehors du champ la valide, **Échap** annule. Elle est enregistrée avec la session, et la modifier compte comme une modification non enregistrée. Avant **Open...**, **New** et la fermeture de l'application, une alerte prévient s'il y a des modifications non enregistrées.
 - À l'ouverture d'une session :
   - le dossier qui contient le fichier `.rtedash` **devient la racine de données** ;
   - les simulations de la session y sont rouvertes **par leur nom** ;

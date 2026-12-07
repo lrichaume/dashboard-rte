@@ -737,4 +737,22 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
 
 **Problèmes connus**
 - Une colonne calculée faite à la main avec une fonction hors de la liste blanche est retirée à la réouverture, même dans sa propre session (le message le signale).
-- La description ne se modifie qu'avec **Save as...**.
+- ~~La description ne se modifie qu'avec **Save as...**~~ : modifiable sous le nom de la session depuis le 07/12 (voir plus bas).
+
+**Retours du test de l'utilisatrice (07/12) et corrections**
+- Chargement d'une session incomplète : conforme. Enregistrement : le `•` disparaît bien.
+- **Corrigé : `•` affiché dès l'ouverture d'une session, sans modification.** Après `restore()`, le viewer complète la configuration enregistrée avec ses valeurs par défaut (16 clés au lieu de 7 à 9 dans le fichier d'exemple) et l'émet par `perspective-config-update`. L'interface la renvoyait comme une modification. Désormais :
+  - `ChartBlock` ignore les événements tant que `restore()` n'est pas fini, puis lit `viewer.save()` et l'envoie une fois en `update_chart` avec **`baseline: true`** (accepté seulement avec `origin: "ui"` et sans changement de table) ;
+  - le backend (`ApiServer.dispatch`) met alors à jour la **référence enregistrée** du graphe (`SessionManager.rebase`), mais seulement si elle a encore la configuration qu'avait le graphe : une normalisation après une vraie modification ne l'efface pas. Si l'action est refusée (révision périmée), la référence est rétablie.
+  - Effet de bord utile : un onglet affiché pour la première fois après l'ouverture (ses viewers se créent à ce moment-là) ne crée pas de `•` non plus.
+- **Description** accessible et modifiable : lien **▸ Description** sous le nom de la session et sous le message de chargement, qui affiche ou cache un champ (première ligne visible quand il est caché). Validation en quittant le champ, Échap annule. Nouvelle méthode `/api` `setSessionDescription`. La description fait partie de la session : la modifier allume le `•`, revenir au texte enregistré l'éteint.
+- **Save as en une étape** : plus de formulaire, la fenêtre de Windows s'ouvre directement (nom proposé : celui de la session, ou « Session »). `saveSession` ne prend plus que `saveAs`.
+- **Ctrl+S** (Save) et **Ctrl+Maj+S** (Save as), écoutés en phase de capture sur la fenêtre (avant les viewers et les éditeurs) ; raccourcis affichés dans le menu. Le champ en cours de modification (texte, description) perd d'abord le focus : sa validation part avant l'enregistrement, sur le même canal.
+- Vérifié :
+  - `npm run typecheck` et `npm run lint` sans erreur ;
+  - test Node des sessions : **69 vérifications** (11 de plus : description, refus d'une description trop longue, `•` allumé puis éteint, description dans le fichier ; `baseline` sans `•`, vraie modification puis `baseline` toujours avec `•`, retour à la configuration enregistrée, `baseline` refusée sans effet sur la référence) ;
+  - navigateur, avec le vrai viewer (`Démo sessions.rtedash`) : pas de `•` après l'ouverture ni après l'affichage de l'onglet Allemagne, les 4 configurations étant bien normalisées dans l'état ; description modifiée puis Ctrl+S pendant la saisie : enregistrée dans le fichier, `•` éteint ; Ctrl+S pendant la modification d'un bloc de texte : texte validé et enregistré ; Ctrl+Maj+S : fenêtre d'enregistrement proposée avec `Démo sessions.rtedash` dans le dossier de la session ;
+  - Electron : la capture de test (`DASHBOARD_SCREENSHOT`) **fonctionne de nouveau** (menu Session et lien Description visibles). Les fenêtres natives restent à essayer à la main.
+- Fichier d'exemple pour les tests : `data/fake/Démo sessions.rtedash` (hors dépôt, `data/` est ignoré) : deux onglets, un texte, deux graphes côte à côte, une heatmap avec colonnes calculées.
+- Limite : Ctrl+S dans les 300 ms qui suivent une modification dans un viewer (délai d'envoi de sa configuration) enregistre l'état d'avant cette modification ; le `•` reste alors affiché.
+

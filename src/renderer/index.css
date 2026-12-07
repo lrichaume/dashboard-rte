@@ -82,26 +82,34 @@ button {
 .session .menu-popup .hint {
   white-space: normal;
 }
-.session-form {
+.menu-popup button.with-key {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 12px;
 }
-.session-form label.column {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
+.menu-popup kbd {
+  font: 11px var(--sans);
+  color: var(--muted);
 }
-.session-form input,
-.session-form textarea {
-  font: inherit;
-  min-width: 0;
-  flex: 1;
+.session-toggle {
+  display: block;
+  max-width: 100%;
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  text-align: left;
 }
-.session-form .buttons {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
+.session-preview {
+  color: var(--muted);
+}
+.session-description {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 4px;
+  font: 12px/140% var(--sans);
+  resize: vertical;
 }
 .session-notice {
   margin-top: 6px;

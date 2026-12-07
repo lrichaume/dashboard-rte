@@ -6,7 +6,7 @@ import { readFile, realpath, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { OpenSessionReport, SessionInfo } from "../shared/session.ts";
 import { MAX_DESCRIPTION, MAX_SESSION_BYTES, parseSessionFile, SESSION_EXTENSION, SessionError, serializeSession } from "../shared/session.ts";
-import { initialState, type AppState, type Block, type ViewerConfig } from "../shared/state.ts";
+import { initialState, type AppState, type Block, type Tab, type ViewerConfig } from "../shared/state.ts";
 import type { AppStateStore } from "./appState.ts";
 import { checkSessionExpressions } from "./assistant/expressions.ts";
 import type { SourceRegistry } from "./sources.ts";
@@ -38,9 +38,11 @@ const newId = () => randomUUID().slice(0, 8);
 const EXT = `.${SESSION_EXTENSION}`;
 
 /** What "unsaved changes" compares: the tabs, without the revisions (a viewer rebuild is not a change). */
-function snapshot(state: AppState): string {
-  return JSON.stringify(state.tabs, (key, value: unknown) => (key === "revision" ? undefined : value));
+function snapshot(tabs: Tab[]): string {
+  return JSON.stringify(tabs, (key, value: unknown) => (key === "revision" ? undefined : value));
 }
+
+const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Default file name from a session name: no character Windows refuses in a file name. */
 function fileName(name: string): string {
@@ -67,7 +69,9 @@ export class SessionManager {
   private description = "";
   /** Full path of the session file (never sent to the UI). */
   private file: string | null = null;
-  private saved = snapshot(initialState());
+  /** Tabs as saved or opened (reference of the unsaved-changes check), and the description saved with them. */
+  private savedTabs: Tab[] = [];
+  private savedDescription = "";
   private lastSent = "";
   private busy = false;
   private readonly host: SessionHost;
@@ -77,7 +81,35 @@ export class SessionManager {
   }
 
   dirty(): boolean {
-    return snapshot(this.host.state.get()) !== this.saved;
+    return this.description !== this.savedDescription || snapshot(this.host.state.get().tabs) !== snapshot(this.savedTabs);
+  }
+
+  private markSaved(state: AppState) {
+    this.savedTabs = structuredClone(state.tabs);
+    this.savedDescription = this.description;
+  }
+
+  /**
+   * A viewer reports its normalization of a stored config (defaults filled in after a restore): when the saved
+   * reference still has the config the chart had, it takes the normalized one too, so that it does not count as
+   * a change. Returns a function that undoes it (if the action is then refused).
+   */
+  rebase(blockId: string, before: ViewerConfig, after: ViewerConfig): () => void {
+    for (const tab of this.savedTabs)
+      for (const row of tab.rows)
+        for (const block of row.blocks)
+          if (block.id === blockId && block.kind === "chart" && sameJson(block.config, before)) {
+            block.config = structuredClone(after);
+            return () => (block.config = before);
+          }
+    return () => undefined;
+  }
+
+  /** The description is part of the session: changing it is an unsaved change. */
+  setDescription(description: unknown) {
+    if (typeof description !== "string" || description.length > MAX_DESCRIPTION) throw new Error(`the description must be a text of at most ${MAX_DESCRIPTION} characters`);
+    this.description = description;
+    this.stateChanged();
   }
 
   info(): SessionInfo {
@@ -120,15 +152,14 @@ export class SessionManager {
    * data root. The session name is the file name. Returns saved: false if cancelled, and whether the file is
    * outside the data root (opening it would then use another folder as data root).
    */
-  save(params: { saveAs: boolean; name?: string; description?: string }): Promise<{ saved: boolean; outsideRoot: boolean }> {
+  save(params: { saveAs: boolean }): Promise<{ saved: boolean; outsideRoot: boolean }> {
     return this.exclusive(async () => {
       const dialogs = this.dialogs();
-      const description = params.description ?? this.description;
-      if (typeof description !== "string" || description.length > MAX_DESCRIPTION) throw new Error(`the description must be a text of at most ${MAX_DESCRIPTION} characters`);
+      const description = this.description;
       const sources = this.host.sources();
       let file = this.file;
       if (params.saveAs || file === null) {
-        const name = typeof params.name === "string" && params.name.trim() !== "" ? params.name.trim() : (this.name ?? "Session");
+        const name = this.name ?? "Session";
         const picked = await dialogs.saveFile(path.join(file === null ? sources.root : path.dirname(file), fileName(name)));
         if (picked === undefined) return { saved: false, outsideRoot: false };
         file = picked.toLowerCase().endsWith(EXT) ? picked : picked + EXT;
@@ -142,8 +173,7 @@ export class SessionManager {
       await rename(tmp, file);
       this.file = file;
       this.name = name;
-      this.description = description;
-      this.saved = snapshot(state);
+      this.markSaved(state);
       this.stateChanged();
       const dir = await realpath(path.dirname(file));
       return { saved: true, outsideRoot: dir.toLowerCase() !== sources.root.toLowerCase() };
@@ -206,7 +236,7 @@ export class SessionManager {
       this.file = file;
       this.name = path.basename(file, path.extname(file));
       this.description = loaded.description;
-      this.saved = snapshot(state);
+      this.markSaved(state);
       this.stateChanged();
       return { name: this.name, missingFolders, removedExpressions };
     });
@@ -221,7 +251,7 @@ export class SessionManager {
       this.file = null;
       this.name = null;
       this.description = "";
-      this.saved = snapshot(initialState());
+      this.markSaved(initialState());
       this.stateChanged();
       return true;
     });

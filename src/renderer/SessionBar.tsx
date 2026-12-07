@@ -1,5 +1,6 @@
-// Saved sessions: menu (New, Open..., Save, Save as...), session name and unsaved-changes mark, and the report
-// of the last session opened. File paths are chosen in native dialogs by the backend (desktop application only).
+// Saved sessions: menu (New, Open..., Save, Save as...), Ctrl+S / Ctrl+Shift+S, session name and unsaved-changes
+// mark, report of the last session opened, and the session description (shown or hidden, edited in place).
+// File paths are chosen in native dialogs by the backend (desktop application only).
 import { useEffect, useRef, useState } from "react";
 import type { OpenSessionReport, SessionInfo } from "../shared/session.ts";
 import { MAX_DESCRIPTION } from "../shared/session.ts";
@@ -17,94 +18,87 @@ function openNotice(report: OpenSessionReport): Notice {
   return { kind: lines.length > 1 ? "warning" : "info", lines };
 }
 
+const OUTSIDE_ROOT: Notice = {
+  kind: "warning",
+  lines: ["Saved outside the data root: when this session is opened, its folder becomes the data root. Keep session files next to the simulation folders."],
+};
+
 export function SessionBar({ session, onError }: Props) {
   const [open, setOpen] = useState(false);
-  /** "Save as" form: name (default file name) and description. */
-  const [form, setForm] = useState<{ name: string; description: string } | undefined>(undefined);
   const [notice, setNotice] = useState<Notice | undefined>(undefined);
-  const [busy, setBusy] = useState(false);
+  const [showDescription, setShowDescription] = useState(false);
+  const busy = useRef(false);
   const ref = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
     const close = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) {
-        setOpen(false);
-        setForm(undefined);
-      }
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
   }, [open]);
 
-  if (!session.available) return null;
-
   const run = <T,>(p: () => Promise<T>, then?: (result: T) => void) => {
     setOpen(false);
-    setForm(undefined);
+    if (busy.current) return;
+    busy.current = true;
     setNotice(undefined);
-    setBusy(true);
     p()
       .then((result) => then?.(result))
       .catch(onError)
-      .finally(() => setBusy(false));
+      .finally(() => (busy.current = false));
   };
-  const saved = (r: { saved: boolean; outsideRoot: boolean }) => {
-    if (r.saved && r.outsideRoot)
-      setNotice({
-        kind: "warning",
-        lines: ["Saved outside the data root: when this session is opened, its folder becomes the data root. Keep session files next to the simulation folders."],
-      });
+  const save = (saveAs: boolean) => {
+    // a field being edited (text block, description) is committed when it loses the focus: before the save
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    run(
+      () => api.request("saveSession", { saveAs }),
+      (r) => r.saved && r.outsideRoot && setNotice(OUTSIDE_ROOT),
+    );
   };
-  const saveAs = () => setForm({ name: session.name ?? "", description: session.description });
+  // the latest save(), for the keyboard shortcut (registered once)
+  const saveRef = useRef(save);
+  useEffect(() => {
+    saveRef.current = save;
+  });
+
+  // Ctrl+S: save; Ctrl+Shift+S: save as (capture phase: before the viewers and the text editors)
+  useEffect(() => {
+    if (!session.available) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== "s") return;
+      e.preventDefault();
+      e.stopPropagation();
+      saveRef.current(e.shiftKey);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [session.available]);
+
+  if (!session.available) return null;
 
   const title = session.name ?? (session.dirty ? "Unsaved dashboard" : "New dashboard");
   return (
     <div className="session">
       <div className="session-bar">
         <div className="menu" ref={ref}>
-          <button disabled={busy} onClick={() => (open ? (setOpen(false), setForm(undefined)) : setOpen(true))}>
-            Session ▾
-          </button>
+          <button onClick={() => setOpen(!open)}>Session ▾</button>
           {open && (
             <div className="menu-popup left">
-              {form === undefined ? (
-                <>
-                  <button onClick={() => run(() => api.request("newSession", {}))}>New</button>
-                  <button onClick={() => run(() => api.request("openSession", {}), (r) => r !== null && setNotice(openNotice(r)))}>Open...</button>
-                  <button onClick={() => (session.file === null ? saveAs() : run(() => api.request("saveSession", { saveAs: false }), saved))}>Save</button>
-                  <button onClick={saveAs}>Save as...</button>
-                  <p className="hint">A session keeps the tabs, the charts and texts, and the simulation folders to open. Save it in the data root, next to the simulation folders.</p>
-                </>
-              ) : (
-                <form
-                  className="session-form"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    run(() => api.request("saveSession", { saveAs: true, name: form.name, description: form.description }), saved);
-                  }}
-                >
-                  <label>
-                    Name
-                    <input autoFocus value={form.name} maxLength={100} placeholder="Session" onChange={(e) => setForm({ ...form, name: e.target.value })} />
-                  </label>
-                  <label className="column">
-                    Description (optional)
-                    <textarea rows={3} value={form.description} maxLength={MAX_DESCRIPTION} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-                  </label>
-                  <p className="hint">The name is the file name, chosen in the next window.</p>
-                  <div className="buttons">
-                    <button type="button" onClick={() => setForm(undefined)}>
-                      Cancel
-                    </button>
-                    <button type="submit">Save...</button>
-                  </div>
-                </form>
-              )}
+              <button onClick={() => run(() => api.request("newSession", {}))}>New</button>
+              <button onClick={() => run(() => api.request("openSession", {}), (r) => r !== null && setNotice(openNotice(r)))}>Open...</button>
+              <button className="with-key" onClick={() => save(false)}>
+                Save <kbd>Ctrl+S</kbd>
+              </button>
+              <button className="with-key" onClick={() => save(true)}>
+                Save as... <kbd>Ctrl+Shift+S</kbd>
+              </button>
+              <p className="hint">A session keeps the tabs, the charts and texts, the description, and the simulation folders to open. Save it in the data root, next to the simulation folders: the file name is the session name.</p>
             </div>
           )}
         </div>
-        <span className="session-name" title={[session.file, session.description].filter(Boolean).join("\n") || undefined}>
+        <span className="session-name" title={session.file ?? undefined}>
           {title}
           {session.dirty && session.name !== null && <span title="Unsaved changes"> •</span>}
         </span>
@@ -115,6 +109,31 @@ export function SessionBar({ session, onError }: Props) {
             <p key={i}>{l}</p>
           ))}
         </div>
+      )}
+      <button className="link session-toggle" onClick={() => setShowDescription(!showDescription)} title={showDescription ? "Hide the description" : "Show and edit the description"}>
+        {showDescription ? "▾" : "▸"} Description
+        {!showDescription && session.description !== "" && <span className="session-preview"> : {session.description.split("\n")[0]}</span>}
+      </button>
+      {showDescription && (
+        <textarea
+          // rebuilt when the session or its description changes elsewhere (session opened, new session)
+          key={`${session.file ?? ""}|${session.description}`}
+          className="session-description"
+          rows={4}
+          maxLength={MAX_DESCRIPTION}
+          placeholder="What this session shows, for you and your colleagues"
+          defaultValue={session.description}
+          onBlur={(e) => {
+            if (e.target.value !== session.description)
+              api.request("setSessionDescription", { description: e.target.value }).catch((err: unknown) => onError(err));
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.currentTarget.value = session.description;
+              e.currentTarget.blur();
+            }
+          }}
+        />
       )}
     </div>
   );

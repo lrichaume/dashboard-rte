@@ -3,6 +3,7 @@
 import type { WebSocket } from "ws";
 import type { ApiEvent, ApiMethod, ApiMethods, ApiResponse, ProviderInput, Sources } from "../shared/api.ts";
 import type { PluginCatalog } from "../shared/plugins.ts";
+import { parseAction } from "../shared/actions.ts";
 import { AppStateStore } from "./appState.ts";
 import { parseCatalog } from "./assistant/catalog.ts";
 import type { ChartContext } from "./assistant/chartSpec.ts";
@@ -129,7 +130,7 @@ export class ApiServer {
         return changed;
       },
       getState: () => Promise.resolve(this.state.get()),
-      dispatch: (p) => Promise.resolve(this.state.dispatch(p.action)),
+      dispatch: (p) => Promise.resolve(this.dispatch(p.action)),
       getProvider: () => Promise.resolve(this.llm.info()),
       setProvider: (p) => Promise.resolve(this.llm.set(p)),
       testProvider: () => this.llm.provider().check(),
@@ -138,12 +139,8 @@ export class ApiServer {
       assistantStop: () => Promise.resolve(this.assistant.stop()).then(() => null),
       assistantReset: () => Promise.resolve(this.assistant.reset()).then(() => null),
       getSession: () => Promise.resolve(this.session.info()),
-      saveSession: (p) =>
-        this.session.save({
-          saveAs: p.saveAs === true,
-          ...(typeof p.name === "string" ? { name: p.name.slice(0, 100) } : {}),
-          ...(p.description === undefined ? {} : { description: p.description as string }),
-        }),
+      saveSession: (p) => this.session.save({ saveAs: p.saveAs === true }),
+      setSessionDescription: (p) => Promise.resolve(this.session.setDescription(p.description)).then(() => null),
       openSession: () => this.session.open(),
       newSession: () => this.session.startNew(),
       setPluginCatalog: (p) => {
@@ -151,6 +148,20 @@ export class ApiServer {
         return Promise.resolve(null);
       },
     };
+  }
+
+  /** An action from the UI. A viewer's normalization of its config ("baseline") is not an unsaved change. */
+  private dispatch(raw: unknown) {
+    const action = parseAction(raw);
+    if (action.type !== "update_chart" || action.baseline !== true) return this.state.dispatch(action);
+    const block = this.state.get().tabs.flatMap((t) => t.rows.flatMap((r) => r.blocks)).find((b) => b.id === action.blockId);
+    const undo = block?.kind === "chart" ? this.session.rebase(block.id, block.config, action.config) : () => undefined;
+    try {
+      return this.state.dispatch(action);
+    } catch (e) {
+      undo();
+      throw e;
+    }
   }
 
   connect(ws: WebSocket) {

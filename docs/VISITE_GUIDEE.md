@@ -248,16 +248,16 @@ Essayer les graphes et les questions qui vous seraient utiles au quotidien.
 
 ### 19. Sessions
 
-1. Menu **Session** (en haut du panneau Sources), **Save as...** : nom « Visite », une description au choix, puis **Save...**. La fenêtre d'enregistrement de Windows s'ouvre dans le dossier des données d'exemple, à côté de `Simu 1` et `Simu 2` : enregistrer à cet endroit.
-2. Modifier un graphe (par exemple son type), puis **Session**, **Save**.
+1. Sous le menu **Session** (en haut du panneau Sources), cliquer sur **▸ Description** et écrire une description au choix. Puis **Session**, **Save as...** : la fenêtre d'enregistrement de Windows s'ouvre dans le dossier des données d'exemple, à côté de `Simu 1` et `Simu 2`. Enregistrer à cet endroit sous le nom « Visite ».
+2. Modifier un graphe (par exemple son type), puis appuyer sur **Ctrl+S**.
 3. **Session**, **New**, puis **Session**, **Open...**, et choisir `Visite.rtedash`.
 4. Partage : dans l'Explorateur Windows, créer un dossier (par exemple `Documents\Partage test`), et y copier `Visite.rtedash` et le dossier `Simu 1` seulement. Dans l'application, **Session**, **Open...**, et choisir la copie de `Visite.rtedash`.
 5. Modifier un graphe, puis fermer l'application.
 
 **Attendu** :
 1. Le nom « Visite » s'affiche à côté du menu.
-2. Après la modification, un `•` suit le nom ; il disparaît après **Save**, sans fenêtre d'enregistrement.
-3. **New** vide le tableau de bord ; **Open...** retrouve les onglets, les graphes avec leurs réglages, les textes et l'agencement. La conversation avec l'assistant est vide.
+2. Après la modification, un `•` suit le nom ; il disparaît après **Ctrl+S**, sans fenêtre d'enregistrement.
+3. **New** vide le tableau de bord et la description ; **Open...** retrouve les onglets, les graphes avec leurs réglages, les textes, l'agencement et la description, **sans `•`**. La conversation avec l'assistant est vide.
 4. La racine de données devient `Partage test`, `Simu 1` est rouvert, et un message signale que `Simu 2` est introuvable : les graphes qui utilisent `Simu 2` seul affichent « Unknown table », ceux de **All simus** n'ont plus que `Simu 1`.
 5. Une alerte prévient que le tableau de bord n'est pas enregistré.
 
