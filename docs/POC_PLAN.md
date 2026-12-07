@@ -5,11 +5,12 @@
 ## État (07/12)
 - **0.2.1 livrée** au client le 04/12 (zip avec le dossier `Documentation` : mode d'emploi, visite guidée, architecture, comparatif des LLM).
 - **0.3.0 : sessions enregistrées**, testée et approuvée par l'utilisatrice, fusionnée dans `main`. Zip non reconstruit.
+- **0.4.0 en cours sur `poc`** : annuler / rétablir et aperçu de l'assistant faits (07/12, avant la date prévue), à tester par l'utilisatrice, et dans l'exe (Ctrl+Z avec le menu par défaut d'Electron).
 - **Prochaine échéance : démo le vendredi 11/12 à 10 h 30**, devant la branche DIA² de RTE (déploiement de l'IA), qui décide de la suite du projet. Pilotée par l'utilisatrice, avec Qwen 3.6 (Claude possible : environ 15 $ de crédit), sur le **jeu de volume** (`C:\rte-volume`). Livraison ensuite en **0.4.0**.
 - **Fil de la démo** : volume rapide ; « voici notre rapport » (HTML R Markdown d'exemple, hors dépôt : `..\..\RapportHTML\RapportHTML\Rapport analyse MonEtude.html`) joint, l'assistant en refait une section sur nos données ; aperçu, correction, validation ; annulation ; compteur de tokens ; session ; feuille de route. Arguments pour DIA² : LLM interne, garde-fous, coût mesuré, outil général.
 - **Plan de la semaine** (une session par fonctionnalité, l'une après l'autre) :
   - lundi 07 : données de volume réalistes (saisons, profils, prix, défaillance rare) et régénération ; essai de graphes du rapport avec Qwen ; Qwen 3.6 et les images ;
-  - mercredi 09 : annuler / rétablir (toutes les modifications) ; aperçu des changements de l'assistant (appliqués, bandeau « Valider / Rejeter », les prompts suivants itèrent dessus) ; compteur de tokens ; chat agrandissable ;
+  - mercredi 09 : compteur de tokens ; chat agrandissable (annuler / rétablir et aperçu : faits le 07/12) ;
   - jeudi 10 : pièce jointe texte ou HTML (structure des graphes extraite, sans valeurs ; avertissement si Claude), image si Qwen la lit ; documentation, exe 0.4.0, répétition complète.
   - Après la démo : bibliothèque de graphes (« skills » tirés des rapports et du Bilan prévisionnel) ; comparaison avant/après de l'aperçu.
 - **Rapport d'exemple** (59 graphes Plotly, 11 tableaux) : environ 45 graphes faisables (barres par pays ou filière, profils mois/heure, saisons, heatmaps, séries). Impossibles aujourd'hui : monotones, épisodes par durée, quantiles (fonctions de fenêtre) ; absents des données : capacités installées, H2, modulation nucléaire (échanges : `FLOW_LIN` sur `xx_fr_link`, seulement dans les petites vues). Nommage des échanges et des capacités demandé au client le 07/12.
@@ -23,6 +24,7 @@
 - **0.2.0** : blocs de texte (Markdown restreint) ; placement au-dessus et en dessous d'un bloc par l'assistant.
 - **0.2.1** : hauteur automatique des textes ; « Fit to window height » et « Fit to content » ; axe vertical des heatmaps en texte ; correction d'une fuite indirecte (avertissement de mélange).
 - **0.3.0** : sessions `.rtedash` (menu Session, Ctrl+S, description modifiable), partagées avec les dossiers de simulation.
+- **0.4.0** (en cours) : annuler / rétablir (`↶` `↷`, Ctrl+Z, Ctrl+Y) ; aperçu des modifications de l'assistant (bandeau Validate / Reject).
 
 ## Reste à faire
 - Zip à livrer après la démo en 0.4.0 (sessions comprises) ; mettre sa date dans la section « Versions » du mode d'emploi.
@@ -49,6 +51,7 @@
 - Exe livré en **dossier zippé** (pas d'installateur), documents dans `Documentation`. Versions `0.x` : correction = `0.x.y`, fonctionnalité = `0.(x+1).0`.
 - Données factices en Parquet (`npm run gen:data`) : ordre des colonnes variable, `scenario_id` BIGINT ou VARCHAR selon le fichier, valeurs différentes par simu et par scénario.
 - L'application démarre sans onglet ; un clic sur une table crée l'onglet s'il n'y en a pas. `create_tab` de l'assistant réutilise un onglet vide au titre par défaut.
+- **Annuler / aperçu** : historique d'états entiers dans le backend (100 étapes, vidé par une session), une étape par tour de l'assistant et par série de réglages d'un viewer (1,5 s). Aperçu ouvert par la première modification de l'assistant ; les modifications à la main en font partie ; Reject = annuler jusqu'à la base (Ctrl+Y les rend) ; Ctrl+S enregistre l'aperçu tel quel. L'assistant reçoit une note quand le tableau a changé hors de lui.
 - Réglages du fournisseur LLM **en mémoire seulement**, à ressaisir à chaque lancement ; un seul bouton « Save and test ». Défaut Claude : `claude-opus-5-5`.
 - **Sessions** : fichier JSON `.rtedash` (onglets, blocs, agencement, description, simulations ouvertes), **sans chemin local**, ni conversation, ni réglages du LLM. Enregistré par défaut dans la racine, à côté des simulations ; **à l'ouverture, le dossier du fichier devient la racine** et les simulations sont rouvertes par leur nom (absentes : graphes en « Unknown table », signalées). Ouvrir remplace le tableau de bord ; conversation remise à zéro. Pas de verrou (chacun travaille sur sa copie). L'assistant n'a pas d'outil de session.
 
@@ -71,6 +74,7 @@
 - `filter_op: "or"` est ignoré par le générateur SQL (il fait un ET) ; `group_rollup_mode: "total"` échoue avec un `group_by`. L'agrégat par défaut d'un `group_by` n'est pas une somme : toujours le préciser.
 - Format de nombre : `notation: "compact"` exige `compactDisplay`, et une seule borne de décimales peut donner une paire invalide (le backend complète).
 - **Viewer** : il émet sa configuration complétée par ses défauts après `restore()`. `ChartBlock` ignore les événements pendant `restore()`, puis l'envoie en `update_chart` avec `baseline: true`, qui ne compte pas comme une modification de session. Une modification venant du viewer porte sa révision : refusée si le graphe a changé depuis. Événements d'un viewer démonté ignorés.
+- **Annuler** : un changement venant du viewer ne change pas `revision` ; revenir à un état ancien donne aux graphes changés une révision plus haute (`withRevisions`), sinon le viewer ne refait pas `restore()`. Une `baseline` met à jour l'historique et la base de l'aperçu (la base est retrouvée par identité).
 - Un viewer est recréé quand la liste des simus de sa table combinée change (la vue DuckDB est remplacée sans qu'il le sache).
 - **Dates** : horodatages sans fuseau envoyés en millisecondes UTC ; dans Electron, la page tourne en UTC (`Emulation.setTimezoneOverride`). En dev dans un navigateur, elles restent en heure locale.
 - Supprimer une vue pendant une de ses lectures fait planter le WASM du serveur virtuel ; non reproduit avec le vrai viewer.
@@ -86,7 +90,7 @@
 - Couleur réglable par colonne, pas par série d'un `split_by` (contourné par une colonne calculée par simu).
 - Qwen se trompe plus souvent que Claude au premier appel, mais se corrige après le refus ; temps par tour croissant avec la longueur de la conversation (pas d'élagage).
 - Une colonne calculée faite à la main avec une fonction hors liste blanche est retirée à la réouverture de la session.
-- Ctrl+S dans les 300 ms qui suivent une modification dans un viewer enregistre l'état d'avant (le `•` reste affiché).
+- Ctrl+S (ou Ctrl+Z) dans les 300 ms qui suivent une modification dans un viewer enregistre (ou annule) l'état d'avant ; le réglage est perdu avec Ctrl+Z.
 - Menu ⋯ rogné pour un bloc très étroit ; un texte vide s'ouvre en modification à chaque affichage.
 - Exe non signé, sans icône ni version dans ses propriétés. 14 vulnérabilités « modérées » de `npm audit` dans l'outillage ESLint (développement seulement).
 

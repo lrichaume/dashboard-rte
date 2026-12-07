@@ -108,6 +108,8 @@ Configurer d'abord le fournisseur LLM (lien **Settings** du panneau Assistant, v
 
 Pendant une demande, chaque action de l'assistant s'affiche dans la discussion (✓ réussie, ✗ refusée, avec la raison), et les onglets et graphes apparaissent au fur et à mesure. Le bouton **Stop** interrompt la demande en cours ; le lien **New** démarre une nouvelle conversation (les onglets restent).
 
+Les modifications de l'assistant restent en **aperçu** (bandeau orange, blocs entourés) jusqu'à **Validate** ou **Reject** ; les demandes suivantes affinent l'aperçu. Dans les étapes 8 à 18, cliquer sur **Validate** quand le résultat convient (l'aperçu est essayé en détail dans la partie D).
+
 Pour partir d'un tableau de bord vide, fermer les onglets de la partie A.
 
 ### 8. La demande de démonstration
@@ -260,6 +262,44 @@ Essayer les graphes et les questions qui vous seraient utiles au quotidien.
 3. **New** vide le tableau de bord et la description ; **Open...** retrouve les onglets, les graphes avec leurs réglages, les textes, l'agencement et la description, **sans `•`**. La conversation avec l'assistant est vide.
 4. La racine de données devient `Partage test`, `Simu 1` est rouvert, et un message signale que `Simu 2` est introuvable : les graphes qui utilisent `Simu 2` seul affichent « Unknown table », ceux de **All simus** n'ont plus que `Simu 1`.
 5. Une alerte prévient que le tableau de bord n'est pas enregistré.
+
+- [ ] Fait
+- Remarques :
+
+---
+
+## D. Annuler, aperçu de l'assistant
+
+### 20. Annuler et rétablir
+
+1. Dans un onglet, changer le type d'un graphe (par exemple passer en **Y Bar**), puis agrandir ce graphe en tirant son bord bas.
+2. Cliquer dans une zone vide de l'onglet, puis appuyer deux fois sur **Ctrl+Z**.
+3. Appuyer deux fois sur **Ctrl+Y**.
+4. Supprimer un onglet avec `×`, puis cliquer sur `↶`.
+
+**Attendu** :
+1. L'infobulle de `↶` indique « Undo: resize ».
+2. Le graphe reprend sa hauteur, puis son type d'origine.
+3. Les deux modifications reviennent.
+4. L'onglet revient avec ses graphes et leurs réglages.
+
+- [ ] Fait
+- Remarques :
+
+### 21. Aperçu des modifications de l'assistant
+
+1. Demander :
+   > Ajoute à côté du premier graphe de l'onglet de la France un graphe en barres de la consommation moyenne par simu.
+2. Puis, sans valider :
+   > Mets plutôt des barres horizontales, et ajoute un titre au-dessus.
+3. Cliquer sur **Reject**, puis appuyer sur **Ctrl+Y** jusqu'à ce que `↷` soit grisé.
+4. Refaire une petite demande (par exemple « Renomme cet onglet en France ») et cliquer sur **Validate**.
+
+**Attendu** :
+1. Un bandeau orange résume les modifications (« 1 block added ») ; le nouveau graphe est entouré en orange, et un point orange suit le titre de l'onglet.
+2. Le bandeau reste et cumule les deux demandes (« 2 blocks added »).
+3. **Reject** rend l'onglet tel qu'il était avant la première demande, et la discussion le note ; **Ctrl+Y** rétablit les modifications, sans bandeau.
+4. Le bandeau disparaît, la discussion note « Changes validated. », et **Ctrl+Z** annule encore cette modification.
 
 - [ ] Fait
 - Remarques :

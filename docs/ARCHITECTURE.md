@@ -150,6 +150,7 @@ MCP deviendrait utile pour piloter les tableaux de bord depuis un autre assistan
 - Tout le tableau de bord tient dans **un objet JSON versionné** (`AppState`) : onglets, rangées, blocs (graphe ou texte), et pour chaque graphe sa table et sa configuration Perspective.
 - Toute modification passe par une **action typée** (`create_tab`, `add_chart`, `move_block`…), validée par `parseAction` puis appliquée par une fonction pure (`applyAction`). **Les mêmes actions servent à l'interface et à l'assistant** : l'assistant ne peut rien faire que l'utilisateur ne puisse faire à la main, et ses graphes restent modifiables à la main.
 - L'état est détenu par le moteur et diffusé à l'interface à chaque changement.
+- Les états étant reconstruits sans être modifiés (les parties inchangées sont partagées), le moteur garde un **historique d'états entiers** pour annuler et rétablir (100 étapes). Les modifications de l'assistant restent en **aperçu** : le moteur garde l'état d'avant sa première modification, rétabli par « Reject ». Revenir à un état ancien donne une nouvelle révision aux graphes changés, ce qui reconstruit leur viewer.
 - Un objet JSON unique rend la sauvegarde simple : une **session** (fichier `.rtedash`, version 0.3.0) contient cet objet et la liste des simulations ouvertes, sans aucun chemin local. À l'ouverture, le dossier du fichier devient la racine de données et les simulations sont rouvertes par leur nom.
 
 ## 5. Organisation du code
@@ -162,7 +163,7 @@ src/
     duckdb.ts        instance DuckDB restreinte, adaptateur @duckdb/node-api → Arrow
     hybridHandler.ts serveur virtuel Perspective sur DuckDB (variante hybride)
     sources.ts       dossiers, une vue par fichier, vues combinées
-    appState.ts      état du tableau de bord
+    appState.ts      état du tableau de bord, historique (annuler, rétablir), aperçu de l'assistant
     session.ts       enregistrement et ouverture des sessions
     api.ts           méthodes du canal /api
     llm/             fournisseurs : interface commune, Claude, compatible OpenAI, réglages

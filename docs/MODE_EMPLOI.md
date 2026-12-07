@@ -59,6 +59,11 @@ La racine choisie n'est pas mémorisée : elle est à choisir de nouveau à chaq
 - **Agencement** : graphes et textes s'agencent de la même façon. Poignée `⠿` pour déplacer un bloc (glisser-déposer), bords du bloc pour changer sa hauteur et sa largeur, menu `⋯` pour des valeurs précises, la hauteur de la fenêtre (**Fit to window height**) et le placement côte à côte (deux blocs au plus par rangée).
   - En tirant le bord bas contre le bas (ou le haut) de la zone des onglets, le bloc continue de grandir (ou de rétrécir) et la page défile.
   - Un texte seul sur sa rangée prend automatiquement la hauteur de son contenu. Une fois sa hauteur changée à la main, **Fit to content** (menu `⋯`) lui rend la hauteur automatique. À côté d'un graphe, il a la hauteur du graphe.
+- **Annuler et rétablir** : boutons `↶` et `↷` à droite de la barre d'onglets, ou **Ctrl+Z** et **Ctrl+Y** (ou **Ctrl+Maj+Z**). Toutes les modifications du tableau de bord s'annulent : onglets, graphes (y compris les réglages faits dans le panneau de configuration de Perspective), textes, agencement, et les modifications de l'assistant. L'infobulle des boutons indique ce qui sera annulé ou rétabli.
+  - Une série de réglages rapprochés d'un même graphe s'annule d'un coup ; toutes les modifications faites par l'assistant pour une même demande aussi.
+  - Annuler affiche l'onglet concerné.
+  - Dans un champ de saisie (texte en cours de modification, titre d'onglet, message à l'assistant), **Ctrl+Z** annule la saisie, pas le tableau de bord.
+  - L'historique repart de zéro à l'ouverture d'une session et avec **New** ; il n'est pas enregistré dans la session. Pendant que l'assistant travaille, annuler attend la fin de sa demande (ou **Stop**).
 
 ### Enregistrer et partager une session
 
@@ -117,6 +122,18 @@ Conseils :
 - L'assistant peut aussi réorganiser les graphes et les textes : les placer côte à côte, au-dessus ou en dessous d'un autre bloc, changer leur taille, les déplacer vers un autre onglet.
 - Il peut écrire et modifier des textes (titres, commentaires, listes), quand on le lui demande. Il ne voit pas les valeurs des données : ses textes décrivent ce que montrent les graphes (métrique, lieux, filtres), pas les chiffres.
 
+### Aperçu des modifications de l'assistant
+
+Les modifications de l'assistant s'appliquent tout de suite, mais restent **en aperçu** :
+
+- un bandeau orange au-dessus des onglets résume ce qui a changé (onglets et blocs ajoutés, modifiés, supprimés) ;
+- les blocs ajoutés sont entourés en orange (en pointillés pour les blocs modifiés), et un point orange suit le titre des onglets concernés ;
+- les demandes suivantes **affinent l'aperçu** (« mets plutôt des barres », « ajoute un titre ») : il reste ouvert et le bandeau cumule tout ce qui a changé depuis le début ;
+- **Validate** garde les modifications (elles restent annulables une par une avec **Ctrl+Z**) ;
+- **Reject** revient au tableau de bord d'avant l'aperçu, **y compris les modifications faites à la main entre-temps**. **Ctrl+Y** les rétablit en cas d'erreur.
+
+La discussion note la validation ou le rejet. L'assistant est prévenu au message suivant que le tableau de bord a changé (rejet, annulation, modification à la main) et le relit. Une session enregistrée pendant un aperçu contient ce qu'on voit, aperçu compris.
+
 ### Ce qui est envoyé au LLM
 
 Le LLM reçoit la structure des données (noms des tables et des colonnes, codes de métrique, de lieu, de scénario…), **jamais les valeurs de mesure** (`metric_value`) ni les lignes de données. Il reçoit aussi le début des textes du tableau de bord (300 premiers caractères de chaque bloc) : ne pas y écrire d'informations confidentielles. Le détail est dans `ARCHITECTURE.md`, section « Sécurité et confidentialité ».
@@ -132,10 +149,12 @@ Le LLM reçoit la structure des données (noms des tables et des colonnes, codes
 - Une couleur se règle par colonne, pas par courbe : pour une couleur par simulation, l'assistant réorganise le graphe (une colonne calculée par simulation).
 - Des fichiers CSV d'une autre structure que celle décrite à la section 2 peuvent être mal lus. Dans ce cas, `metric_value` peut ne plus être reconnue comme une mesure, et **l'assistant peut alors en lire les valeurs**. Ne pas utiliser l'assistant avec de tels fichiers.
 - Un bloc de texte vide s'ouvre en modification à chaque affichage.
+- **Ctrl+Z** moins d'un tiers de seconde après un réglage dans le panneau de Perspective annule la modification précédente, et le réglage est perdu (il n'était pas encore pris en compte).
 - Heatmap : quand l'axe vertical porte des nombres (par exemple les heures de 0 à 23), l'infobulle ne s'affiche pas sur une partie des cases (à partir de 10). Défaut de Perspective, sans effet sur le dessin du graphe. L'assistant l'évite en écrivant ces valeurs en texte (« 00 » à « 23 ») ; pour une heatmap faite à la main, faire de même avec une colonne calculée, par exemple `lpad(CAST(hour("view_date") AS VARCHAR), 2, '0')`.
 
 ## 6. Versions
 
+- **0.4.0** (en préparation) : annuler et rétablir toutes les modifications (`↶` `↷`, **Ctrl+Z**, **Ctrl+Y**) ; aperçu des modifications de l'assistant, à valider ou rejeter.
 - **0.3.0** (en préparation) : enregistrement et ouverture des sessions (menu **Session**), pour reprendre un tableau de bord ou le partager avec ses collègues.
 - **0.2.1** (4 décembre 2026) : hauteur automatique des textes ; l'assistant écrit l'axe vertical d'une heatmap en texte (infobulles sur toutes les cases) ; « Fit to window height » et « Fit to content » dans le menu `⋯` ; un bloc très haut se réduit en tirant son bord bas vers le haut de la zone des onglets ; correction de confidentialité (voir `ARCHITECTURE.md`).
 - **0.2.0** (4 décembre 2026) : blocs de texte (bouton **+ Text**, et à la demande par l'assistant) ; l'assistant place un graphe ou un texte au-dessus ou en dessous d'un bloc donné.
