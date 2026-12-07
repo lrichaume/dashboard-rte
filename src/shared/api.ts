@@ -55,10 +55,18 @@ export type ChatEntry =
   /** The run stopped (provider error, limit reached, cancelled). */
   | { kind: "error"; text: string }
   /** What the user did with the assistant's changes (validated, rejected): shown only, not sent to the model. */
-  | { kind: "notice"; text: string };
+  | { kind: "notice"; text: string }
+  /** Tokens used by one run, added when it ends. */
+  | { kind: "usage"; usage: TokenUsage };
 
-/** Conversation with the assistant (one, kept in the backend's memory). */
-export type AssistantInfo = { entries: ChatEntry[]; busy: boolean };
+/**
+ * Tokens used with the LLM (one run, or the whole conversation), as reported by the server.
+ * `cached`: part of `input` read from the server's prompt cache; `missing`: calls whose answer gave no counts.
+ */
+export type TokenUsage = { calls: number; input: number; output: number; cached: number; missing: number };
+
+/** Conversation with the assistant (one, kept in the backend's memory); `usage`: total since the conversation started. */
+export type AssistantInfo = { entries: ChatEntry[]; busy: boolean; usage: TokenUsage };
 
 /** What changed since the assistant's preview started (tab and block identifiers; removed ones are counted). */
 export type PreviewInfo = {

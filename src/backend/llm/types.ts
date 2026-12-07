@@ -39,7 +39,8 @@ export type ChatResponse = {
   toolCalls: ToolCall[];
   /** Why the model stopped ("stop", "tool_calls", "length"...), as reported by the server. */
   finishReason: string;
-  usage?: { inputTokens: number; outputTokens: number };
+  /** Token counts as reported by the server; `cachedTokens` (part of `inputTokens`) were read from its prompt cache. */
+  usage?: { inputTokens: number; outputTokens: number; cachedTokens?: number };
   /** Raw answer to keep in the history (Claude: thinking blocks that must be sent back unchanged). */
   providerData?: unknown;
 };

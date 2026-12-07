@@ -89,7 +89,7 @@ export function fromClaudeMessage(message: { content: BetaContentBlock[]; stop_r
     finishReason: STOP_REASONS[message.stop_reason ?? ""] ?? message.stop_reason ?? "",
     providerData: message.content,
     ...(typeof u?.input_tokens === "number" && typeof u.output_tokens === "number"
-      ? { usage: { inputTokens: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), outputTokens: u.output_tokens } }
+      ? { usage: { inputTokens: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), outputTokens: u.output_tokens, cachedTokens: u.cache_read_input_tokens ?? 0 } }
       : {}),
   };
 }

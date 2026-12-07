@@ -2,9 +2,9 @@
 // A user message starts a run: the model is called with the tools, its tool calls are run in order (each one
 // through the same checks and actions as the UI), the results go back to the model, until it answers with
 // text. The UI follows the run through the conversation's entries (user, assistant, action, error).
-import type { AssistantInfo, ChatEntry } from "../../shared/api.ts";
+import type { AssistantInfo, ChatEntry, TokenUsage } from "../../shared/api.ts";
 import type { ChangeSource } from "../appState.ts";
-import type { ChatMessage, LlmProvider } from "../llm/types.ts";
+import type { ChatMessage, ChatResponse, LlmProvider } from "../llm/types.ts";
 import { actionLabel } from "./labels.ts";
 import { systemPrompt } from "./prompt.ts";
 import { runTool, type Tool, type ToolHost } from "./tools.ts";
@@ -22,6 +22,20 @@ const OUTSIDE_NOTE =
 const MAX_TOOL_CALLS = 60;
 const MAX_USER_TEXT = 5000;
 
+const noUsage = (): TokenUsage => ({ calls: 0, input: 0, output: 0, cached: 0, missing: 0 });
+
+/** Adds one model answer's token counts. */
+function count(usage: TokenUsage, response: ChatResponse): void {
+  usage.calls++;
+  if (response.usage === undefined) {
+    usage.missing++;
+    return;
+  }
+  usage.input += response.usage.inputTokens;
+  usage.output += response.usage.outputTokens;
+  usage.cached += response.usage.cachedTokens ?? 0;
+}
+
 /**
  * A run stopped between a tool call and its result (cancelled, error): the server would refuse the next
  * request, so every tool call without a result gets one.
@@ -38,6 +52,8 @@ function closeToolCalls(messages: ChatMessage[]) {
 export class Assistant {
   private messages: ChatMessage[] = [];
   private entries: ChatEntry[] = [];
+  /** Tokens of the whole conversation. */
+  private usage = noUsage();
   private run: AbortController | undefined;
   /** Current run, for the undo history (one step per run) and the preview. */
   private runId = 0;
@@ -63,7 +79,7 @@ export class Assistant {
   }
 
   info(): AssistantInfo {
-    return { entries: this.entries, busy: this.run !== undefined };
+    return { entries: this.entries, busy: this.run !== undefined, usage: { ...this.usage } };
   }
 
   /** Starts a run; resolves when it has started (the run itself goes on in the background). */
@@ -90,12 +106,19 @@ ${text}` : text });
     const emit = (entry: ChatEntry) => {
       if (this.messages === messages) this.add(entry);
     };
-    void this.loop(provider, messages, emit, controller.signal)
+    const total = this.usage;
+    const usage = noUsage();
+    const counted = (response: ChatResponse) => {
+      count(usage, response);
+      if (this.usage === total) count(total, response);
+    };
+    void this.loop(provider, messages, emit, counted, controller.signal)
       .catch((e: unknown) => {
         emit({ kind: "error", text: controller.signal.aborted ? "Stopped." : e instanceof Error ? e.message : String(e) });
       })
       .finally(() => {
         closeToolCalls(messages);
+        if (usage.calls > 0) emit({ kind: "usage", usage });
         if (this.run === controller) this.run = undefined;
         this.changed();
       });
@@ -116,11 +139,18 @@ ${text}` : text });
     this.run = undefined;
     this.messages = [];
     this.entries = [];
+    this.usage = noUsage();
     this.seenOutside = undefined;
     this.changed();
   }
 
-  private async loop(provider: LlmProvider, messages: ChatMessage[], emit: (entry: ChatEntry) => void, signal: AbortSignal) {
+  private async loop(
+    provider: LlmProvider,
+    messages: ChatMessage[],
+    emit: (entry: ChatEntry) => void,
+    counted: (response: ChatResponse) => void,
+    signal: AbortSignal,
+  ) {
     const definitions = this.tools.map((t) => t.definition);
     const system = systemPrompt(this.host.plugins());
     let calls = 0;
@@ -128,6 +158,7 @@ ${text}` : text });
     let askedSummary = false;
     for (let turn = 0; turn < MAX_TURNS; turn++) {
       const response = await provider.chat({ system, messages, tools: definitions, maxTokens: MAX_OUTPUT_TOKENS, signal });
+      counted(response); // used tokens, even when the answer is then dropped (stopped, cut)
       if (signal.aborted) throw new Error("stopped");
       // cut by the cap (usually reasoning that goes round in circles): the answer is dropped (its last tool
       // call may be incomplete) and the model is asked once to act or to say what blocks it

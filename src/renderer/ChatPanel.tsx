@@ -1,10 +1,38 @@
 // Right panel: conversation with the assistant (our own panel, not the viewer's built-in agent). The run
 // happens in the backend; this panel sends messages and shows the entries pushed by the backend.
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import type { ChatEntry, ProviderInfo } from "../shared/api.ts";
+import type { ChatEntry, ProviderInfo, TokenUsage } from "../shared/api.ts";
 import { api, useAssistant } from "./api.ts";
 import { Inline } from "./markdown.tsx";
 import { ProviderSettings } from "./ProviderSettings.tsx";
+
+/** 950, 18.2k, 1.25M */
+function short(n: number): string {
+  if (n < 1000) return String(n);
+  if (n < 1_000_000) return `${(n / 1000).toFixed(n < 10_000 ? 1 : 0)}k`;
+  return `${(n / 1_000_000).toFixed(2)}M`;
+}
+
+/** Exact counts, for the tooltip. */
+function details(usage: TokenUsage): string {
+  const lines = [
+    `${usage.calls} call${usage.calls > 1 ? "s" : ""} to the model`,
+    `Input: ${usage.input.toLocaleString("en-US")} tokens${usage.cached > 0 ? ` (${usage.cached.toLocaleString("en-US")} read from the server's cache)` : ""}`,
+    `Output: ${usage.output.toLocaleString("en-US")} tokens (reasoning included)`,
+  ];
+  if (usage.missing > 0) lines.push(`No counts given by the server for ${usage.missing} call${usage.missing > 1 ? "s" : ""}`);
+  return lines.join("\n");
+}
+
+function UsageLine({ usage }: { usage: TokenUsage }) {
+  const counted = usage.calls > usage.missing;
+  return (
+    <div className="chat-usage" title={details(usage)}>
+      {usage.calls} call{usage.calls > 1 ? "s" : ""} · {counted ? `${short(usage.input)} in · ${short(usage.output)} out` : "tokens n/a"}
+      {counted && usage.missing > 0 ? " (incomplete)" : ""}
+    </div>
+  );
+}
 
 function Entry({ entry }: { entry: ChatEntry }) {
   switch (entry.kind) {
@@ -16,6 +44,8 @@ function Entry({ entry }: { entry: ChatEntry }) {
       return <div className="chat-error">{entry.text}</div>;
     case "notice":
       return <div className="chat-notice">{entry.text}</div>;
+    case "usage":
+      return <UsageLine usage={entry.usage} />;
     case "action":
       return (
         <div className={`chat-action ${entry.ok ? "ok" : "failed"}`}>
@@ -44,6 +74,7 @@ export function ChatPanel() {
   const listRef = useRef<HTMLDivElement | null>(null);
   const busy = assistant?.busy ?? false;
   const entries = assistant?.entries ?? [];
+  const usage = assistant?.usage;
 
   useEffect(() => {
     // no provider yet: the settings open by themselves, and stay open until a successful test
@@ -91,6 +122,11 @@ export function ChatPanel() {
         <span className="hint" title={configured ? `${provider.model} at ${provider.baseUrl}` : undefined}>
           {provider === undefined ? "" : configured ? provider.model : "not configured"}
         </span>
+        {usage !== undefined && usage.calls > usage.missing && (
+          <span className="hint chat-total" title={`Since the start of the conversation:\n${details(usage)}`}>
+            Σ {short(usage.input + usage.output)} tokens
+          </span>
+        )}
         <button className="link" title="LLM provider settings" onClick={() => setShowSettings(!showSettings)}>
           Settings
         </button>

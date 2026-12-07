@@ -12,7 +12,7 @@ type WireToolCall = { id?: unknown; type?: unknown; function?: { name?: unknown;
 type WireMessage = { content?: unknown; tool_calls?: WireToolCall[] };
 type WireResponse = {
   choices?: { message?: WireMessage; finish_reason?: unknown }[];
-  usage?: { prompt_tokens?: unknown; completion_tokens?: unknown };
+  usage?: { prompt_tokens?: unknown; completion_tokens?: unknown; prompt_tokens_details?: { cached_tokens?: unknown } | null };
 };
 
 /** "https://host/v1/" or "https://host/v1/chat/completions" -> "https://host/v1". */
@@ -87,7 +87,13 @@ export class OpenAiProvider implements LlmProvider {
       toolCalls,
       finishReason: typeof choice.finish_reason === "string" ? choice.finish_reason : "",
       ...(typeof usage?.prompt_tokens === "number" && typeof usage.completion_tokens === "number"
-        ? { usage: { inputTokens: usage.prompt_tokens, outputTokens: usage.completion_tokens } }
+        ? {
+            usage: {
+              inputTokens: usage.prompt_tokens,
+              outputTokens: usage.completion_tokens,
+              ...(typeof usage.prompt_tokens_details?.cached_tokens === "number" ? { cachedTokens: usage.prompt_tokens_details.cached_tokens } : {}),
+            },
+          }
         : {}),
     };
   }

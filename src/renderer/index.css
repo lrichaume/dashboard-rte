@@ -713,6 +713,17 @@ button.add-text:hover {
 .cell.preview-changed > .block {
   border-style: dashed;
 }
+.chat-usage {
+  color: var(--muted);
+  font-size: 11px;
+  text-align: right;
+  padding: 0 10px;
+  cursor: default;
+}
+.chat-total {
+  white-space: nowrap;
+  cursor: default;
+}
 .chat-notice {
   color: var(--preview);
   font-size: 12px;
