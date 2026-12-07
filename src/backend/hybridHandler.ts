@@ -53,11 +53,12 @@ function makeStockHandler(conn: SqlConnection): H {
 }
 
 /**
- * Grouped view with windows: the stock SQL builder selects `rowid` in the window's subquery, which our
- * tables (DuckDB views over files) do not have (Binder Error). The unordered builder leaves it out; a
- * grouped result is ordered by its row path anyway.
+ * Table handler with the "unordered" SQL builder. The stock builder orders rows by `rowid`, which our tables
+ * (DuckDB views over files) do not have (Binder Error): in a window's subquery, and in a view with `split_by`
+ * and no `group_by` (e.g. one bar per simu, without grouping). The unordered builder leaves it out; a grouped
+ * result is ordered by its row path anyway, and our files have no meaningful row order.
  */
-function makeGroupedWindowHandler(conn: SqlConnection): H {
+function makeUnorderedHandler(conn: SqlConnection): H {
   const h = makeStockHandler(conn);
   const internals = h as unknown as Internals;
   internals.sqlBuilder.free();
@@ -127,7 +128,8 @@ export class HybridHandler implements VirtualServerHandler {
   /** `connect`: a new connection to the DuckDB instance (cheap). */
   constructor(connect: () => Promise<NodeApiConnection>) {
     this.connect = connect;
-    this.tables = makeStockHandler(shortLived(connect));
+    // table-level calls include the dry run of a view's config (tableDescribe): same builder as the views
+    this.tables = makeUnorderedHandler(shortLived(connect));
   }
 
   /** Runs a call of a view on its handler, tracked until it settles. */
@@ -155,14 +157,7 @@ export class HybridHandler implements VirtualServerHandler {
     const [id, raw] = a;
     if (this.views.has(id)) return this.run(id, (h) => h.tableDescribe(...a));
     const config = await withDateFilters(raw, () => this.tables.tableSchema(id));
-    if (Object.keys(config.windows ?? {}).length === 0) return this.tables.tableDescribe(id, config);
-    // windows: same builder as the view will use (no rowid)
-    const h = makeGroupedWindowHandler(shortLived(this.connect));
-    try {
-      return await h.tableDescribe(id, config);
-    } finally {
-      (h as unknown as Internals).sqlBuilder.free();
-    }
+    return this.tables.tableDescribe(id, config);
   }
 
   async tableMakeView(...a: Parameters<H["tableMakeView"]>) {
@@ -171,7 +166,8 @@ export class HybridHandler implements VirtualServerHandler {
     const flat = !config.group_by?.length && !config.split_by?.length;
     const conn = await this.connect();
     const windows = Object.keys(config.windows ?? {}).length > 0;
-    const handler = flat ? makeViewHandler(conn) : windows ? makeGroupedWindowHandler(conn) : makeStockHandler(conn);
+    const splitOnly = !config.group_by?.length;
+    const handler = flat ? makeViewHandler(conn) : windows || splitOnly ? makeUnorderedHandler(conn) : makeStockHandler(conn);
     this.views.set(viewId, { conn, handler, pending: new Set(), deleting: false });
     try {
       await this.run(viewId, (h) => h.tableMakeView(tableId, viewId, config));
