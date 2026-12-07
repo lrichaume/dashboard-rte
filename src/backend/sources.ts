@@ -140,6 +140,25 @@ export class SourceRegistry {
     return Object.fromEntries(columns.map((c, i) => [c, Number(row[`c${i}`])]));
   }
 
+  /**
+   * Runs computed columns (DuckDB SQL, already checked by the caller) on the first `rows` rows of a table, to
+   * catch the errors DuckDB raises only at execution (e.g. a regular expression it does not support), which a
+   * DESCRIBE does not. The values are read and dropped: only the error message, if any, is returned. A check
+   * stopped after `timeoutMs` is not conclusive and returns undefined, like a success.
+   */
+  async runExpressions(table: string, expressions: string[], rows: number, timeoutMs: number): Promise<string | undefined> {
+    if (expressions.length === 0) return undefined;
+    const view = this.viewOf(table);
+    const sql = `SELECT ${expressions.map((e, i) => `(${e}) AS c${i}`).join(", ")} FROM (SELECT * FROM ${sqlIdent(view)} LIMIT ${rows})`;
+    try {
+      await this.read((c) => c.rows(sql), timeoutMs);
+      return undefined;
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      return message.startsWith("query stopped after") ? undefined : message;
+    }
+  }
+
   /** Runs a read query on a short-lived connection, interrupted after `timeoutMs`. */
   private async read<T>(fn: (c: NodeApiConnection) => Promise<T>, timeoutMs: number): Promise<T> {
     const c = await this.connect();

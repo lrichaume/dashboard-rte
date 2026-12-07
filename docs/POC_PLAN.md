@@ -76,7 +76,7 @@
 - Qwen : raisonnement dans un champ `reasoning`, `max_tokens` = 4 096 (réponse coupée : relance une fois). Claude : renvoyer les blocs de raisonnement tels quels (`providerData`), clé vide refusée (le SDK irait sinon chercher des identifiants dans l'environnement).
 
 ## Problèmes connus (ouverts)
-- **Essai à blanc incomplet** : `DESCRIBE` ne détecte pas une erreur à l'exécution d'une colonne calculée (exemple : `regexp_extract` avec `(?<=…)`, refusé par RE2) ; l'assistant annonce un succès, le graphe affiche une erreur. Exécuter l'expression sur quelques lignes.
+- Colonnes calculées de l'assistant exécutées sur 100 lignes seulement : une erreur qui dépend d'une valeur plus loin dans le fichier n'est pas vue (le graphe affiche alors l'erreur, l'assistant ne la connaît pas).
 - **CSV à virgule décimale** (format Excel français) : `metric_value` lue comme du texte, pour toutes les simus de la table combinée, et alors envoyable au LLM par `distinct_values`.
 - **CSV dont le type est déduit d'un échantillon** : entiers au début puis décimales → BIGINT, décimales arrondies sans erreur, colonne traitée comme une dimension.
 - Gros CSV : relu en entier à chaque requête (Parquet conseillé).

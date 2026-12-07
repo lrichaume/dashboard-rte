@@ -35,6 +35,10 @@ export type ApiBackend = {
   appVersion: string;
 };
 
+/** Computed columns of the assistant's charts are run on the first rows of the table before being accepted. */
+const EXPRESSION_RUN_ROWS = 100;
+const EXPRESSION_RUN_TIMEOUT_MS = 10_000;
+
 /** What the chart checks need about a table, from the virtual server handler (the same one the charts use). */
 async function chartContext(sources: SourceRegistry, handler: HybridHandler, table: string, plugins: PluginCatalog | undefined): Promise<ChartContext> {
   if (!sources.tables().has(table)) throw new ToolError(`table "${table}" does not exist (is its folder open? see list_sources)`);
@@ -54,6 +58,7 @@ async function chartContext(sources: SourceRegistry, handler: HybridHandler, tab
         return { error: Object.values(result.expression_errors).map((e) => e.error_message).join("; "), expressionSchema: {} };
       return { expressionSchema: (result.expression_schema ?? {}) };
     },
+    runExpressions: (expressions) => sources.runExpressions(table, expressions, EXPRESSION_RUN_ROWS, EXPRESSION_RUN_TIMEOUT_MS),
   };
 }
 
