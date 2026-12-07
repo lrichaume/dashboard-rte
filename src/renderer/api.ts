@@ -1,7 +1,7 @@
 // Client of the backend control channel (API_PATH): requests, and events pushed by the backend.
 import { useSyncExternalStore } from "react";
 import type { Action, ActionOutput } from "../shared/actions.ts";
-import type { ApiEvent, ApiMessage, ApiMethod, ApiMethods, AssistantInfo, Sources } from "../shared/api.ts";
+import type { ApiEvent, ApiMessage, ApiMethod, ApiMethods, AssistantInfo, HistoryInfo, Sources } from "../shared/api.ts";
 import type { SessionInfo } from "../shared/session.ts";
 import type { AppState } from "../shared/state.ts";
 import { API_PATH } from "../shared/protocol.ts";
@@ -22,6 +22,7 @@ class ApiClient {
   private sources: Sources | undefined;
   private state: AppState | undefined;
   private assistant: AssistantInfo | undefined;
+  private history: HistoryInfo | undefined;
   private sessionInfo: SessionInfo | undefined;
   /** Number of the current backend connection (a reconnection means the backend may have restarted). */
   private session = 0;
@@ -45,6 +46,7 @@ class ApiClient {
   getSources = () => this.sources;
   getState = () => this.state;
   getAssistant = () => this.assistant;
+  getHistory = () => this.history;
   getSessionInfo = () => this.sessionInfo;
   /** Backend connection and data root: a new Perspective client is needed when either changes. */
   getSession = () => `${this.session}:${this.sources?.epoch ?? 0}`;
@@ -64,6 +66,10 @@ class ApiClient {
         // initial values, then kept up to date by "sources" and "state" events
         void this.request("getSources", {}).then((s) => this.setSources(s));
         void this.request("getState", {}).then((s) => this.setState(s));
+        void this.request("getHistory", {}).then((h) => {
+          this.history = h;
+          this.notify();
+        });
         void this.request("getSession", {}).then((s) => {
           this.sessionInfo = s;
           this.notify();
@@ -102,7 +108,10 @@ class ApiClient {
   private onEvent(event: ApiEvent) {
     if (event.event === "sources") this.setSources(event.data);
     else if (event.event === "state") this.setState(event.data);
-    else if (event.event === "session") {
+    else if (event.event === "history") {
+      this.history = event.data;
+      this.notify();
+    } else if (event.event === "session") {
       this.sessionInfo = event.data;
       this.notify();
     } else {
@@ -149,6 +158,11 @@ export function useBackendSession(): string {
 /** Conversation with the assistant (undefined until the backend has answered). */
 export function useAssistant(): AssistantInfo | undefined {
   return useSyncExternalStore(api.subscribe, api.getAssistant);
+}
+
+/** Undo / redo and the assistant's preview (undefined until the backend has answered). */
+export function useHistory(): HistoryInfo | undefined {
+  return useSyncExternalStore(api.subscribe, api.getHistory);
 }
 
 /** Saved session: name, unsaved changes (undefined until the backend has answered). */

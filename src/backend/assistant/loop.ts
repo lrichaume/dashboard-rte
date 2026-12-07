@@ -3,6 +3,7 @@
 // through the same checks and actions as the UI), the results go back to the model, until it answers with
 // text. The UI follows the run through the conversation's entries (user, assistant, action, error).
 import type { AssistantInfo, ChatEntry } from "../../shared/api.ts";
+import type { ChangeSource } from "../appState.ts";
 import type { ChatMessage, LlmProvider } from "../llm/types.ts";
 import { actionLabel } from "./labels.ts";
 import { systemPrompt } from "./prompt.ts";
@@ -15,6 +16,9 @@ const CUT_NUDGE =
   "(Automatic note: your previous answer was cut because it was too long. Think briefly, then act now: " +
   "call the tools you need, or answer and say plainly what is not possible with the tools.)";
 const SUMMARY_NUDGE = "(Automatic note: your answer was empty. Tell the user briefly what you did and the assumptions you made.)";
+const OUTSIDE_NOTE =
+  "(Automatic note: since my previous message, the dashboard was changed outside your tool calls: by me, by an undo, or because I rejected your changes. " +
+  "Call get_dashboard before changing existing tabs or blocks.)";
 const MAX_TOOL_CALLS = 60;
 const MAX_USER_TEXT = 5000;
 
@@ -35,6 +39,11 @@ export class Assistant {
   private messages: ChatMessage[] = [];
   private entries: ChatEntry[] = [];
   private run: AbortController | undefined;
+  /** Current run, for the undo history (one step per run) and the preview. */
+  private runId = 0;
+  private runPrompt = "";
+  /** host.outsideChanges() at the previous user message (undefined: new conversation). */
+  private seenOutside: number | undefined;
   private readonly tools: Tool[];
   private readonly host: ToolHost;
   private readonly provider: () => LlmProvider;
@@ -46,6 +55,11 @@ export class Assistant {
     this.host = host;
     this.provider = provider;
     this.onChange = onChange;
+  }
+
+  /** Who makes the changes of the current run (tool calls). */
+  changeSource(): ChangeSource {
+    return { kind: "assistant", run: this.runId, prompt: this.runPrompt };
   }
 
   info(): AssistantInfo {
@@ -61,7 +75,15 @@ export class Assistant {
     const text = raw.trim();
     const controller = new AbortController();
     this.run = controller;
-    this.messages.push({ role: "user", content: text });
+    this.runId++;
+    this.runPrompt = text;
+    // the model's picture of the dashboard (identifiers, contents) may be outdated: it is told so
+    const outside = this.host.outsideChanges();
+    const changed = this.seenOutside !== undefined && outside !== this.seenOutside;
+    this.seenOutside = outside;
+    this.messages.push({ role: "user", content: changed ? `${OUTSIDE_NOTE}
+
+${text}` : text });
     this.add({ kind: "user", text });
     // entries of a run that a reset has cancelled do not reach the new conversation
     const messages = this.messages;
@@ -79,6 +101,11 @@ export class Assistant {
       });
   }
 
+  /** A line of the conversation for the user only (the model learns about outside changes at the next message). */
+  notice(text: string): void {
+    if (this.entries.length > 0) this.add({ kind: "notice", text });
+  }
+
   stop(): void {
     this.run?.abort();
   }
@@ -89,6 +116,7 @@ export class Assistant {
     this.run = undefined;
     this.messages = [];
     this.entries = [];
+    this.seenOutside = undefined;
     this.changed();
   }
 

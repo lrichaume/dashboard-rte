@@ -27,6 +27,8 @@ export type ToolHost = {
   chartContext: (table: string) => Promise<ChartContext>;
   /** Plugin catalog sent by the UI (undefined until a UI has connected). */
   plugins: () => PluginCatalog | undefined;
+  /** Count of the dashboard changes not made by the assistant (UI, undo, rejected preview, session opened). */
+  outsideChanges: () => number;
 };
 
 export type Tool = {

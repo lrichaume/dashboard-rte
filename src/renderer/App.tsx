@@ -1,11 +1,12 @@
-import { useState } from "react";
-import type { Sources } from "../shared/api.ts";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { HistoryInfo, Sources } from "../shared/api.ts";
 import { ChatPanel } from "./ChatPanel.tsx";
+import { PreviewBanner } from "./PreviewBanner.tsx";
 import { SourcesPanel } from "./SourcesPanel.tsx";
 import { TabBar } from "./TabBar.tsx";
 import { TabView } from "./TabView.tsx";
 import { nextTabTitle } from "../shared/state.ts";
-import { dispatch, useAppState, useSources } from "./api.ts";
+import { api, dispatch, useAppState, useAssistant, useHistory, useSources } from "./api.ts";
 
 /** Readable label of a Perspective table ("Simu 1 / view_hour_area", "All simus / view_hour_area"). */
 function tableLabels(sources: Sources): Map<string, string> {
@@ -26,10 +27,52 @@ function tableContents(sources: Sources): Map<string, string> {
   ]);
 }
 
+/** Tabs and blocks added or changed by the assistant's preview (marked in the tab bar and the tab). */
+export type PreviewMarks = Map<string, "added" | "changed">;
+
+function previewMarks(history: HistoryInfo | undefined): PreviewMarks {
+  const p = history?.preview;
+  if (p == null) return new Map();
+  return new Map([
+    ...[...p.addedTabs, ...p.addedBlocks].map((id) => [id, "added"] as const),
+    ...[...p.changedTabs, ...p.changedBlocks].map((id) => [id, "changed"] as const),
+  ]);
+}
+
+/** A key typed in a field (text, chat, tab name, viewer's expression editor) keeps the field's own undo. */
+function inField(e: KeyboardEvent): boolean {
+  const target = e.composedPath()[0];
+  return target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+}
+
 function App() {
   const sources = useSources();
   const state = useAppState();
+  const history = useHistory();
+  const busy = useAssistant()?.busy ?? false;
   const [error, setError] = useState<string | undefined>(undefined);
+  const marks = useMemo(() => previewMarks(history), [history]);
+
+  // Ctrl+Z: undo; Ctrl+Y or Ctrl+Shift+Z: redo (capture phase: before the viewers)
+  const undoRef = useRef((redo: boolean) => void redo);
+  useEffect(() => {
+    undoRef.current = (redo) => {
+      setError(undefined);
+      api.request(redo ? "redo" : "undo", {}).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || inField(e)) return;
+      const key = e.key.toLowerCase();
+      if (key !== "z" && key !== "y") return;
+      e.preventDefault();
+      e.stopPropagation();
+      undoRef.current(key === "y" || e.shiftKey);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
 
   if (sources === undefined || state === undefined) return <p className="text-block">Connecting to the backend...</p>;
 
@@ -61,7 +104,8 @@ function App() {
     <div className="app">
       <SourcesPanel sources={sources} onAddChart={addChart} onError={onError} />
       <main>
-        <TabBar state={state} onError={onError} onAddText={addText} />
+        <TabBar state={state} history={history} busy={busy} marks={marks} run={run} onError={onError} onAddText={addText} />
+        {history?.preview != null && <PreviewBanner preview={history.preview} busy={busy} run={run} />}
         {error !== undefined && (
           <div className="error" onClick={() => setError(undefined)} title="Click to dismiss">
             {error}
@@ -72,7 +116,7 @@ function App() {
         ) : tab.rows.length === 0 ? (
           <p className="text-block">Empty tab: click a table in the Sources panel to add a chart, or add a text with + Text.</p>
         ) : (
-          <TabView tab={tab} labels={labels} contents={contents} run={run} />
+          <TabView tab={tab} labels={labels} contents={contents} marks={marks} run={run} />
         )}
       </main>
       <ChatPanel />

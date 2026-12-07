@@ -638,3 +638,84 @@ button.add-text:hover {
   border: 1px solid var(--border);
   border-radius: 4px;
 }
+
+/* Undo / redo */
+.undo-buttons {
+  display: flex;
+  gap: 2px;
+  margin: 0 0 4px 6px;
+  flex: none;
+}
+.undo-buttons button {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--accent);
+  padding: 0 8px;
+  font-size: 16px;
+  line-height: 22px;
+}
+.undo-buttons button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.undo-buttons button:disabled {
+  color: var(--border);
+  cursor: default;
+}
+
+/* Assistant's preview: banner, marked tabs and blocks */
+:root {
+  --preview: #c77700;
+}
+.preview-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 12px;
+  background: #fff4e0;
+  border-bottom: 1px solid #f0c987;
+  flex: none;
+}
+.preview-title {
+  font-weight: 600;
+  color: var(--preview);
+}
+.preview-buttons {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.preview-buttons button {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  padding: 2px 12px;
+}
+.preview-buttons button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.preview-buttons button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.preview-dot {
+  color: var(--preview);
+  font-size: 10px;
+}
+.cell.preview-added > .block,
+.cell.preview-changed > .block {
+  border-color: var(--preview);
+  box-shadow: 0 0 0 1px var(--preview);
+}
+.cell.preview-changed > .block {
+  border-style: dashed;
+}
+.chat-notice {
+  color: var(--preview);
+  font-size: 12px;
+  font-style: italic;
+  padding: 0 10px;
+}

@@ -14,6 +14,8 @@ function Entry({ entry }: { entry: ChatEntry }) {
       return <div className="chat-assistant"><Inline text={entry.text} /></div>;
     case "error":
       return <div className="chat-error">{entry.text}</div>;
+    case "notice":
+      return <div className="chat-notice">{entry.text}</div>;
     case "action":
       return (
         <div className={`chat-action ${entry.ok ? "ok" : "failed"}`}>

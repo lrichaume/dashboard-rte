@@ -8,11 +8,12 @@
 import { useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
 import type { Action } from "../shared/actions.ts";
 import { isTextRow, LAYOUT, type Row, type Tab } from "../shared/state.ts";
+import type { PreviewMarks } from "./App.tsx";
 import { ChartBlock } from "./ChartBlock.tsx";
 import { TextBlock } from "./TextBlock.tsx";
 import { dispatch, useBackendSession } from "./api.ts";
 
-type Props = { tab: Tab; labels: Map<string, string>; contents: Map<string, string>; run: (p: Promise<unknown>) => void };
+type Props = { tab: Tab; labels: Map<string, string>; contents: Map<string, string>; marks: PreviewMarks; run: (p: Promise<unknown>) => void };
 /** height null: the row fits its content (rows of texts only). */
 type Size = { height: number | null; width: number | null; split: number };
 
@@ -41,7 +42,7 @@ function dragPointer(e: ReactPointerEvent, onMove: (ev: PointerEvent) => void, o
   handle.addEventListener("pointercancel", end);
 }
 
-export function TabView({ tab, labels, contents, run }: Props) {
+export function TabView({ tab, labels, contents, marks, run }: Props) {
   const [dragging, setDragging] = useState<string | undefined>(undefined);
   const act = (action: Action) => run(dispatch(action));
 
@@ -61,6 +62,7 @@ export function TabView({ tab, labels, contents, run }: Props) {
             previous={tab.rows[i - 1]}
             labels={labels}
             contents={contents}
+            marks={marks}
             act={act}
             dragging={dragging}
             setDragging={setDragging}
@@ -95,13 +97,15 @@ type RowProps = {
   previous: Row | undefined;
   labels: Map<string, string>;
   contents: Map<string, string>;
+  /** Blocks added or changed by the assistant's preview. */
+  marks: PreviewMarks;
   act: (action: Action) => void;
   dragging: string | undefined;
   setDragging: (id: string | undefined) => void;
   drop: (action: Action) => (e: DragEvent) => void;
 };
 
-function RowView({ row, previous, labels, contents, act, dragging, setDragging, drop }: RowProps) {
+function RowView({ row, previous, labels, contents, marks, act, dragging, setDragging, drop }: RowProps) {
   const [draft, setDraft] = useState<Size | undefined>(undefined);
   const session = useBackendSession();
   const innerRef = useRef<HTMLDivElement | null>(null);
@@ -231,7 +235,7 @@ function RowView({ row, previous, labels, contents, act, dragging, setDragging, 
     return (
       <div
         key={block.id}
-        className="cell"
+        className={marks.has(block.id) ? `cell preview-${marks.get(block.id)}` : "cell"}
         style={pair ? { flex: index === 0 ? `0 0 calc(${size.split}% - 4px)` : "1 1 0" } : { width: `${size.width ?? 100}%` }}
       >
         {block.kind === "chart" ? (

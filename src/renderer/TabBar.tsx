@@ -1,11 +1,27 @@
 import { useState } from "react";
+import type { HistoryInfo } from "../shared/api.ts";
 import { nextTabTitle, type AppState } from "../shared/state.ts";
-import { dispatch } from "./api.ts";
+import type { PreviewMarks } from "./App.tsx";
+import { api, dispatch } from "./api.ts";
 
-type Props = { state: AppState; onError: (e: unknown) => void; onAddText: () => void };
+type Props = {
+  state: AppState;
+  history: HistoryInfo | undefined;
+  /** The assistant is working: undo and redo wait. */
+  busy: boolean;
+  marks: PreviewMarks;
+  run: (p: Promise<unknown>) => void;
+  onError: (e: unknown) => void;
+  onAddText: () => void;
+};
 
-/** Tabs: click to select, double-click to rename, × to remove, + to create; "+ Text" adds a text block to the active tab. */
-export function TabBar({ state, onError, onAddText }: Props) {
+const MARK_TITLES = { added: "Added by the assistant (preview)", changed: "Changed by the assistant (preview)" };
+
+/**
+ * Tabs: click to select, double-click to rename, × to remove, + to create; "+ Text" adds a text block to the active
+ * tab; ↶ ↷ undo and redo. A tab added or changed by the assistant's preview is marked.
+ */
+export function TabBar({ state, history, busy, marks, run: runAction, onError, onAddText }: Props) {
   const [editing, setEditing] = useState<{ id: string; title: string } | undefined>(undefined);
   const run = (p: Promise<unknown>) => void p.catch(onError);
 
@@ -22,7 +38,7 @@ export function TabBar({ state, onError, onAddText }: Props) {
       {state.tabs.map((tab) => (
         <div
           key={tab.id}
-          className={tab.id === state.activeTabId ? "tab active" : "tab"}
+          className={`tab${tab.id === state.activeTabId ? " active" : ""}`}
           onClick={() => tab.id !== state.activeTabId && run(dispatch({ type: "select_tab", tabId: tab.id }))}
           onDoubleClick={() => setEditing({ id: tab.id, title: tab.title })}
           title="Double-click to rename"
@@ -42,6 +58,11 @@ export function TabBar({ state, onError, onAddText }: Props) {
             />
           ) : (
             <span>{tab.title}</span>
+          )}
+          {marks.has(tab.id) && editing?.id !== tab.id && (
+            <span className="preview-dot" title={MARK_TITLES[marks.get(tab.id) ?? "changed"]}>
+              ●
+            </span>
           )}
           <button
             className="close"
@@ -65,6 +86,22 @@ export function TabBar({ state, onError, onAddText }: Props) {
       <button className="add-text" title="Add a text block to the current tab" onClick={onAddText}>
         + Text
       </button>
+      <span className="undo-buttons">
+        <button
+          disabled={history?.undo === undefined || busy}
+          title={history?.undo === undefined ? "Nothing to undo" : `Undo: ${history.undo} (Ctrl+Z)`}
+          onClick={() => runAction(api.request("undo", {}))}
+        >
+          ↶
+        </button>
+        <button
+          disabled={history?.redo === undefined || busy}
+          title={history?.redo === undefined ? "Nothing to redo" : `Redo: ${history.redo} (Ctrl+Y)`}
+          onClick={() => runAction(api.request("redo", {}))}
+        >
+          ↷
+        </button>
+      </span>
     </nav>
   );
 }

@@ -53,10 +53,25 @@ export type ChatEntry =
   /** A tool call made by the assistant: readable label, and the error sent back to the model if it failed. */
   | { kind: "action"; tool: string; label: string; ok: boolean; error?: string; warning?: string }
   /** The run stopped (provider error, limit reached, cancelled). */
-  | { kind: "error"; text: string };
+  | { kind: "error"; text: string }
+  /** What the user did with the assistant's changes (validated, rejected): shown only, not sent to the model. */
+  | { kind: "notice"; text: string };
 
 /** Conversation with the assistant (one, kept in the backend's memory). */
 export type AssistantInfo = { entries: ChatEntry[]; busy: boolean };
+
+/** What changed since the assistant's preview started (tab and block identifiers; removed ones are counted). */
+export type PreviewInfo = {
+  addedTabs: string[];
+  changedTabs: string[];
+  removedTabs: number;
+  addedBlocks: string[];
+  changedBlocks: string[];
+  removedBlocks: number;
+};
+
+/** Undo / redo: what the next undo (redo) would undo (redo), absent if nothing; the assistant's preview, if any. */
+export type HistoryInfo = { undo?: string; redo?: string; preview: PreviewInfo | null };
 
 /** Methods: name -> params and result. */
 export type ApiMethods = {
@@ -66,6 +81,14 @@ export type ApiMethods = {
   /** Asks the user for a new data root (native dialog, the path never comes from the UI); false = cancelled. */
   chooseDataRoot: { params: Record<string, never>; result: boolean };
   getState: { params: Record<string, never>; result: AppState };
+  getHistory: { params: Record<string, never>; result: HistoryInfo };
+  /** Undoes the last change (refused while the assistant works). */
+  undo: { params: Record<string, never>; result: null };
+  redo: { params: Record<string, never>; result: null };
+  /** Keeps the assistant's changes: the preview ends. */
+  validatePreview: { params: Record<string, never>; result: null };
+  /** Back to the dashboard before the assistant's changes (redo brings them back). */
+  rejectPreview: { params: Record<string, never>; result: null };
   /** `action`: an Action (actions.ts), checked by the backend. */
   dispatch: { params: { action: unknown }; result: ActionOutput };
   /** Null until the user has set a provider. */
@@ -103,6 +126,7 @@ export type ApiResponse = { id: number; result: unknown } | { id: number; error:
 export type ApiEvent =
   | { event: "sources"; data: Sources }
   | { event: "state"; data: AppState }
+  | { event: "history"; data: HistoryInfo }
   | { event: "assistant"; data: AssistantInfo }
   | { event: "session"; data: SessionInfo };
 export type ApiMessage = ApiResponse | ApiEvent;

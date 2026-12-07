@@ -89,6 +89,7 @@ export class ApiServer {
       () => backend.sources().tables(),
       (data) => {
         this.broadcast({ event: "state", data });
+        this.broadcast({ event: "history", data: this.state.history() });
         this.session.stateChanged();
       },
     );
@@ -101,9 +102,10 @@ export class ApiServer {
       sources: backend.sources,
       openFolder,
       state: () => this.state.get(),
-      dispatch: (action) => this.state.dispatch(action),
+      dispatch: (action) => this.state.dispatch(action, this.assistant.changeSource()),
       chartContext: (table) => chartContext(backend.sources(), backend.handler(), table, this.plugins),
       plugins: () => this.plugins,
+      outsideChanges: () => this.state.outsideChanges(),
     };
     this.assistant = new Assistant(ALL_TOOLS, this.toolHost, () => this.llm.provider(), (data) => this.broadcast({ event: "assistant", data }));
     this.session = new SessionManager({
@@ -136,6 +138,19 @@ export class ApiServer {
       },
       getState: () => Promise.resolve(this.state.get()),
       dispatch: (p) => Promise.resolve(this.dispatch(p.action)),
+      getHistory: () => Promise.resolve(this.state.history()),
+      undo: () => this.history(() => this.state.undo()),
+      redo: () => this.history(() => this.state.undo(true)),
+      validatePreview: () =>
+        this.history(() => {
+          this.state.validatePreview();
+          this.assistant.notice("Changes validated.");
+        }),
+      rejectPreview: () =>
+        this.history(() => {
+          this.state.rejectPreview();
+          this.assistant.notice("Changes rejected: the dashboard is back to before them (Ctrl+Y brings them back).");
+        }),
       getProvider: () => Promise.resolve(this.llm.info()),
       setProvider: (p) => Promise.resolve(this.llm.set(p)),
       testProvider: () => this.llm.provider().check(),
@@ -153,6 +168,13 @@ export class ApiServer {
         return Promise.resolve(null);
       },
     };
+  }
+
+  /** Undo, redo, validate or reject: refused while the assistant changes the dashboard. */
+  private history(fn: () => void): Promise<null> {
+    if (this.assistant.info().busy) throw new Error("the assistant is working: wait for it or stop it first");
+    fn();
+    return Promise.resolve(null);
   }
 
   /** An action from the UI. A viewer's normalization of its config ("baseline") is not an unsaved change. */
