@@ -272,14 +272,14 @@ Essayer les graphes et les questions qui vous seraient utiles au quotidien.
 
 ### 20. Annuler et rétablir
 
-1. Dans un onglet, changer le type d'un graphe (par exemple passer en **Y Bar**), puis agrandir ce graphe en tirant son bord bas.
+1. Dans un onglet, ouvrir le panneau de configuration d'un graphe, changer son type (par exemple passer en **Y Bar**), attendre quelques secondes, ajouter un filtre, puis fermer le panneau. Agrandir ensuite ce graphe en tirant son bord bas.
 2. Cliquer dans une zone vide de l'onglet, puis appuyer deux fois sur **Ctrl+Z**.
 3. Appuyer deux fois sur **Ctrl+Y**.
 4. Supprimer un onglet avec `×`, puis cliquer sur `↶`.
 
 **Attendu** :
 1. L'infobulle de `↶` indique « Undo: resize ».
-2. Le graphe reprend sa hauteur, puis son type d'origine.
+2. Le graphe reprend sa hauteur, puis, au second Ctrl+Z, son type d'origine **et** perd son filtre (un seul passage dans le panneau = une seule étape).
 3. Les deux modifications reviennent.
 4. L'onglet revient avec ses graphes et leurs réglages.
 

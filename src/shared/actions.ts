@@ -97,13 +97,17 @@ function numberIn(obj: Record<string, unknown>, key: string, min: number, max: n
   return Math.round(v * 10) / 10;
 }
 
-/** Plain JSON object, without its `table` key (the table is held by the block). */
+/**
+ * Plain JSON object, without its `table` key (the table is held by the block) nor its `settings` key (whether the
+ * viewer's configuration panel is open: a state of the screen, not of the chart).
+ */
 export function viewerConfig(v: unknown): ViewerConfig {
   if (typeof v !== "object" || v === null || Array.isArray(v)) throw new ActionError(`"config" must be an object`);
   const text = JSON.stringify(v);
   if (text.length > MAX_CONFIG_BYTES) throw new ActionError(`"config" is too large`);
   const config = JSON.parse(text) as ViewerConfig;
   delete config.table;
+  delete config.settings;
   return config;
 }
 

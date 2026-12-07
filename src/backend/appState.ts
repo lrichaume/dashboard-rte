@@ -18,8 +18,11 @@ const MAX_HISTORY = 100;
 /** Changes of one viewer closer than this make one undo step (the user is adjusting the chart). */
 const VIEWER_MERGE_MS = 1500;
 
-/** Who makes a change: the user (UI) or the assistant (one run: its id and the user's message). */
-export type ChangeSource = { kind: "ui" } | { kind: "assistant"; run: number; prompt: string };
+/**
+ * Who makes a change: the user (UI) or the assistant (one run: its id and the user's message). `group` (viewer
+ * changes): one visit of the viewer's configuration panel, which makes one undo step however long it lasts.
+ */
+export type ChangeSource = { kind: "ui"; group?: string } | { kind: "assistant"; run: number; prompt: string };
 
 /** One undo (redo) step: the state to go back (forward) to, and what the step did. */
 type Step = { state: AppState; label: string };
@@ -210,10 +213,13 @@ export class AppStateStore {
       this.base ??= before;
     } else {
       this.outside++;
-      key = action.type === "update_chart" && action.origin === "ui" && action.table === undefined ? `viewer:${action.blockId}` : undefined;
+      const viewer = action.type === "update_chart" && action.origin === "ui" && action.table === undefined;
+      key = viewer ? `viewer:${action.blockId}${source.group === undefined ? "" : `:${source.group}`}` : undefined;
       label = LABELS[action.type];
     }
-    const mergeable = key !== undefined && key === this.lastKey && (source.kind === "assistant" || now - this.lastAt < VIEWER_MERGE_MS);
+    // a run, or a visit of a viewer's panel: one step, however long; other viewer changes: merged when close in time
+    const grouped = source.kind === "assistant" || source.group !== undefined;
+    const mergeable = key !== undefined && key === this.lastKey && (grouped || now - this.lastAt < VIEWER_MERGE_MS);
     if (!mergeable) {
       this.undoSteps.push({ state: before, label });
       if (this.undoSteps.length > MAX_HISTORY) this.undoSteps.shift();

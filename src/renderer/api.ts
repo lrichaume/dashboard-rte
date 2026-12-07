@@ -170,7 +170,10 @@ export function useSessionInfo(): SessionInfo | undefined {
   return useSyncExternalStore(api.subscribe, api.getSessionInfo);
 }
 
-/** Sends an action to the backend; rejects with its readable error if it is refused. */
-export function dispatch(action: Action): Promise<ActionOutput> {
-  return api.request("dispatch", { action });
+/**
+ * Sends an action to the backend; rejects with its readable error if it is refused. `group`: changes of a viewer
+ * with the same group make one undo step.
+ */
+export function dispatch(action: Action, group?: string): Promise<ActionOutput> {
+  return api.request("dispatch", group === undefined ? { action } : { action, group });
 }

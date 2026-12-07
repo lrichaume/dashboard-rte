@@ -17,6 +17,20 @@ import { getClient } from "./perspective.ts";
 
 const SAVE_DELAY_MS = 300;
 
+/**
+ * Blocks whose configuration panel is open: a viewer rebuilt (undo, assistant) keeps its panel open. The panel's
+ * state (`settings`) is not part of the chart: it is never sent to the backend.
+ */
+const openPanels = new Set<string>();
+
+/** The viewer's config as stored in the state: without its table (held by the block) nor its panel state. */
+function chartConfig(saved: Record<string, unknown>): Record<string, unknown> {
+  const config = { ...saved };
+  delete config.table;
+  delete config.settings;
+  return config;
+}
+
 type Props = {
   block: Block;
   /** Backend connection number (the parent remounts the block when it changes). */
@@ -47,6 +61,8 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
     let restored = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let last = JSON.stringify(config);
+    /** One visit of the configuration panel (open to closed): its changes make one undo step. */
+    let group: string | undefined = openPanels.has(id) ? crypto.randomUUID().slice(0, 8) : undefined;
 
     const viewer = document.createElement("perspective-viewer");
     container.appendChild(viewer);
@@ -57,14 +73,22 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
       if (cancelled || !restored) return;
       // getConfig() is only valid during the event dispatch
       const saved = e.detail.getConfig() as Record<string, unknown>;
-      delete saved.table;
-      const text = JSON.stringify(saved);
+      // opening or closing the panel is not a change of the chart; it starts or ends a visit
+      if (saved.settings === true) {
+        openPanels.add(id);
+        group ??= crypto.randomUUID().slice(0, 8);
+      } else if (saved.settings === false) {
+        openPanels.delete(id);
+        group = undefined;
+      }
+      const text = JSON.stringify(chartConfig(saved));
       if (text === last) return;
       last = text;
       clearTimeout(timer);
+      const visit = group;
       timer = setTimeout(() => {
         if (cancelled) return;
-        dispatch({ type: "update_chart", blockId: id, config: JSON.parse(text) as Record<string, unknown>, origin: "ui", revision }).catch(
+        dispatch({ type: "update_chart", blockId: id, config: JSON.parse(text) as Record<string, unknown>, origin: "ui", revision }, visit).catch(
           (err: unknown) => console.error(err),
         );
       }, SAVE_DELAY_MS);
@@ -75,12 +99,11 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
       if (cancelled) return;
       await viewer.load(client);
       if (cancelled) return;
-      await viewer.restore({ ...config, table });
+      await viewer.restore({ ...config, table, settings: openPanels.has(id) });
       if (cancelled) return;
       // the viewer completes the stored config with its defaults: sent as a "baseline", which is not a change
       // of the dashboard (a session just opened must not show unsaved changes)
-      const normalized = (await viewer.save()) as Record<string, unknown>;
-      delete normalized.table;
+      const normalized = chartConfig(await viewer.save());
       restored = true;
       const text = JSON.stringify(normalized);
       if (cancelled || text === last) return;

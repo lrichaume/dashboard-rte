@@ -137,7 +137,7 @@ export class ApiServer {
         return changed;
       },
       getState: () => Promise.resolve(this.state.get()),
-      dispatch: (p) => Promise.resolve(this.dispatch(p.action)),
+      dispatch: (p) => Promise.resolve(this.dispatch(p.action, typeof p.group === "string" && p.group.length <= 40 ? p.group : undefined)),
       getHistory: () => Promise.resolve(this.state.history()),
       undo: () => this.history(() => this.state.undo()),
       redo: () => this.history(() => this.state.undo(true)),
@@ -178,9 +178,9 @@ export class ApiServer {
   }
 
   /** An action from the UI. A viewer's normalization of its config ("baseline") is not an unsaved change. */
-  private dispatch(raw: unknown) {
+  private dispatch(raw: unknown, group: string | undefined) {
     const action = parseAction(raw);
-    if (action.type !== "update_chart" || action.baseline !== true) return this.state.dispatch(action);
+    if (action.type !== "update_chart" || action.baseline !== true) return this.state.dispatch(action, { kind: "ui", ...(group === undefined ? {} : { group }) });
     const block = this.state.get().tabs.flatMap((t) => t.rows.flatMap((r) => r.blocks)).find((b) => b.id === action.blockId);
     const undo = block?.kind === "chart" ? this.session.rebase(block.id, block.config, action.config) : () => undefined;
     try {

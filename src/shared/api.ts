@@ -89,8 +89,11 @@ export type ApiMethods = {
   validatePreview: { params: Record<string, never>; result: null };
   /** Back to the dashboard before the assistant's changes (redo brings them back). */
   rejectPreview: { params: Record<string, never>; result: null };
-  /** `action`: an Action (actions.ts), checked by the backend. */
-  dispatch: { params: { action: unknown }; result: ActionOutput };
+  /**
+   * `action`: an Action (actions.ts), checked by the backend. `group` (viewer changes): changes with the same group
+   * make one undo step (one visit of a viewer's configuration panel).
+   */
+  dispatch: { params: { action: unknown; group?: string }; result: ActionOutput };
   /** Null until the user has set a provider. */
   getProvider: { params: Record<string, never>; result: ProviderInfo | null };
   setProvider: { params: ProviderInput; result: ProviderInfo };
