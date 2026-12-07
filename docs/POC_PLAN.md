@@ -1,6 +1,8 @@
 # Plan du POC
 
-**Échéance : première version utilisable par le client le vendredi 4 décembre 2026**, sous forme d'exécutable Electron pour Windows, sur données factices.
+**Échéance : première version utilisable par le client le vendredi 4 décembre 2026**, sous forme d'exécutable Electron pour Windows, sur données factices. Livrée (0.2.1).
+
+**Prochaine échéance : démo client le vendredi 11 décembre 2026.** Le client a demandé de nouvelles fonctionnalités : certaines sont prioritaires pour cette démo (dont les sessions enregistrées, faites le 04/12 et le 07/12), les autres viendront si le temps le permet. Organisation de la semaine à décider (session de planification du 07/12).
 
 Scénario de démo cible :
 > « Charge-moi le dossier Simu 1 (une dizaine de vues) et le dossier Simu 2 (une dizaine de vues), et crée-moi un onglet par pays avec, dans chaque onglet, la consommation (metric_id = load) pour les deux simus. »
@@ -33,7 +35,9 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - Le scénario de démo fonctionne de bout en bout ; corrections ; exécutable final ; court mode d'emploi pour le client (configuration du fournisseur LLM).
 - Livré en plus : visite guidée, comparatif des LLM et document d'architecture, dans le dossier `Documentation` du zip.
 
-## Reste à faire (état au 04/12)
+## Reste à faire (état au 07/12)
+- **Version 0.3.0 (sessions enregistrées)** : testée par l'utilisatrice dans Electron le 07/12, retours corrigés, fusionnée dans `main`. Zip non reconstruit (à faire avant de la livrer). Document client `docs/PLAN_TEST.md` : plan de test de l'exe du 03/12, non mis à jour (historique).
+- **Branches** (07/12) : on travaille sur `poc` ; `main` reçoit une fonctionnalité par avance rapide une fois testée et approuvée par l'utilisatrice ; `apprentissage` garde l'ancien `main` (apprentissage à la main).
 - **Lecture des fichiers CSV** : testée le 04/12 (voir « Test des fichiers CSV » en fin de document). Les CSV au format de `public/data` fonctionnent comme le Parquet. **Deux défauts à corriger** : CSV à virgule décimale (format Excel français), et type de `metric_value` déduit d'un échantillon (décimales arrondies sans erreur). Dans les deux cas, les valeurs de `metric_value` deviennent envoyables au LLM. Il faut aussi connaître le format exact des CSV du client.
 - Chez le client : vérifier son serveur Qwen 3.8 (appels d'outils, certificat), et la réaction de sa politique informatique à l'exe non signé (voir « Questions ouvertes »).
 - Évolutions possibles : voir « Si le temps le permet ».
@@ -752,7 +756,7 @@ te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservé
   - `npm run typecheck` et `npm run lint` sans erreur ;
   - test Node des sessions : **69 vérifications** (11 de plus : description, refus d'une description trop longue, `•` allumé puis éteint, description dans le fichier ; `baseline` sans `•`, vraie modification puis `baseline` toujours avec `•`, retour à la configuration enregistrée, `baseline` refusée sans effet sur la référence) ;
   - navigateur, avec le vrai viewer (`Démo sessions.rtedash`) : pas de `•` après l'ouverture ni après l'affichage de l'onglet Allemagne, les 4 configurations étant bien normalisées dans l'état ; description modifiée puis Ctrl+S pendant la saisie : enregistrée dans le fichier, `•` éteint ; Ctrl+S pendant la modification d'un bloc de texte : texte validé et enregistré ; Ctrl+Maj+S : fenêtre d'enregistrement proposée avec `Démo sessions.rtedash` dans le dossier de la session ;
-  - Electron : la capture de test (`DASHBOARD_SCREENSHOT`) **fonctionne de nouveau** (menu Session et lien Description visibles). Les fenêtres natives restent à essayer à la main.
+  - Electron : la capture de test (`DASHBOARD_SCREENSHOT`) **fonctionne de nouveau** (menu Session et lien Description visibles). Les fenêtres natives (enregistrer, ouvrir, alertes) ont été essayées à la main par l'utilisatrice avant ces corrections ; la version corrigée est approuvée et fusionnée dans `main` (07/12, `b7d9523`).
 - Fichier d'exemple pour les tests : `data/fake/Démo sessions.rtedash` (hors dépôt, `data/` est ignoré) : deux onglets, un texte, deux graphes côte à côte, une heatmap avec colonnes calculées.
 - Limite : Ctrl+S dans les 300 ms qui suivent une modification dans un viewer (délai d'envoi de sa configuration) enregistre l'état d'avant cette modification ; le `•` reste alors affiché.
 
