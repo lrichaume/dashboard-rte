@@ -1,0 +1,764 @@
+# Journal du POC
+
+> Historique détaillé du POC, du 27/11 au 07/12 (ancien `POC_PLAN.md`, tel qu'il était à cette date) : décisions, essais, mesures, vérifications. **Il n'est plus tenu à jour comme plan** : l'état, les décisions en vigueur et ce qui reste à faire sont dans `docs/POC_PLAN.md`. Les nouvelles fonctionnalités ajoutent ici leur détail, en fin de document. Certaines décisions décrites ici ont été remplacées depuis.
+
+**Échéance : première version utilisable par le client le vendredi 4 décembre 2026**, sous forme d'exécutable Electron pour Windows, sur données factices. Livrée (0.2.1).
+
+**Prochaine échéance : démo client le vendredi 11 décembre 2026.** Le client a demandé de nouvelles fonctionnalités : certaines sont prioritaires pour cette démo (dont les sessions enregistrées, faites le 04/12 et le 07/12), les autres viendront si le temps le permet. Organisation de la semaine à décider (session de planification du 07/12).
+
+Scénario de démo cible :
+> « Charge-moi le dossier Simu 1 (une dizaine de vues) et le dossier Simu 2 (une dizaine de vues), et crée-moi un onglet par pays avec, dans chaque onglet, la consommation (metric_id = load) pour les deux simus. »
+
+## Découpage indicatif (5 jours)
+Les risques techniques passent en premier : module natif DuckDB dans Electron, empaquetage, tool calling avec le serveur Qwen.
+
+### J1. Squelette et Electron (fait le 27/11 ; test sur une machine sans Node fait le 03/12)
+- Frontend Vite, React et TypeScript ; backend Node en TypeScript : DuckDB natif, serveur virtuel hybride (`reference/spike/`), WebSocket sur 127.0.0.1 (ou `MessagePort` dans Electron).
+- Le même backend se lance seul (`npm run dev` : interface dans le navigateur) ou dans Electron (`npm run dev:electron`).
+- **Test d'empaquetage dès J1** : un `.exe` qui démarre sur une machine sans Node, charge DuckDB et affiche un viewer sur un fichier factice.
+- Script de données factices (adapter `reference/spike/gen.py`) : dossiers `Simu 1` et `Simu 2`, une dizaine de fichiers « vues » chacun, avec l'ordre de colonnes qui varie, des métriques dont `LOAD`, et des valeurs différentes entre les deux simus.
+
+### J2. Sources, onglets et blocs (fait le 30/11)
+- Ouvrir un dossier : une table (vue DuckDB) par fichier ; vue combinée par type de vue avec une colonne `simu` (`UNION ALL BY NAME`) ; liste des sources.
+- Onglets React, chaque onglet étant une liste de blocs graphe, d'après l'état JSON versionné et les actions typées. Plusieurs graphes par onglet.
+- **Test de volume (fin de J2)**, dans l'exe empaqueté (fait le 30/11, résultats ci-dessous). Le volume n'a été mesuré que sur le spike (étape 3), pas sur le code du POC (handler porté, DuckDB dans Electron, vues combinées).
+  - Générer un gros Parquet avec `npm run gen:data -- --big-rows=N` (quelques centaines de millions de lignes, selon le disque disponible) et l'ajouter aux deux simus.
+  - Mesurer le temps d'ouverture du dossier, l'affichage à plat et le défilement, un graphe groupé (`group_by`) sur la vue combinée Simu 1 + Simu 2, et plusieurs graphes dans un onglet.
+  - Relever la mémoire du processus (`memory_limit` de DuckDB) et la taille du dossier temporaire.
+  - Consigner les résultats dans « Fait / décisions » (J2) et les comparer à `docs/etape3_resultats.md`.
+
+### J3-J4. Assistant (fait du 30/11 au 03/12, avec Qwen et Claude)
+- Panneau de discussion ; boucle de tool calling dans le backend ; écran de réglage du fournisseur (URL, modèle, clé ; jamais dans le code).
+- Fournisseur principal : serveur interne Qwen. Fournisseur secondaire : Claude API.
+- Outils : `list_sources`, `open_folder`, `get_schema`, `distinct_values` (colonnes de dimension seulement), `create_tab`, `add_chart`, `update_chart`, `remove_tab`, `remove_block`. L'assistant peut aussi répondre par une **question de clarification**, sans action.
+- Valider chaque configuration avant de l'appliquer (`validate("viewer", …)` de Perspective, schéma de la table) et renvoyer les erreurs au LLM. Afficher les actions effectuées dans la discussion.
+
+### J5. Démo et livraison (fait les 03 et 04/12)
+- Le scénario de démo fonctionne de bout en bout ; corrections ; exécutable final ; court mode d'emploi pour le client (configuration du fournisseur LLM).
+- Livré en plus : visite guidée, comparatif des LLM et document d'architecture, dans le dossier `Documentation` du zip.
+
+## Reste à faire (état au 07/12)
+- **Version 0.3.0 (sessions enregistrées)** : testée par l'utilisatrice dans Electron le 07/12, retours corrigés, fusionnée dans `main`. Zip non reconstruit (à faire avant de la livrer). Document client `docs/PLAN_TEST.md` : plan de test de l'exe du 03/12, non mis à jour (historique).
+- **Branches** (07/12) : on travaille sur `poc` ; `main` reçoit une fonctionnalité par avance rapide une fois testée et approuvée par l'utilisatrice ; `apprentissage` garde l'ancien `main` (apprentissage à la main).
+- **Lecture des fichiers CSV** : testée le 04/12 (voir « Test des fichiers CSV » en fin de document). Les CSV au format de `public/data` fonctionnent comme le Parquet. **Deux défauts à corriger** : CSV à virgule décimale (format Excel français), et type de `metric_value` déduit d'un échantillon (décimales arrondies sans erreur). Dans les deux cas, les valeurs de `metric_value` deviennent envoyables au LLM. Il faut aussi connaître le format exact des CSV du client.
+- Chez le client : vérifier son serveur Qwen 3.8 (appels d'outils, certificat), et la réaction de sa politique informatique à l'exe non signé (voir « Questions ouvertes »).
+- Évolutions possibles : voir « Si le temps le permet ».
+
+### Si le temps le permet (sinon après le 4 décembre)
+- ~~Blocs de texte~~ : faits le 04/12 (voir « Blocs de texte » en fin de document).
+- ~~Sauvegarde et rechargement de l'état JSON~~ : faits le 04/12, avec le partage entre collègues (voir « Sessions enregistrées » en fin de document). Prioritaire pour la démo du vendredi 11/12.
+- Fichier de description des données (règles de nommage) fourni au LLM.
+- Graphes liés (`perspective-workspace` : un clic ou une sélection dans un graphe filtre les autres).
+- Cartes (plugins Map Scatter, Map Line, Map Density) : points placés par longitude et latitude ; l'assistant pourrait écrire un `CASE` des centres des pays à partir des noms de lieux. Le fond de carte est chargé depuis Internet (`osm` ou `versatiles-satellite`) : à valider avec le client. Pas de carte choroplèthe (remplissage des pays) dans Perspective.
+
+## Questions ouvertes
+- ~~Protocole du serveur Qwen interne~~ : résolu le 30/11, compatible OpenAI avec `tools` (voir J3).
+- Quel LLM le client utilisera-t-il ? Notre serveur interne n'est probablement pas accessible depuis chez lui. **04/12** : le client dispose a priori de son propre serveur interne avec **Qwen 3.8** (fournisseur « compatible OpenAI » de l'application). À vérifier chez lui : appels d'outils (`tools`) acceptés, et certificat de son autorité interne dans le magasin Windows. Qwen 3.8 n'a pas été testé (nos essais : Qwen 3.6).
+- L'exécutable n'est pas signé : alerte SmartScreen probable, et la politique informatique du client peut le bloquer.
+- Fichiers des « vues » : CSV, Parquet ou les deux ? Si CSV : séparateur de colonnes, séparateur décimal, format des dates, et `metric_value` toujours écrit avec des décimales ou non (voir « Test des fichiers CSV », 04/12).
+
+## Fait / décisions
+- Pas de règle métier codée en dur pour interpréter les noms de variables ; l'assistant demande des précisions si besoin (27/11).
+
+### J1 (27/11)
+**Fait**
+- Arborescence : `src/renderer` (React), `src/backend` (DuckDB, handler hybride, serveur), `src/electron/main.ts`, `src/shared` ; `tsconfig.backend.json` émet dans `dist-electron/`. En dev, le backend tourne directement en TypeScript (`node src/backend/cli.ts`, suppression native des types de Node 24).
+- Backend : une vue DuckDB par fichier au démarrage (J1 : `data/fake/Simu 1`), handler hybride porté du spike, `VirtualServer` de Perspective derrière un WebSocket `/ws`.
+- Transport : HTTP + WebSocket sur **127.0.0.1**, même origine que l'interface (Vite relaie `/ws` en dev ; Electron charge `http://127.0.0.1:<port aléatoire>`). Refus des `Origin` et `Host` étrangers (vérifié : page tierce, DNS rebinding, traversée de chemin).
+- Sécurité DuckDB vérifiée : `allowed_directories` = dossier de données, `enable_external_access=false`, extensions non téléchargées, `lock_configuration=true`. Lecture refusée hors du dossier (chemin absolu, relatif, `..`, sous-requête dans une expression).
+- Données factices : `npm run gen:data` (Node + DuckDB, sans Python) produit `data/fake/Simu 1|Simu 2`, 10 fichiers **Parquet** chacun, dérivés des CSV de `public/data/` ; ordre des colonnes différent par fichier et par simu ; `metric_value` multiplié par 1,05 à 1,25 selon le lieu dans Simu 2 ; `scenario_id` BIGINT ou VARCHAR selon le fichier. Option `-- --big-rows=N` pour un gros fichier (pas encore lancée : elle servira au test de volume de fin de J2).
+- Electron 45.5.0 (Node 24.22.3, Chrome 156) : **`@duckdb/node-api` se charge sans recompilation** (N-API). `sandbox`, `contextIsolation`, pas de preload, navigation externe bloquée.
+- Empaquetage : electron-builder 26.18.1, `npm run package` → `release/Dashboard RTE-0.0.0-win.zip` (185 Mo ; 444 Mo décompressé, dont 62 Mo de DuckDB). L'exe décompressé du zip démarre avec un `PATH` sans Node et affiche le viewer sur `resources/sample-data`.
+- Aide de test : `DASHBOARD_SCREENSHOT=<fichier.png>` fait capturer la fenêtre puis quitter l'application.
+
+**Décisions**
+- Exécutable livré en **dossier zippé** (pas d'installateur ni d'exe portable).
+- Données factices en **Parquet seulement** pour l'instant.
+- Flat views du handler en `TEMPORARY VIEW` (et non `VIEW`) : sinon chaque vue de viewer apparaît dans la liste des tables.
+- `MessagePort` écarté pour J1 : le même transport WebSocket sert au navigateur et à Electron.
+
+**Problèmes connus**
+- Défaut du spike corrigé : avec le générateur « vue », `viewColumnSize` retirait une colonne de trop (la dernière n'était pas affichée).
+- **`allowed_directories` ne peut plus changer une fois l'accès externe coupé** (résolu en J2 : nouvelle instance DuckDB à chaque changement de racine) : pour J2 (ouverture de dossiers choisis par l'utilisateur), il faudra soit recréer l'instance DuckDB avec la nouvelle liste (les vues sont peu coûteuses à recréer, mais les viewers ouverts devront se reconnecter), soit choisir les dossiers avant d'ouvrir la base.
+- `electron-builder` : un premier lancement a planté (segfault de Node) juste après le téléchargement d'Electron, puis a fonctionné ; renommage `EPERM` de `win-unpacked.tmp` (antivirus probable), contourné automatiquement par copie.
+- Exe non signé, sans icône ni métadonnées (`signAndEditExecutable: false`).
+- ~~Les dates s'affichent décalées d'une heure (`01:00`) : affichage en heure locale de Perspective d'horodatages sans fuseau.~~ Corrigé le 03/12 (voir J3).
+- 14 vulnérabilités « modérées » signalées par `npm audit` dans l'outillage ESLint (développement uniquement), non corrigées.
+- ~~Tester le zip sur une machine sans Node, réseau coupé~~ : fait le 03/12 sur un PC personnel (voir J3, « Test manuel de l'exe »).
+
+### J2 (30/11)
+**Fait**
+- `npm run gen:volume -- --out=<racine>` : données du test de volume, hors dépôt (par simu : 10 petits fichiers, un Parquet de 20 Go, trois de 0,5 / 1 / 1,5 Go ; ~3,5 octets/ligne, ~6 milliards de lignes pour 20 Go). Écriture plafonnée à ~1,5 M lignes/s quel que soit le réglage (compression, taille des groupes de lignes, ordre) : ~2 h 30 pour l'ensemble.
+- Canal de contrôle `/api` (JSON sur WebSocket, mêmes contrôles `Origin`/`Host` que `/ws`, routage des deux WebSockets sur l'`upgrade`).
+- **Racine de données** : `allowed_directories` = racine (chemin réel) ; on ouvre un sous-dossier **par son nom** (refus de `..`, séparateurs, chemins absolus, liens sortant de la racine, dossiers sans fichier de données). Aucun dossier ouvert au démarrage. Racine : `data/fake` en dev, `resources/sample-data` (Simu 1 et Simu 2) une fois empaqueté.
+- Vues DuckDB nommées `memory.<simu>__<fichier>` et vues combinées `memory.all__<fichier>` (`UNION ALL BY NAME`, colonne `simu`), recréées à chaque ouverture ou fermeture. Les opérations sur les sources sont sérialisées, sur une connexion DuckDB dédiée.
+- **État et actions** (`src/shared/state.ts`, `src/shared/actions.ts`) : `AppState {version: 1, tabs, activeTabId}` ; un onglet est une pile de **rangées** `{id, height (px), blocks (1 ou 2), width (% ou null = pleine largeur, bloc seul), split (% du premier bloc, deux blocs)}` ; blocs graphe `{id, kind: "chart", table, config, revision}` (`config` = `viewer.save()` sans `table`). Actions `create_tab`, `rename_tab`, `remove_tab`, `select_tab`, `add_chart`, `add_chart {beside?}`, `update_chart {origin: "ui"|"assistant", table?}`, `remove_block`, `resize_row {height?, width?, split?}`, `move_block {beside + side | before (rangée ou null = fin) | rien = rangée propre sous la sienne}`. `parseAction` valide une action non fiable (réseau ou LLM), `applyAction` est pure et renvoie une erreur lisible (onglet ou bloc inexistant, table absente des sources ouvertes). Identifiants courts (8 caractères) renvoyés à l'appelant.
+- L'état est détenu par le backend (`src/backend/appState.ts`, en mémoire, pas de persistance) : méthodes `/api` `getState` et `dispatch`, événement `state` diffusé à chaque changement. Côté interface : `useAppState()` et `dispatch()` (`src/renderer/api.ts`).
+- `revision` n'augmente que pour un changement qui ne vient pas du viewer (assistant, changement de table) : l'interface ne refait `restore()` que dans ce cas.
+- **Interface** : panneau Sources à gauche (Open/Close par dossier, tables par dossier et « All simus » ; un clic sur une table ajoute un graphe à l'onglet courant), barre d'onglets (+, double-clic pour renommer, ×), rangées de graphes (`TabView.tsx`, `ChartBlock.tsx`) : poignées pour la hauteur (bord bas), la largeur d'un bloc seul (bord droit) et le ratio de deux blocs (séparateur), menu ⋯ pour des valeurs précises (pleine largeur, %, px) et le placement ; déplacement par glisser-déposer (poignée ⠿ ; zones entre les rangées, moitiés gauche/droite des blocs). Les tailles sont appliquées localement pendant le glisser puis envoyées une fois (`resize_row`). Un changement fait dans le viewer remonte en `update_chart` (origine `ui`, `perspective-config-update` + anti-rebond 300 ms). Le bloc est recréé (clé React) quand sa révision change ou quand sa table apparaît ou disparaît, car `restore()` ne met à jour que les clés fournies.
+- En dev, le backend ne redémarre plus sur une modification de l'interface (`--watch-path=src/backend --watch-path=src/shared`) : un redémarrage vide l'état. **Remplacé le 02/12** : `node --watch` réagissait quand même à des fichiers hors de ces dossiers ; le rechargement automatique du backend est retiré (voir J3, étape 7).
+- **Changement de racine de données** (Electron) : bouton « Change... » du panneau Sources → méthode `/api` `chooseDataRoot` → dialogue natif de choix de dossier (`dialog.showOpenDialog`, fourni par `main.ts` via `pickFolder`). **Le chemin ne vient jamais de l'interface ni du LLM.** Le backend ouvre une nouvelle instance DuckDB restreinte à la nouvelle racine (l'ancienne reste si l'ouverture échoue), coupe les clients Perspective `/ws` de l'ancienne, interrompt ses requêtes et la ferme une seconde plus tard. Aucun dossier n'est ouvert sur la nouvelle racine ; les graphes restent dans l'état et affichent « Unknown table » jusqu'à l'ouverture d'un dossier qui fournit leur table. `Sources.epoch` change à chaque racine : l'interface recrée alors son client Perspective et ses viewers. En dev (navigateur), pas de bouton : racine passée à `cli.ts`. La racine choisie n'est pas mémorisée d'un lancement à l'autre.
+- Exe (`npm run package`) : démarre sur `resources/sample-data` (Simu 1 et Simu 2 embarqués), bouton « Change... » présent (capture).
+- **Onglet par défaut** (retour de test ; **remplacé le 03/12** : plus d'onglet au démarrage) : l'application démarre avec un onglet vide « Tab 1 » ; s'il n'y a plus d'onglet, un clic sur une table en crée un (« Tab k ») et y ajoute le graphe. Les tables sont donc toujours cliquables.
+- **Testé à la main dans l'exe (30/11)** : changement de racine vers `C:
+te-volume` instantané, dossiers fermés après le changement, anciens graphes en « Unknown table », annulation sans effet ; `view_hour_big` (6,75 milliards de lignes) en vue tableau : moins d'une minute au premier affichage, puis un temps d'attente à chaque modification du graphe (attendu, à mesurer à l'étape 5).
+
+**Vérifié (test Node, changement de racine, 14 vérifications)** : dialogue annulé sans effet ; passage de `data/fake` à `C:
+te-volume` en 25 ms ; ancien client Perspective déconnecté ; graphes conservés dans l'état ; ouverture de Simu 1 (volume) en 255 ms ; requête du nouveau client sur `view_hour_mid_1` (154 M lignes) ; `../Simu 1` toujours refusé. Le dialogue natif lui-même n'a pas été testé automatiquement.
+
+**Vérifié (navigateur)** : deux graphes dans un onglet ; graphe en lignes LOAD (somme) par simu sur la vue combinée, conservé après un aller-retour d'onglet et après rechargement de la page ; mise à jour « assistant » envoyée par une autre connexion `/api` appliquée au viewer ; fermeture de Simu 1 : erreur « Unknown table » dans le bloc concerné, sans casser le reste, et rétablissement à la réouverture. Agencement (test Node : 45 vérifications, dont 21 sur les rangées) : hauteur, largeur et ratio à la souris, menu (350 px, pleine largeur), trois déplacements par glisser-déposer, agencement conservé au rechargement. Le glisser-déposer n'a pu être testé qu'avec des événements `DragEvent` simulés : l'outil d'automatisation fait le glisser en un seul saut, avant l'apparition des zones de dépôt.
+
+**Test de volume (30/11, exe empaqueté)**
+- Script : `node scripts/measure-volume.mjs <exe> <libellé> [memoryLimit] [threads]`. Il lance l'exe sur `C:\rte-volume` (`DASHBOARD_DATA_ROOT`), puis pilote son backend comme l'interface : canal `/api` et clients Perspective, avec l'origine du backend. Il échantillonne toutes les 0,5 s la mémoire du processus principal (où tourne DuckDB) et le dossier `%TEMP%\dashboard-rte-duckdb`. Variables de test de l'exe : `DASHBOARD_DATA_ROOT`, `DASHBOARD_DUCKDB_MEMORY`, `DASHBOARD_DUCKDB_THREADS`.
+- Données : par simu, `view_hour_big` (18 Go, 6,75 milliards de lignes), trois fichiers moyens (0,5 / 1 / 1,6 Go) et les 10 petits fichiers. La vue combinée `all__view_hour_big` compte 13,5 milliards de lignes.
+- Machine : i9-13980HX (24 cœurs, 32 threads), 31,6 Go de RAM, SSD. Passe **A** : réglages DuckDB par défaut (32 threads, `memory_limit` à 80 % de la RAM). Passe **B** : 8 threads et `memory_limit` à 4 Go, pour approcher le portable de 16 Go du client. Les 36 Go de gros fichiers dépassent la RAM : les lectures se font en partie depuis le disque ; le cache de fichiers de Windows a pu aider la passe B.
+
+| Mesure (temps jusqu'au premier écran de données) | A | B |
+|---|---|---|
+| Ouverture de Simu 1, puis de Simu 2 (14 vues, vues combinées) | 0,4 / 0,5 s | 0,4 / 0,5 s |
+| Affichage à plat de `all__view_hour_big` | 3,4 s | 3,9 s |
+| Défilement à 25 % / 50 % / fin | 8,9 / 16,8 / 33 s | 9,1 / 16,6 / 34 s |
+| Série LOAD `de_node` (`group_by view_date`, somme) sur un gros fichier | 0,6 s | 0,6 s |
+| Même série par simu (`split_by simu`) sur la vue combinée | 1,6 s | 1,9 s |
+| `group_by simu, metric_id` (somme) sur les 13,5 milliards de lignes | 25,5 s | 40 s |
+| 4 graphes lancés ensemble (à plat moyen, série, groupé moyen, groupé gros) | 14,9 s pour les 4 | 19,4 s pour les 4 |
+| Pic de mémoire du processus principal (privée) | 1,85 Gio | 1,08 Gio |
+| Dossier temporaire de DuckDB | vide | vide |
+
+- **Comparaison avec l'étape 3** (spike, 2 milliards de lignes, 2 cœurs, 4,7 Gio) :
+  - le regroupement sur tout le fichier prenait 35 à 42 s ; ici, sur 6,75 fois plus de lignes, il prend 25 s sur 32 threads et 40 s sur 8 ;
+  - la mémoire reste faible et ne dépend pas de la taille des données (spike : 370 à 480 Mio ; ici, 1,1 à 1,9 Gio en tout, client Perspective et graphes compris) ;
+  - la série filtrée reste rapide (spike : 1 s) grâce au tri des données par série.
+- Le temps d'affichage ressenti par l'utilisatrice (moins d'une minute pour `view_hour_big` en tableau, test manuel) est cohérent avec ces mesures, et ne tient pas compte du rendu du viewer.
+
+**Problèmes trouvés par le test de volume**
+- **Corrigé : requêtes en série.** Tout le backend passait par **une seule connexion DuckDB**, et une connexion exécute ses requêtes une par une. Une requête lourde bloquait donc tous les graphes, y compris ceux des autres onglets : une série qui prend 0,5 s seule a pris 32 s (A) et 69 s (B) pendant un gros `group_by`, et les 4 graphes lancés ensemble se terminaient au même instant. Un test a montré que le serveur virtuel de Perspective, lui, envoie bien les requêtes en parallèle : le blocage venait de la connexion.
+  - **Solution : une connexion DuckDB par vue Perspective** (`hybridHandler.ts`). Une connexion est ouverte à la création de la vue et garde sa table ou vue temporaire. Les appels sur une table (liste, schéma, taille) utilisent une connexion de courte durée. Le serveur virtuel appelle aussi `tableSchema` et les autres méthodes de table avec l'identifiant d'une vue : ces appels passent alors par la connexion de cette vue. À la suppression d'une vue, sa requête en cours est interrompue (`interrupt`), puis sa connexion est fermée une fois inactive. Fermer une connexion qui a encore une requête en file provoquait des erreurs `bad_weak_ptr` : les appels en cours sont donc suivis vue par vue. Au changement de racine, les requêtes de toutes les vues sont interrompues, puis leurs connexions fermées.
+  - Vérifié (test Node sur `C:\rte-volume`) :
+    - une série lancée pendant le gros `group_by` répond en 1,8 s ;
+    - une petite table à plat s'affiche en 0,3 s pendant ce même calcul ;
+    - le `group_by` seul n'est pas plus lent qu'avec l'ancien code (58 à 70 s contre 66 à 76 s, mesurés le même jour) ;
+    - sur une connexion de vue, les réglages de sécurité sont bien appliqués (`enable_external_access=false`, `lock_configuration=true`, ordre des nuls), et la lecture de `C:/Windows/win.ini` est refusée.
+  - Vérifié dans l'exe (`scripts/measure-volume.mjs`, passes A2 et B2, le même jour) : la machine était ce jour-là environ deux fois plus lente que lors des passes A et B (série seule : 1,2 s au lieu de 0,6 s ; `group_by` complet : 48 s en A2, 77 s en B2), donc seuls les écarts relatifs comptent.
+
+    | Mesure | A2 | B2 |
+    |---|---|---|
+    | 4 graphes lancés ensemble (à plat moyen / série / groupé moyen / groupé gros) | 0,2 / 3,6 / 0,5 / 20,6 s | 0,2 / 4,3 / 0,6 / 29 s |
+    | Série rapide lancée pendant le gros `group_by` | 5,6 s | 1,6 s |
+    | Pic de mémoire (privée) | 1,70 Gio | 1,21 Gio |
+    | Dossier temporaire | vide | vide |
+
+    Avant ce correctif, les 4 graphes se terminaient tous ensemble, et la série rapide attendait la fin du gros calcul.
+- **Supprimer une vue pendant qu'une de ses lectures est en cours fait planter le backend** (`attempted to take ownership of Rust value while it was borrowed`, dans le WASM du serveur virtuel). C'est un défaut de Perspective, qui existait déjà avant la connexion par vue : l'ancien code plante de la même façon. Supprimer une *autre* vue pendant la lecture ne pose aucun problème, même depuis un autre client. Reproduit avec un client Node qui appelle `view.delete()` pendant un `to_columns` ; je n'ai pas vérifié si le vrai viewer peut le déclencher (fermer un graphe pendant un défilement lent, par exemple). **À tester dans l'exe avant la démo** ; parade possible : sérialiser les requêtes de chaque client WebSocket et donner un client Perspective à chaque viewer. **Testé à la main dans l'exe (30/11)** : impossible de faire planter l'application, même en fermant un graphe sur `view_hour_big` juste après avoir demandé une modification. Le viewer semble attendre ses lectures avant de supprimer sa vue. Pas de parade mise en place.
+- **Grille à plat au-delà de 2³² lignes : confirmé dans l'exe (30/11).** Les tables `view_hour_big` (6,75 milliards de lignes) restent vides en vue tableau. Le viewer compte les lignes (`COUNT(*)`) mais ne demande jamais de données, avec l'ancien code comme avec le nouveau. Elles s'affichent bien en graphe, et en tableau dès qu'un filtre réduit le nombre de lignes. `view_hour_mid_1` (154 millions de lignes) s'affiche normalement. Plafonner le compte à 2 milliards n'a rien changé (essai retiré). Contournement : filtrer avant d'afficher à plat, ce qui est l'usage attendu. À creuser si le client a besoin de parcourir un fichier entier à plat.
+- **Corrigé : filtres sur une date** (signalé le 30/11 : `Conversion Error: Unimplemented type for cast (BIGINT -> TIMESTAMP)`). Le viewer envoie la valeur d'un filtre de date en millisecondes (`["view_date", "==", 1767394800000]`), et le générateur SQL de Perspective l'écrit telle quelle : DuckDB refuse alors de comparer un horodatage à un entier. Le handler convertit désormais ces valeurs en texte (`2026-01-02 23:00:00.000`, ou `2026-01-02` pour une colonne de type date), en UTC comme les horodatages envoyés au viewer : le filtre correspond donc à ce qu'affiche la grille. Les valeurs déjà en texte passent sans changement. Conversion appliquée dans `tableMakeView` et `tableDescribe`. Vérifié (test Node) : `==`, `>=`, `<` et `in`, à plat et groupé, avec les bonnes lignes renvoyées (`==` ne renvoie que la date demandée) ; dans le navigateur, un graphe avec ce filtre s'affiche sans erreur. Validé à la main dans l'exe reconstruit (30/11). Le décalage d'une heure à l'affichage (problème connu de J1) reste à traiter : la date choisie dans le filtre est celle affichée, donc décalée de la même façon.
+- **Taille de table plafonnée à 2³²−1** : `table.size()` renvoie 4 294 967 295 pour 13,5 milliards de lignes (compteur sur 32 bits côté Perspective), et `view.num_rows()` d'une vue à plat renvoie -1. La grille ne peut donc pas atteindre les lignes au-delà de la 4,29 milliardième. Affichage seulement : filtres et regroupements portent sur toutes les lignes.
+- **Défilement lointain lent** : chaque page est lue par `LIMIT/OFFSET`, et le coût croît avec la position (33 s en fin de vue). Sans gravité si on filtre avant d'afficher à plat, ce qui est l'usage attendu.
+- Corrigé avec la connexion par vue : une requête abandonnée (viewer modifié ou fermé) n'était pas interrompue. Elle est désormais interrompue à la suppression de sa vue.
+- Développement : `DASHBOARD_PORT=<port> node src/backend/cli.ts <racine> --static` lance un second backend à côté de `npm run dev`, sans le toucher.
+
+**Vérifié**
+- `UNION ALL BY NAME` promeut BIGINT + VARCHAR en VARCHAR ; une vue combinée remplacée reste utilisable par un viewer déjà ouvert (les vues DuckDB sont résolues à l'exécution).
+
+**Problèmes connus**
+- **L'agrégat par défaut du serveur virtuel DuckDB n'est pas une somme** : sans `aggregates` explicite, un `group_by` renvoie une valeur quelconque du groupe (lignes de total comprises). L'assistant (J3) devra toujours préciser l'agrégat.
+- Le client Perspective sous Node n'envoie pas d'en-tête `Origin` : il est refusé par le backend (voulu) ; les tests Node ajoutent `""` à `extraOrigins`.
+- Corrigé : si le backend redémarrait pendant que la page était ouverte, le client Perspective (`/ws`) ne se reconnectait pas, et tout graphe ajouté ensuite affichait « Unknown table ». Désormais, chaque reconnexion du canal `/api` crée un nouveau client Perspective (`getClient(session)`) et recrée les viewers. Cela servira aussi au changement de racine de données (étape 4). En dev, un redémarrage du backend vide toujours l'état.
+- Corrigé : un `<perspective-viewer>` démonté avant la fin de l'initialisation WASM (double montage de StrictMode) n'a pas de méthode `delete()` ; l'exception dans le nettoyage faisait tomber toute l'interface (page blanche).
+
+### J3 (30/11)
+**Décisions (cadrage du 30/11)**
+- Réglages du fournisseur LLM (URL, modèle, clé) **en mémoire seulement**, dans le backend : à ressaisir à chaque lancement.
+- « Un onglet par pays » : l'assistant **déduit et agit** (sans règle codée en dur), puis dit dans sa réponse quelle correspondance il a retenue ; il ne pose une question que s'il est vraiment bloqué.
+- Forme des graphes (une courbe par simu sur la vue combinée, ou deux graphes côte à côte) : selon la formulation de l'utilisateur.
+- Les outils de graphe prennent une **spécification structurée** (`plugin`, `group_by`, `split_by`, `columns`, `filter`, `aggregates`, `sort`) et non la configuration brute du viewer ; **pas d'`expressions`** venant du LLM (ce serait du SQL libre exécuté par le handler).
+- `perspective.validate("viewer", …)` fonctionne dans le backend Node (`@perspective-dev/client`), mais ne contrôle que la forme : il accepte un plugin ou un agrégat inexistant (`"Nope"`, `"summ"`). Contrôles à ajouter nous-mêmes : plugins, agrégats, colonnes du schéma, opérateurs de filtre.
+
+**Test du serveur Qwen (`scripts/probe-llm.mjs`, 30/11)**
+- Lancement : `node --env-file=.env.local scripts/probe-llm.mjs` (`LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` dans `.env.local`, ignoré par git). Faux outils seulement, aucune donnée lue.
+- **Compatible OpenAI** : `GET /models` (modèles `qwen` et `qwen-embedding`), `POST /chat/completions` avec `tools` ; identifiants d'appel `chatcmpl-tool-…` (serveur de type vLLM).
+- HTTPS : **conclusion corrigée le 02/12**. Le serveur a besoin de l'autorité de certification de l'entreprise, présente dans le magasin de certificats Windows. Le test du 30/11 semblait passer sans `--use-system-ca`, mais le terminal de test avait `NODE_USE_SYSTEM_CA=1` dans son environnement. Sans cette variable, Node échoue (`UNABLE_TO_VERIFY_LEAF_SIGNATURE`) ; avec `--use-system-ca`, il aboutit.
+- **Appels d'outils en parallèle** : plusieurs `tool_calls` dans une même réponse (3 onglets d'un coup, puis 5 graphes d'un coup) ; arguments toujours en JSON valide.
+- Boucle complète (`role: "tool"`) : 12 appels d'outils en 5 tours, **8 s au total** (1 à 3 s par tour). Une erreur renvoyée par un outil est bien lue : le modèle a refait l'appel en échec.
+- `tool_choice: "required"` accepté.
+- Le raisonnement arrive dans un champ séparé **`reasoning`** (pas de `<think>` dans `content`) ; `content` commence par des sauts de ligne (à nettoyer). `chat_template_kwargs.enable_thinking: false` est ignoré (raisonnement toujours présent, sans gêne : ~1 s par tour).
+- **À travailler dans le prompt système** : avec la consigne « un onglet par pays trouvé dans `metric_location` », le modèle a créé un onglet par valeur brute (`fr_node`, `it`, `v_me_h2_long_fr_node`…), sans regrouper par pays ni titrer les onglets avec le pays. Il faudra lui demander de raisonner sur les noms et d'annoncer la correspondance retenue (sans règle codée en dur), voire lui fournir le fichier de description des données.
+
+**Fait : couche fournisseurs LLM (étape 2)**
+- Interface commune `LlmProvider` (`src/backend/llm/types.ts`) : `chat({system, messages, tools, signal})` → `{text, toolCalls, finishReason, usage}`, et `check()` (liste des modèles). Messages neutres (`user`, `assistant` avec `toolCalls`, `tool`) convertis par chaque fournisseur ; arguments d'outil analysés (`input`, `undefined` si JSON invalide) et conservés bruts (`raw`) pour renvoyer la conversation telle quelle.
+- Fournisseur compatible OpenAI (`openai.ts`, `fetch`, sans dépendance) : URL normalisée (`…/v1`, `/chat/completions` retiré), `temperature: 0`, champ `reasoning` ignoré, texte nettoyé, délai de 180 s (15 s pour `check`), annulation par `AbortSignal`. Erreurs lisibles, sans la clé : serveur injoignable, clé refusée (401/403), 404 ou réponse non JSON (« vérifier l'URL »), délai dépassé, annulation.
+- Réglages **en mémoire** (`settings.ts`, `ProviderStore`) : URL http(s) sans identifiants, modèle, clé. Méthodes `/api` `getProvider` (renvoie `hasKey`, jamais la clé), `setProvider`, `testProvider`. Clé omise : conservée si l'URL ne change pas, **effacée si l'URL change** (une clé n'est jamais envoyée à un autre serveur que celui pour lequel elle a été saisie).
+- Electron : requêtes LLM par **`net.fetch`** (pile réseau de Chromium : proxy système et magasin de certificats Windows), le `fetch` de Node n'utilisant ni l'un ni l'autre. Aucun fournisseur au démarrage de l'exe.
+- Développement : `npm run dev` lit `.env.local` s'il existe (`--env-file-if-exists`, variables `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`), pour qu'un redémarrage du backend garde le fournisseur.
+
+**Vérifié (30/11)** : test Node par le canal `/api` contre le serveur Qwen, 22 vérifications (refus des réglages invalides, clé jamais renvoyée ni présente dans les erreurs, clé gardée ou effacée selon l'URL, modèle inconnu signalé, hôte injoignable, mauvaise clé, mauvais chemin, deux appels d'outils puis réponse finale, annulation) ; même fournisseur par `net.fetch` dans Electron : liste des modèles, appel d'outil, clé refusée, annulation.
+
+**Fait : outils de lecture de l'assistant (étape 3)**
+- `src/backend/assistant/tools.ts` : outils `list_sources`, `open_folder`, `get_schema`, `distinct_values`, `get_dashboard`, avec leur schéma JSON pour le LLM, et `runTool` qui transforme **toute** erreur (entrée invalide, table inconnue, délai dépassé) en résultat d'erreur lisible renvoyé au LLM, sans interrompre la conversation.
+- Les outils passent par `ApiServer.toolHost` : même registre de sources et même état que l'interface ; `open_folder` prévient l'interface comme le bouton Open, et n'accepte qu'un nom de `available_folders`.
+- `get_schema` marque chaque colonne `measure` (virgule flottante ou décimal, ex. `metric_value`) ou `dimension`. `distinct_values` **refuse les colonnes de mesure** (en colonne listée comme en condition), accepte jusqu'à 5 conditions d'égalité (`where`, par exemple `metric_id = LOAD`), trie, plafonne à 200 valeurs (100 par défaut, indicateur `truncated`), coupe les valeurs de plus de 200 caractères et s'arrête après 20 s (`interrupt`).
+- SQL : les noms de table et de colonne sont vérifiés contre les tables ouvertes et leur schéma, les valeurs passent en **paramètres liés** (`NodeApiConnection.rows`) ; requêtes sur une connexion de courte durée (`SourceRegistry.schema` et `distinctValues`), donc jamais en attente derrière un graphe.
+- Rien de confidentiel vers le LLM : ni valeur de mesure, ni chemin local de la racine (absent des résultats, et remplacé par `<data root>` dans les messages d'erreur de DuckDB). `get_dashboard` ne montre que les clés utiles des graphes (`plugin`, `columns`, `group_by`, `split_by`, `filter`, `aggregates`, `sort`).
+
+**Vérifié (02/12)** : test Node, 30 vérifications sur les données factices (ouverture des deux simus, vues combinées, schéma, valeurs distinctes avec et sans condition, `scenario_id` de type variable, refus de `metric_value`, colonnes et tables inconnues, tentatives d'injection par une valeur avec apostrophe et par un nom de colonne, arguments invalides, tableau de bord) ; sur `C:\rte-volume` : `distinct_values` de `metric_location` sur `all__view_hour_big` (13,5 milliards de lignes) en 3,7 s, 2,2 s avec `metric_id = LOAD` ; limite de temps forcée à 0,3 s : arrêt avec message lisible (effectif en 1,3 s), instance toujours utilisable ensuite.
+
+**Fait : outils d'écriture et validation des graphes (étape 4)**
+- Outils `create_tab`, `rename_tab`, `select_tab`, `remove_tab`, `add_chart` (avec `beside_block_id`), `update_chart`, `remove_block` (`tools.ts`), tous par les actions typées de l'état (`toolHost.dispatch`), comme l'interface ; `update_chart` en origine `assistant` (le viewer est recréé).
+- **Spécification de graphe** (`assistant/chartSpec.ts`) : `plugin`, `columns`, `group_by`, `split_by`, `filter` (`{column, op, value}`), `aggregates`, `sort` (`{column, direction}`), `title`. `update_chart` ne remplace que les réglages fournis (une liste est remplacée en entier) et garde le reste (thème, réglages de style) ; un changement de plugin efface `plugin_config`.
+- **Trois niveaux de contrôle** avant d'écrire dans l'état :
+  1. les nôtres : plugin dans une liste fermée (Datagrid et graphes de `viewer-charts`), colonnes présentes dans le schéma de la table, agrégats et opérateurs de filtre annoncés par le serveur virtuel pour le type de la colonne (`getFeatures`), **agrégat obligatoire pour chaque colonne affichée dès qu'il y a un `group_by`**, valeurs de filtre converties au type de la colonne (dates `YYYY-MM-DD` ou `YYYY-MM-DD HH:MM`, en UTC), listes pour `in` ;
+  2. `validate("viewer", …)` de Perspective ;
+  3. **essai à blanc par le serveur virtuel** (`tableDescribe` : un `DESCRIBE` du SQL généré, rien n'est lu, 5 à 17 ms), qui attrape ce que DuckDB refuserait (ex. `sum` sur du texte).
+- Pas d'`expressions` : `runTool` **refuse tout argument inconnu** au lieu de l'ignorer (le modèle ne doit pas croire qu'un réglage a été appliqué). Les messages d'erreur listent les valeurs possibles (colonnes, agrégats, opérateurs) pour que le modèle corrige son appel.
+- Vérifié : une apostrophe dans une valeur de filtre est bien échappée par le générateur SQL de Perspective (0 ligne, pas d'injection).
+
+**Vérifié (02/12)** : test Node, 38 vérifications (graphe de la démo rendu par une vraie vue Perspective : une série par simu, valeurs différentes entre simus ; graphe côte à côte ; 15 refus avec message utile et état inchangé ; Datagrid filtré par `in`, date et tri, résultat conforme ; conversions de type des valeurs de filtre ; `update_chart` partiel, changement de plugin et de table, `simu` refusé sur une table d'une seule simu ; renommer, sélectionner, supprimer) ; test des outils de lecture toujours à 30 sur 30. Dans le navigateur, les deux graphes construits par `add_chart` (courbes LOAD `fr_node` par simu, avec titre ; grille filtrée et triée) s'affichent dans le vrai viewer, sans erreur.
+
+**Problème connu** : en dev, le backend (`node --watch`) redémarre parfois quand un script externe charge des modules de `node_modules` (`Change detected in …perspective-server.wasm`, `…ws/index.js`), ce qui vide l'état. Sans effet sur l'exe. **Résolu le 02/12** : rechargement automatique retiré (voir étape 7).
+
+**Fait : boucle de tool calling et prompt système (étapes 5 et 6)**
+- `assistant/loop.ts` (`Assistant`) : une conversation en mémoire dans le backend. Un message utilisateur lance une exécution : appel du modèle avec les 12 outils, exécution **dans l'ordre** des appels d'outils (mêmes contrôles et actions que l'interface), renvoi des résultats (`role: "tool"`, erreurs comprises), jusqu'à une réponse texte. Limites : 20 tours, 60 appels d'outils par message, 5 000 caractères par message. Une exécution à la fois.
+- Arrêt (`AbortSignal` jusqu'à la requête HTTP) et nouvelle conversation ; les entrées d'une exécution annulée par une réinitialisation n'arrivent pas dans la nouvelle ; après un arrêt au milieu d'une série d'appels, chaque appel sans résultat en reçoit un (sinon le serveur refuserait la requête suivante).
+- Méthodes `/api` : `getAssistant`, `assistantSend`, `assistantStop`, `assistantReset` ; événement `assistant` (`{entries, busy}`) diffusé à chaque changement. Entrées : `user`, `assistant`, `action` (libellé lisible, `ok`, erreur ou avertissement), `error`. Côté interface : `useAssistant()`.
+- Prompt système (`assistant/prompt.ts`, en anglais) : modèle de données (dossiers, tables, tables combinées et colonne `simu`), méthode (sources, schéma, valeurs exactes, vérification des autres dimensions, onglets puis graphes, correction après erreur), forme des graphes, interprétation des noms (déduire, regrouper, annoncer la correspondance ; question seulement si bloqué), données non fiables, réponse dans la langue de l'utilisateur. Aucune règle métier sur les données.
+- **Contrôle générique du mélange de valeurs** (`mixingWarning` dans `tools.ts`) : pour un graphe groupé, le backend compte les valeurs des autres colonnes de dimension sous les filtres `==` et `in` du graphe (`SourceRegistry.distinctCounts`, comptes seulement, paramètres liés, 10 s au plus, sans avertissement si c'est trop long). Si une colonne en a plusieurs, `add_chart` et `update_chart` renvoient un `warning` au modèle, affiché aussi dans la discussion. **Trouvé par le test de la démo** : sous `LOAD` + un lieu, `scenario_id` vaut 0 et 1, et la somme additionnait les deux scénarios (courbes doublées) ; le modèle avait ignoré la consigne du prompt. Il corrige désormais lui-même (filtre `scenario_id = 0`) et l'annonce.
+
+**Vérifié (02/12)**
+- Scénario de démo contre Qwen (`data/fake`) : sources, ouverture des deux simus, schéma, valeurs de `metric_location` pour `LOAD`, 7 onglets nommés par pays (Albanie, Suisse, Allemagne, Espagne, France, Italie, Royaume-Uni ; correspondance annoncée), un graphe `Y Line` par onglet sur la table combinée, une courbe par simu, somme, titre ; avertissement `scenario_id` puis correction automatique : **34 s** au total (19 s sans la correction).
+- Suite de la conversation (« seulement le scénario 0, la France et l'Allemagne côte à côte dans un même onglet ») : résultat correct en 30 s, après une erreur corrigée par le modèle (`beside_block_id` pris dans un autre onglet, relu avec `get_dashboard`).
+- Test Node avec un faux fournisseur, 16 vérifications : refus sans fournisseur et des messages invalides, déroulé normal, JSON invalide renvoyé au modèle, refus pendant une exécution, arrêt, appels appariés après un arrêt, réinitialisation pendant une exécution, limite d'appels. Tests des outils toujours à 30 et 38 sur 30 et 38.
+
+**Problèmes connus**
+- Le modèle ajoute souvent un court texte avant ses appels d'outils (« Je vais vérifier… ») : affiché dans la discussion, c'est plutôt utile.
+- Chaque tour prend 1 à 10 s, de plus en plus avec la longueur de la conversation (historique complet renvoyé à chaque tour, pas encore de résumé ni d'élagage).
+
+**Fait : interface de l'assistant (étape 7)**
+- `ChatPanel.tsx`, panneau de droite (360 px) :
+  - en-tête « Assistant » avec le modèle configuré, liens Settings et New (nouvelle conversation) ;
+  - liste des entrées : messages de l'utilisateur, réponses du modèle (mise en forme minimale `**gras**` et `code`, texte seulement), actions en une ligne (✓ ou ✗, libellé lisible, motif du refus), avertissements raccourcis (texte complet en infobulle), erreurs ; défilement automatique ; indicateur « Working... » ;
+  - zone de saisie (Entrée pour envoyer, Maj+Entrée pour un saut de ligne), bouton Stop pendant une exécution ;
+  - les onglets et graphes apparaissent au fil de l'exécution (l'état est diffusé à chaque action).
+- `ProviderSettings.tsx` : URL, modèle, clé (champ mot de passe, jamais prérempli ; vide = clé conservée si l'URL ne change pas), boutons « Save and test » et « Save » ; ouvert d'office tant qu'aucun fournisseur n'est configuré, saisie de message désactivée d'ici là.
+- **Certificats** : en dev, le backend est lancé avec `--use-system-ca` (le serveur interne a besoin de l'autorité de certification de l'entreprise, voir la correction plus haut). Dans l'exe, `net.fetch` passe par Chromium et le magasin Windows : vérifié sans `NODE_USE_SYSTEM_CA`.
+- **Backend de dev sans rechargement automatique** : `node --watch-path` redémarrait le backend sur des fichiers hors des dossiers surveillés (`src/renderer`, `.git`, et même un `.parquet` lu), ce qui vidait l'état en pleine démo. Après une modification du backend, relancer `npm run dev`.
+- Prompt : titres d'onglets avec les valeurs utilisées (« France (fr_node) »), pour que l'utilisateur puisse vérifier la correspondance.
+
+**Vérifié (02/12, navigateur, Qwen)**
+- Scénario de démo saisi dans le panneau : 7 onglets « Pays (code) », chaque graphe filtre le lieu de son titre (vérifié par `viewer.save()`), une courbe par simu et par `scenario_id` (choix du modèle après l'avertissement, annoncé dans sa réponse). Durée très variable selon la charge du serveur : 28 à 102 s sur quatre essais.
+- Réglages : modèle inexistant signalé avec la liste des modèles du serveur ; retour au bon modèle : « Connected », clé conservée.
+- **Erreur constatée une fois sur cinq essais** (avant la consigne sur les titres) : le modèle a créé un onglet « Autriche » et décalé toute la correspondance d'un cran dans sa réponse. Le modèle n'est pas totalement déterministe malgré `temperature: 0`. Les titres avec code rendent maintenant une telle erreur visible.
+- Premier lancement sans fournisseur : vérifié dans l'exe le 02/12 (étape 8), par le canal `/api` seulement (voir ci-dessous).
+
+**Vérifié dans l'exe empaqueté (étape 8, 02/12)**
+- Script : `node --env-file=.env.local scripts/check-exe-assistant.mjs . "release/win-unpacked/Dashboard RTE.exe" [--demo]`. Il lance l'exe sans aucune variable `LLM_*` ni `NODE_USE_SYSTEM_CA`, puis le pilote par `/api` comme l'interface. Avec `--demo`, il saisit le fournisseur comme l'écran de réglages, à partir de son propre environnement (la clé n'est jamais affichée).
+- Premier lancement : aucun fournisseur (`getProvider` renvoie `null`), et l'envoi d'un message est refusé avec un message lisible.
+- Fournisseur saisi : la clé n'est pas renvoyée. `testProvider` passe par `net.fetch` en 0,4 s : le certificat de l'entreprise est bien trouvé dans le magasin Windows, sans réglage.
+- **Scénario de démo dans l'exe : 56 s, 28 actions, aucun refus.**
+  - 7 onglets « Pays (code) » sur la table combinée `all__view_hour_area`, avec les bons filtres de lieu, `scenario_id = 0` et une courbe par simu.
+  - La correspondance retenue est annoncée dans la réponse.
+
+**Problèmes connus (étape 8)**
+- **La capture d'écran de test (`DASHBOARD_SCREENSHOT`) ne fonctionne plus** : `capturePage` échoue (`UnknownVizError`), même avec `--disable-gpu`. Elle fonctionnait en J1 et J2. La cause est probablement l'environnement (session Windows) et non le code. Le panneau de l'assistant dans l'exe n'a donc pas été vu en capture : il a été vérifié dans le navigateur (même interface, construite par `vite build`) et par `/api` dans l'exe. **À regarder à la main avant la démo.**
+- L'onglet vide « Tab 1 » de démarrage reste en tête quand l'assistant crée ses onglets. Gêne mineure : on peut le fermer, ou demander à l'assistant de le supprimer. **Résolu le 03/12** (voir plus bas).
+
+**Retour de test (02/12) : heatmaps jour × heure, et délai de 180 s**
+- Demande testée : une heatmap par simu sur `view_hour_area`, le jour en X et l'heure de la journée en Y. Deux problèmes, une même cause : l'assistant ne pouvait pas séparer le jour et l'heure de `view_date` (aucune colonne calculée autorisée).
+  - Les axes étaient faux : le modèle se rabattait sur `view_date` brut.
+  - **Le délai de 180 s était dépassé** : le modèle tournait en rond dans son raisonnement, et rien ne limitait la longueur de sa réponse. Reproduit hors de l'application : plus de 300 s sans réponse du serveur, sur la demande comme sur la correction.
+- **Remplacé le jour même par les expressions SQL contrôlées (voir plus bas)**, trop limité : les colonnes dérivées ne couvraient que des parties de date.
+- **Colonnes dérivées** (`derived` dans la spécification de graphe) : `{name, column, part}`. Valeurs de `part` : `date` (le jour calendaire), `hour`, `day_of_week` (1 = lundi), `week`, `month`, `year`.
+  - Le backend écrit lui-même le SQL DuckDB à partir de modèles fixes (`CAST(... AS DATE)`, `CAST(hour(...) AS INTEGER)`…) et le place dans `expressions`. **Le LLM ne fournit toujours aucun SQL.**
+  - Contrôles : format du nom (lettres, chiffres, `_`), pas de collision avec une colonne existante, colonne source de type date, aucune clé inconnue. Les types des colonnes calculées viennent de l'essai à blanc (`expression_schema`) ; filtres, tris et agrégats s'y appliquent ensuite comme aux autres colonnes.
+  - Pour le modèle, `get_dashboard` et les résultats d'outils redonnent `derived`, et non le SQL. Une expression ajoutée par l'utilisateur dans le viewer est conservée telle quelle et montrée à part.
+  - `update_chart` garde les colonnes dérivées si `derived` n'est pas fourni, et les remplace toutes sinon.
+  - L'avertissement de mélange ignore les filtres sur des colonnes calculées. Il considère aussi comme utilisée la colonne source d'une colonne dérivée placée dans `group_by` ou `split_by` (sinon, il signalait `view_date`).
+  - `part` s'appelait d'abord `day` : le modèle le confondait avec le jour de la semaine. D'où le nom `date`.
+- **Heatmap** (vérifié dans le navigateur) : `group_by` donne l'axe X et `split_by` l'axe Y ; les heures sont dans l'ordre numérique. Règle écrite dans le prompt et dans la description du plugin.
+- **Plafond de réponse** : `max_tokens` = 4 096 par réponse, raisonnement compris. Qwen produit environ 100 tokens par seconde, et le plus long raisonnement normal mesuré est d'environ 1 000 tokens. Une réponse coupée (`finish_reason = length`) est écartée, puis le modèle est relancé une fois avec la consigne d'agir ou de dire ce qui bloque ; à la seconde coupure, un message lisible s'affiche. Consigne ajoutée au prompt : raisonner brièvement, et dire ce qui n'est pas possible au lieu d'hésiter.
+- **Réponse vide après des actions** (vue avec Qwen) : le résumé est redemandé une fois, au lieu d'afficher « empty answer ».
+
+**Vérifié (02/12)**
+- Tests Node :
+  - colonnes dérivées : 17 vérifications (SQL écrit par le backend, rendu par une vraie vue Perspective avec 24 heures entières et une ligne par jour, filtres sur une heure et sur une date, `update_chart`, 6 refus dont une tentative d'injection par le nom et une clé `expression` libre) ;
+  - boucle : 22 vérifications, dont la coupure une fois, la coupure deux fois et le résumé redemandé ;
+  - outils d'écriture et de lecture : toujours 38 et 30.
+- Contre Qwen, la demande d'origine : deux heatmaps l'une sous l'autre, date en X, heure en Y, `scenario_id = 0` après vérification, résumé clair. 62 s, tour le plus long 20 s.
+  - Rejouée alors que les axes étaient déjà justes, la phrase de correction (« l'axe X ne doit prendre en compte que le jour ») a été comprise comme le jour de la semaine. Formulation ambiguë : écrire « la date » ou « le jour de la semaine ».
+- Navigateur : les deux heatmaps s'affichent (date en X, heure en Y) et sont restaurées à l'identique après rechargement.
+
+**Fait : expressions SQL contrôlées pour les colonnes calculées (02/12)**
+- **Décision** : le LLM écrit lui-même les colonnes calculées en SQL DuckDB (clé `expressions` des graphes, `{nom: expression}`). Sans cela, il ne peut que refaire des graphes « simples », alors que l'outil doit permettre d'en créer de nouveaux. Cela remplace les colonnes dérivées, trop limitées. **La règle de CLAUDE.md est assouplie en conséquence** : c'est la seule exception au « jamais de SQL libre ».
+- **Contrôle** (`src/backend/assistant/expressions.ts`) :
+  - DuckDB analyse `SELECT <expression>` (`json_serialize_sql`, analyse seule, texte passé en paramètre lié).
+  - L'arbre doit contenir une seule instruction, sans `FROM`, `WHERE`, `GROUP BY`, modificateur, `WITH` ni alias, et un seul élément sélectionné.
+  - Chaque nœud doit être autorisé : colonnes de la table (noms non qualifiés), constantes, opérateurs, comparaisons, `AND`/`OR`/`NOT`, `CASE`, `CAST`, `BETWEEN`, `IN`, `IS NULL`, `COALESCE`, et fonctions scalaires d'une liste blanche (dates, calcul, texte, conditions).
+  - Tout le reste est refusé, avec un message qui nomme l'élément : sous-requête, fonction de table, lecture de fichier, réglage, environnement, agrégat (le message renvoie vers `aggregates`), fenêtre, lambda, paramètre, `*`, `COLUMNS()`, fonction qualifiée, `DISTINCT`/`FILTER` dans une fonction.
+  - **Le SQL stocké est celui que DuckDB régénère à partir de l'arbre** (`json_deserialize_sql`), jamais le texte du LLM : un commentaire `--` ne peut donc pas masquer la suite de la requête de Perspective.
+  - Ensuite, l'essai à blanc existant donne le type des colonnes calculées et attrape les erreurs de type.
+  - Limites : 10 expressions, 500 caractères chacune, nom sans guillemet ni collision avec une colonne.
+- Les expressions créées par l'utilisateur dans le viewer ne passent pas par ce contrôle (ce sont les siennes) ; `update_chart` les conserve tant que `expressions` n'est pas fourni.
+- Avertissement de mélange : une colonne citée dans une expression de `group_by` ou `split_by` compte comme utilisée, avec ou sans guillemets.
+- Prompt : quand l'utiliser, exemples (date, heure, jour de la semaine, mois, conversion d'unité, `CASE` heures pleines / creuses), pas d'agrégat dans une expression, réécrire après un refus.
+
+**Vérifié (02/12)**
+- Test Node, 52 vérifications.
+  - 9 expressions acceptées, chacune rendue par une vraie vue Perspective : heatmap jour × heure (24 heures, 7 jours), `CASE`, conversion, `regexp_extract`, `date_trunc`, `time_bucket`, `IN`/`NOT`/`LIKE`/`||`/`COALESCE`, constante contenant `--` et `;`.
+  - Une expression peut servir de mesure agrégée et de filtre.
+  - Le SQL est stocké sous sa forme canonique, sans commentaire.
+  - 28 refus, dont des sous-requêtes sur une autre table, `read_text`, `getenv`, `current_setting`, `query()`, `FROM read_csv` caché derrière un commentaire, et une seconde instruction.
+  - L'état n'est pas modifié après un refus.
+- Autres tests : outils d'écriture 38, outils de lecture 30, boucle 22.
+- Contre Qwen, deux demandes enchaînées, **56 s en tout, tour le plus long 14 s** :
+  - la heatmap date × heure par simu ;
+  - « heures pleines (8h-20h) / creuses de la France, en GWh, pour les deux simus » : `CASE`, `/ 1000`, une barre par simu, `scenario_id = 0` annoncé.
+- Navigateur : heatmap avec `hour()` brut (BIGINT), axe correct ; `viewer.save()` contient bien le SQL canonique.
+
+**Fait : fonctionnalités de Perspective exposées à l'assistant (« plan B », 02-03/12)**
+- Inventaire (02/12) des réglages de Perspective que notre spécification de graphe masquait. Décisions de l'utilisatrice : repli des groupes abandonné ; graphes liés et cartes notés comme évolutions (voir plus haut) ; le reste ci-dessous.
+- **Catalogue des plugins** (`src/shared/plugins.ts`, `src/renderer/pluginCatalog.ts`) : à chaque connexion, l'interface lit les plugins eux-mêmes (`get_static_config`, `plugin_config_schema`, `column_config_schema`), sans graphe ouvert (un élément de plugin répond sans être attaché à un viewer), et l'envoie au backend (méthode `/api` `setPluginCatalog`, contrôlée à l'arrivée par `assistant/catalog.ts`). 14 plugins (cartes exclues), 44 Ko. Les schémas de style dépendent des valeurs courantes (une couleur n'est proposée qu'une fois un mode choisi) : chaque schéma est lu sans valeur, puis avec chaque valeur de ses listes, et les champs sont fusionnés.
+  - Le LLM reçoit **une ligne par plugin** dans le prompt système (rôle des positions de `columns`, de `group_by` et de `split_by`, modes de totaux) et le **détail des réglages de style à la demande**, avec le nouvel outil `get_style_schema(plugin)` (même principe que `list_plugins` / `get_style_schema` de l'agent intégré de Perspective). Avant l'arrivée du catalogue : liste de plugins de repli, et pas de mise en forme.
+  - `plugin_config` est un objet **plat** (`include_zero`, `legend_mode`… : les groupes ne servent qu'à l'affichage de l'onglet Style) ; `columns_config` est `{colonne: {réglage: valeur}}`, avec les réglages de la position (emplacement) et du type de la colonne.
+- **Spécification de graphe** (`chartSpec.ts`) :
+  - `columns` par position, avec `null` pour une position vide (X/Y Scatter, Treemap…) ; nombre minimal de colonnes du plugin ;
+  - **fenêtres** (`windows` : cumul, moyenne glissante `rows`, `diff`/`lag`/`lead` avec `offset`, rangs), contrôlées d'après `window_aggregates` du serveur virtuel (agrégat selon le type, cadres permis, `order_by` exigé quand il le faut). Une fenêtre non affichée (ni dans `columns`, ni dans `sort`, ni dans `filter`) est refusée : le modèle la déclarait et laissait `metric_value` dans `columns` ;
+  - **totaux** : `group_rollup_mode` (`rollup` ou `flat`, Datagrid seulement : les graphes n'acceptent que `flat`) et `split_rollup_mode` ;
+  - **tris** : tous les sens (`col asc` / `col desc` trient les colonnes issues de `split_by`, `abs` par valeur absolue) ;
+  - **mise en forme** : `plugin_config` et `columns_config` validés contre les schémas du catalogue (listes, bornes des nombres, couleurs `#rrggbb` ou `linear-gradient(...)`, formats de nombre et de date passés à `Intl`, options inconnues refusées). Seuls les réglages fournis par le LLM sont contrôlés : ceux faits dans le viewer restent ceux de l'utilisatrice ;
+  - limites relevées : 6 `group_by`, 3 `split_by` (chaque valeur devient une colonne), 50 colonnes, 30 filtres, 10 fenêtres.
+- **Fenêtres et filtres** : le générateur SQL de Perspective calcule la fenêtre sur les lignes de la table **avant** les filtres. Sans précaution, le résultat est faux (le cumul de la France inclurait les autres lieux), et DuckDB calcule la fenêtre sur toute la table. Le backend ajoute donc à `partition_by` :
+  - les colonnes filtrées par `==` (même résultat pour les lignes gardées ; vérifié avec `EXPLAIN` : DuckDB applique alors les filtres à la lecture du Parquet) ;
+  - les colonnes de `split_by` et de `group_by` (hors colonne d'ordre) : une fenêtre par série.
+
+  Un autre filtre sur une colonne hors partition est refusé, avec un message qui propose la correction.
+- **Corrigé dans le handler** : une vue groupée avec fenêtre échouait (`Referenced column "rowid" not found`). Le générateur SQL standard lit `rowid`, que nos tables (vues DuckDB sur des fichiers) n'ont pas. Le handler utilise alors le générateur « unordered », pour la vue comme pour l'essai à blanc.
+- **Non exposé** : `filter_op: "or"` est ignoré par le générateur SQL de Perspective (il fait un ET) ; `group_rollup_mode: "total"` échoue avec un `group_by`. Pour « A ou B », le modèle a `in` et les expressions.
+- **Corrigé : modification de l'assistant écrasée par le viewer.** Quand l'assistant modifiait un graphe dont le viewer n'avait pas fini son `restore()`, l'ancien viewer, déjà démonté, émettait encore sa configuration, renvoyée 300 ms plus tard : la modification était perdue. Vu à l'essai : le filtre `scenario_id = 0` ajouté par le modèle avait disparu. Défaut présent depuis J2. Correctif en deux parties :
+  - l'interface ignore les événements d'un viewer démonté ;
+  - une modification venant du viewer porte la révision du graphe sur laquelle elle a été faite, et le backend la refuse si le graphe a changé depuis.
+- **Format de nombre** : `notation: "compact"` sans `compactDisplay` est abandonné par le viewer. Une seule borne de décimales se combine avec la valeur par défaut de l'autre (2), ce qui peut donner une paire invalide : le Datagrid ne dessinait plus rien. Le backend complète donc le format (`compactDisplay: "short"`, borne manquante cohérente).
+- **Avertissement de mélange** : les colonnes de date ne sont plus signalées (sommer sur la période donne un total, pas un mélange de cas différents).
+- Prompt : une fenêtre est une nouvelle colonne à mettre dans `columns` ; sur des données horaires, agréger un cumul par date avec `max` ou `last` ; totaux du Datagrid ; mise en forme seulement sur demande, après `get_style_schema`.
+
+**Vérifié (02-03/12)**
+- Sondes du serveur virtuel sur `data/fake` :
+  - fonctionnent : fenêtres à plat et groupées (après correctif), fenêtre sur une expression, tris `col` et `abs`, `split_rollup_mode: "rollup"` ;
+  - écartés : `filter_op: "or"` (ignoré) et `total` (en erreur).
+- Test Node du plan B, **61 vérifications** :
+  - catalogue invalide refusé ; ligne de rôles dans le prompt (et liste de repli sans catalogue) ; `get_style_schema` ;
+  - fenêtres : cumul égal à la somme cumulée de la série, croissant, une série par scénario quand `scenario_id` est en `split_by` ; moyenne glissante ; `diff` dans un Datagrid ; 9 refus ;
+  - totaux `flat` sans lignes de total ; `col desc` ; positions avec `null` ;
+  - 10 refus de mise en forme (réglage inconnu, borne, liste, couleur avec du CSS, option de format, fuseau horaire inexistant, colonne non affichée, réglage d'un autre type…) ;
+  - révision périmée refusée.
+- Autres tests : outils d'écriture 38, expressions 52, outils de lecture 30, boucle 22.
+- Navigateur (configurations construites par les outils, puis rendues par le vrai viewer) :
+  - cumul par simu et par scénario, croissant, légende flottante en haut à gauche, trait épais, format compact ;
+  - moyenne glissante sur 24 h ;
+  - tableau du total par lieu et par simu : barres dans les cellules, sans ligne de total, trié.
+- Contre Qwen, deux essais complets avant les derniers correctifs (environ 2 min chacun) : le modèle utilise `windows`, `group_rollup_mode: "flat"`, `get_style_schema` et `fg_mode: "bar"`. Ses erreurs ont conduit aux correctifs ci-dessus (forme de `windows`, fenêtre non affichée, partitions, modification écrasée).
+
+**À faire**
+- ~~Rejouer les demandes contre Qwen avec la version finale~~ : fait le 04/12 (voir plus bas).
+- ~~Reconstruire l'exe (`npm run package`) et le vérifier~~ : fait le 03/12 (voir plus bas).
+- ~~Piste `date_format.timeZone` pour le décalage d'une heure~~ : écartée, décalage corrigé autrement le 03/12 (voir plus bas).
+
+**Fait : fournisseur Claude API (03/12)**
+- Thoth injoignable en télétravail : on avance sur le fournisseur secondaire, qui sera sans doute celui du client.
+- SDK officiel **`@anthropic-ai/sdk` 1.16.0** (version exacte, ajout validé par l'utilisatrice), dans `src/backend/llm/claude.ts`, derrière l'interface commune `LlmProvider`. Le SDK reçoit le `fetch` du backend : `net.fetch` dans l'exe (proxy et certificats Windows).
+- Réglages : type de fournisseur `openai` ou `claude` (`ProviderKind`), choisi dans l'écran de réglages, qui préremplit `https://api.anthropic.com` et **`claude-opus-5-5`**. Changer de type remet les valeurs par défaut du nouveau type : l'URL de l'ancien serveur ne doit pas être gardée par erreur, sinon la clé y serait envoyée. La clé est effacée si l'URL **ou le type** change. En dev : `LLM_KIND=claude` dans `.env.local`.
+- Requêtes :
+  - raisonnement adaptatif (il ne peut pas être coupé sur Opus 5.5), effort `medium`, `max_tokens` ≥ 16 000 (le plafond de 4 096 de Qwen est trop bas, car le raisonnement compte) ;
+  - **mise en cache du prompt** sur tout le préfixe (prompt système, outils, historique) ;
+  - **repli côté serveur** en cas de refus de sécurité (`fallbacks: "default"`, bêta `server-side-fallback-2026-07-01`) ; un refus final devient un message lisible ;
+  - 2 nouvelles tentatives sur 429, 5xx et erreurs réseau (SDK).
+- **Historique** : l'API exige qu'on lui renvoie les blocs de raisonnement tels quels. Le contenu brut de chaque réponse est donc gardé dans `providerData` (nouveau champ optionnel, opaque pour la boucle) et renvoyé sans changement. Les résultats d'outils qui se suivent sont regroupés dans un seul message, et ceux en erreur sont marqués `is_error`.
+- **Sécurité** : sans clé explicite, le SDK irait chercher des identifiants dans l'environnement (`ANTHROPIC_API_KEY`…) ou dans les profils sur disque. Une clé vide est donc refusée : seule la clé saisie dans l'application est utilisée. Avec le SDK 1.x, la clé part dans l'en-tête `Authorization: Bearer`.
+
+**Vérifié (03/12)**
+- Test Node avec un faux `fetch`, **48 vérifications** :
+  - forme de la requête (URL, en-têtes, outils, cache, repli, effort) ;
+  - raisonnement et texte, deux appels d'outils, usage avec le cache ;
+  - historique renvoyé tel quel, résultats groupés, erreurs marquées, message vide retiré ;
+  - `max_tokens` → `length`, refus lisible ;
+  - 401, 404, 400, 429 (3 essais), réseau (`ENOTFOUND`, 3 essais), annulation, jamais de clé dans les messages ;
+  - liste des modèles ; règles de conservation de la clé ; clé vide refusée.
+- Autres tests : boucle 22, plan B 61.
+- **Contre l'API Claude (Opus 5.5), dans le navigateur** :
+  - « Save and test » : modèle trouvé ;
+  - **scénario de démo en 31 s, 24 actions, aucun refus** : vérification de `scenario_id`, `scenario_stat`, `breakdown_properties` et `scenario_aggregation` sous `LOAD`, 7 onglets « Pays (code) », une courbe par simu et par scénario (il le dit et propose de filtrer), correspondance annoncée avec une réserve sur `al_node` ;
+  - graphe France affiché (capture).
+- Un seul scénario a été joué, pour respecter le budget de test.
+
+**Problème vu une fois** : après l'enregistrement par l'utilisatrice, l'en-tête du panneau affichait encore « qwen » alors que le backend utilisait Claude. Non reproduit : un nouvel enregistrement met bien l'en-tête à jour.
+
+**Exe reconstruit (03/12)** : `npm run package`, zip de 189 Mo, avec le fournisseur Claude. **La capture de test (`DASHBOARD_SCREENSHOT`) fonctionne de nouveau** après un redémarrage du poste : le problème de l'étape 8 venait bien de la session Windows. Capture : panneau Sources (bouton « Change... »), onglet vide, panneau de l'assistant non configuré avec le choix du fournisseur. L'assistant n'a pas été rejoué dans l'exe (budget de test Claude, Thoth injoignable).
+
+**Fait : mode d'emploi pour le client (`docs/MODE_EMPLOI.md`, 03/12)** : installation (zip, alerte SmartScreen), choix de la racine de données, onglets et graphes à la main, configuration du fournisseur LLM (Claude API ou serveur compatible OpenAI), exemples de demandes, ce qui est envoyé ou non au LLM, limites connues.
+
+**Vérifié dans l'exe avec Claude (03/12)** : `node --env-file=.env.claude scripts/check-exe-assistant.mjs . "release/win-unpacked/Dashboard RTE.exe" --demo --prompts=<fichier JSON> [--keep]`. `.env.claude` est ignoré par git et contient `LLM_KIND=claude`. L'exe est lancé **sans aucune variable `LLM_*`, `ANTHROPIC_*` ni `OPENAI_*`** : il n'utilise que la clé transmise par `/api`. **11 vérifications sur 11, aucun refus, aucune erreur.**
+- `testProvider` par `net.fetch` en 0,5 s ; clé jamais renvoyée.
+- Démo : **35 s, 26 actions**. 7 onglets « Pays (code) », une courbe par simu et par scénario. Correspondance annoncée, et les deux scénarios sont signalés.
+- Suite de la conversation, **5 à 8 s par demande** :
+  - cumul de la France par simu pour le scénario 0 : fenêtre `sum` cumulative, partitions correctes, `max` par date ;
+  - moyenne glissante sur 24 h à côté (`rows: 23`) ;
+  - légende en haut à gauche et format compact (après `get_style_schema`) ;
+  - tableau des totaux par lieu et par simu : `flat`, tri décroissant, barres ;
+  - heatmap date × heure de Simu 1 : expressions `CAST(view_date AS DATE)` et `hour(view_date)`, scénario 0, choix annoncé.
+- Coût du premier essai dans le navigateur (démo seule) : environ 0,20 $.
+- **Format compact « perdu » : ce n'est pas un défaut.** Après la demande de format compact, `columns_config` revenait vide. Le format de nombre par défaut des graphes de Perspective est déjà `{notation: "compact", compactDisplay: "short", 0 à 1 décimale}` (code de `viewer-charts`), et `viewer.save()` n'écrit que ce qui diffère du défaut. L'affichage est donc bien compact. Une décimale différente, ou `compactDisplay: "long"`, est conservée. Le Datagrid a un autre défaut (2 décimales).
+
+**Corrigé : décalage d'une heure des dates (03/12, problème connu depuis J1)**
+- Cause : les horodatages des fichiers n'ont pas de fuseau. Le handler les envoie à Perspective en millisecondes UTC, et Perspective les affiche dans le fuseau du navigateur (Europe/Paris), d'où 00:00 → 01:00. Le **champ de filtre de date** du viewer (`datetime-local`) lit aussi la saisie en heure locale.
+- Perspective n'a pas de réglage global de fuseau, seulement `date_format.timeZone` colonne par colonne. Ce réglage corrige l'affichage (grille et étiquettes des axes, vérifié), mais pas le champ de filtre : affichage et filtres auraient été décalés d'une heure l'un par rapport à l'autre.
+- **Solution** : dans Electron, la page tourne en UTC grâce au fuseau d'émulation de Chromium (`Emulation.setTimezoneOverride` par `webContents.debugger`, dans `main.ts`). Il couvre `Date`, `Intl` et les champs de saisie de date. La commande ne reçoit pas de réponse tant qu'aucune page n'est chargée : on charge d'abord `about:blank`. En cas d'échec, l'application démarre quand même, en heure locale, avec un message dans la console.
+- Les graduations des axes sont placées en millisecondes, sans tenir compte du fuseau : seules leurs étiquettes en dépendent.
+- **En dev dans un navigateur (`npm run dev`), les dates restent affichées en heure locale** : la correction ne concerne que l'application Electron.
+- Vérifié en dev Electron puis **dans l’exe reconstruit** (capture avec `DASHBOARD_SCREENSHOT_DELAY`, nouvelle aide de test) : la grille filtrée sur `view_date == 1767225600000` (2026-01-01 00:00 UTC) affiche `01/01/2026 00:00:00`, avec les bonnes valeurs ; le champ de filtre affiche la même heure.
+
+**Corrigé : onglet vide « Tab 1 » laissé en tête par l'assistant (03/12)**
+- L'application démarre **sans onglet**. L'onglet de démarrage servait à pouvoir cliquer sur une table dès l'ouverture, mais un clic crée déjà un onglet quand il n'y en a aucun. Le message de la zone centrale mentionne aussi l'assistant.
+- `create_tab` de l'assistant passe `reuseEmpty` : un onglet **vide** qui porte encore un **titre par défaut** (`Tab k`, `isDefaultTabTitle`) est renommé, **déplacé en fin de liste** (pour garder l'ordre de création) et activé, au lieu d'en créer un nouveau. Le résultat de l'outil le signale (`reused_empty_tab`), et la discussion affiche « Reused the empty tab as … ». Le bouton « + » de l'interface crée toujours un nouvel onglet.
+- Règle dans le code et non dans le prompt : elle ne dépend pas du modèle et ne coûte aucun tour.
+- Vérifié :
+  - test Node, 14 vérifications (aucun onglet au démarrage, réutilisation et déplacement, pas de réutilisation d'un onglet nommé ou contenant un graphe, interface jamais concernée, `reuseEmpty` contrôlé) ;
+  - autres tests : écriture 38, lecture 31 (adapté : aucun onglet au départ), expressions 52, plan B 61, boucle 22, Claude 48 ;
+  - navigateur : démarrage sans onglet, un clic sur une table crée « Tab 1 » avec son graphe.
+- Exe reconstruit (03/12, 13 h 22), avec cette correction et celle des dates : la capture montre le démarrage sans onglet et le nouveau message de la zone centrale. Le tout premier lancement après l'empaquetage n'a pas produit de capture en 60 s (démarrage à froid plus lent, ou analyse antivirus probable) ; le second, oui.
+
+**Données factices : scénarios différenciés (03/12)**
+- Constat : les CSV sources (`public/data/`) ont les mêmes valeurs pour les scénarios 0 et 1. Avec `split_by simu, scenario_id`, on voyait 2 courbes au lieu de 4 (paires exactement superposées), ce qui est déroutant en démo.
+- `npm run gen:data` applique désormais à `metric_value`, en plus du facteur par lieu de Simu 2 :
+  - un facteur par scénario : `1 + 0,07 × scenario_id` (sans effet sur les vues annuelles, dont `scenario_id` est vide) ;
+  - un bruit déterministe d'environ ±3 % par ligne (hachage de la simu et des colonnes de dimension).
+- LOAD `fr_node` sur la semaine : Simu 1 = 3,16 M (scénario 0) et 3,38 M (scénario 1) ; Simu 2 = 3,57 M et 3,83 M. Graphe vérifié dans le navigateur : 4 courbes distinctes.
+- Tests toujours verts sur ces données : écriture 38, lecture 31, expressions 52, plan B 61, onglets 14. L'exe embarque ces données (`resources/sample-data`) une fois reconstruit.
+
+**Test manuel de l'exe sur un PC personnel (03/12)** (plan : `docs/PLAN_TEST.md`)
+- Sans Node ni outils de développement. Alerte SmartScreen attendue, rien de l'antivirus. Démarrage instantané. Dates, filtre de date et mode hors ligne OK. Mémoire : 160 Mo au démarrage, 250 Mo avec un graphe, stable après la démo.
+- Assistant avec Claude : **toutes les demandes du plan réussies, aucun refus**. Démo en 31 s (22 actions, scénario 0 choisi et annoncé), suites de 4 à 30 s. « Belgique » : réponse sans graphe (lieu absent). « Les prix » : choix de `MGR_PRICE` annoncé. Modification manuelle conservée, et signalée par l'assistant. Onglet vide réutilisé. Stop propre. Coût : **environ 1,16 $** pour ces tests à la main (1,70 $ sur la journée, avec les essais du matin).
+- « All simus » visible dès qu'une seule simu est ouverte : **voulu** (un graphe sur une table combinée reste valable quand on ferme l'autre simu). Le plan de test était faux sur ce point et a été corrigé.
+
+**Corrigé à la suite de ce test (03/12)**
+- **Graphes « All simus » non mis à jour** quand une simu est ouverte ou fermée (les courbes de la simu fermée restaient affichées) : la vue combinée était recréée dans DuckDB, mais le viewer n'en savait rien. L'interface recrée désormais le viewer quand la liste des simus de sa table change. Vérifié dans le navigateur : colonne Simu 2 retirée à la fermeture, rétablie à la réouverture.
+- **Barres toutes pleines dans un Datagrid avec `split_by`** : pour l'échelle des barres, le viewer demande le min/max de la colonne par son nom de base (`metric_value`), alors que la vue groupée n'a que `Simu 1|metric_value`… La requête échouait, l'échelle valait 0, d'où des barres pleines. Défaut du serveur virtuel DuckDB de Perspective. Le handler calcule maintenant ce min/max sur toutes les colonnes scindées (`viewGetMinMax`). Vérifié : barres proportionnelles, avec et sans `split_by`. Prompt : barres avec valeur (`label-bar`) par défaut.
+- **Réglages du fournisseur** : au premier réglage, le panneau se fermait dès l'enregistrement, avant la fin du test, et l'erreur d'une mauvaise clé n'apparaissait qu'au premier message. Désormais, **un seul bouton « Save and test »** (le test est gratuit : il ne fait que lister les modèles ; les réglages restent enregistrés si le test échoue, par exemple hors ligne). Le panneau reste ouvert en cas d'erreur et se ferme 1,5 s après un test réussi, qu'il ait été ouvert automatiquement ou à la main. Vérifié dans le navigateur avec une fausse clé (« refused the API key (HTTP 401) », panneau ouvert, en-tête à jour). Le premier lancement sans fournisseur n'a pas été rejoué (en dev, `.env.local` configure un fournisseur).
+- Ergonomie : le titre d'un onglet est sélectionné au double-clic (la saisie remplace l'ancien nom) ; en tirant le bord bas d'un graphe contre le bas de la zone des onglets, le graphe continue de grandir et la page défile (environ 400 px/s). Vérifiés dans le navigateur (le second avec des événements simulés).
+- Toujours non reproduit : l'en-tête resté une fois sur l'ancien modèle.
+- Exe reconstruit le 03/12 avec ces correctifs (voir plus bas).
+
+**Fait : outils d'agencement de l'assistant (03/12)**
+- Constat : aucun outil ne permettait à l'assistant de déplacer ou de redimensionner un graphe. Il ne pouvait que supprimer puis recréer, ce qui perdait les réglages faits à la main et la taille.
+- Action `move_block` étendue **entre onglets** (`tabId`, ou l'onglet du graphe visé par `beside`). Un graphe seul sur sa rangée garde sa rangée et sa taille ; un graphe qui quitte une paire reçoit une nouvelle rangée de même hauteur. L'onglet vidé reste (l'assistant le supprime si besoin). L'interface ne déplace toujours qu'à l'intérieur d'un onglet.
+- Nouveaux outils :
+  - `move_chart` (renommé `move_block` le 04/12, voir « Blocs de texte ») : à côté d'un graphe (`side`), sur sa propre rangée avant une rangée ou à la fin, juste en dessous (ce qui sépare une paire), ou dans un autre onglet ;
+  - `resize_chart` (renommé `resize_block` le 04/12) : hauteur, largeur d'un graphe seul (ou `"full"`), partage d'une paire (`split`), par l'identifiant du graphe et non de la rangée.
+- `get_dashboard` donne la taille de chaque rangée. Prompt : utiliser ces outils, jamais supprimer puis recréer un graphe pour le déplacer.
+- Avertissement de mélange : une colonne citée dans une colonne calculée **affichée** compte aussi comme utilisée. Vu avec Claude : pour colorer chaque simu, il a créé une colonne par simu (`CASE WHEN simu = 'Simu 1' THEN metric_value END`), et l'avertissement signalait à tort un mélange.
+- **Couleur par courbe** : Perspective ne règle une couleur que par colonne, pas par série d'un `split_by`. Claude l'a dit, puis l'a contourné avec une colonne calculée par simu. Le résultat est correct, mais le graphe n'a plus de `split_by`.
+
+**Vérifié (03/12)**
+- Test Node, **38 vérifications** :
+  - déplacements dans un onglet et entre onglets ;
+  - tailles conservées ;
+  - modification manuelle et révision conservées ;
+  - 9 refus avec état inchangé ;
+  - tailles hors limites ;
+  - `get_dashboard`.
+- Autres tests : écriture 38, lecture 31, onglets 14, plan B 61, expressions 52, boucle 22, Claude 48. Avertissement : aucun avec une colonne calculée par simu, toujours présent quand les simus sont réellement mélangées.
+- **Exe reconstruit, puis joué avec Claude** : 12 vérifications sur 12, aucun refus.
+  - Démo : 34 s, 24 actions.
+  - Scénario 0 partout : 10 s.
+  - Tableau à côté du graphe de la France : 6 s.
+  - L'un sous l'autre, puis tableau à 250 px : 3 s.
+  - Allemagne, Espagne et Italie regroupées dans un onglet, deux par rangée, onglets vides supprimés : 10 s.
+  - Puis remises une par onglet : 7 s (il signale que les onglets passent en fin de liste).
+  - Couleurs par simu : 8 s.
+  - L'avertissement à tort a été corrigé ensuite. Exe reconstruit avec ce correctif (03/12, 17 h 35, zip de 190 Mo), non rejoué avec Claude ; rejoué avec Qwen le 04/12 (voir plus bas).
+
+**Documents du client dans le zip (04/12)**
+- Visite guidée (`docs/VISITE_GUIDEE.md`) : 16 étapes sur les données d'exemple, à la main puis avec l'assistant, avec une case à cocher et une zone de remarques par étape. C'est une version pour le client du plan de test, sans les vérifications internes. Le mode d'emploi y renvoie.
+- `MODE_EMPLOI.md` et `VISITE_GUIDEE.md` sont copiés à côté de l'exe (`extraFiles` d'electron-builder), donc à la racine du zip. Exe reconstruit le 04/12 (zip de 190 Mo, 9 h 15) : seuls les documents changent par rapport à celui du 03/12 à 17 h 35.
+- Format Markdown : il se lit dans n'importe quel éditeur de texte, mais sans mise en forme.
+- **Mise à jour (04/12, 11 h 13)** : les documents sont regroupés dans un dossier `Documentation` à côté de l'exe. Le dossier contient `MODE_EMPLOI.md`, `VISITE_GUIDEE.md`, `COMPARATIF_LLM.md`, et un nouveau document d'architecture pour le client, `ARCHITECTURE.md`, avec son schéma `ARCHITECTURE.png`. Ce document est rédigé à partir d'un document Claude et indique le serveur Qwen 3.8 du client comme fournisseur possible. Le mode d'emploi liste ces documents. Zip reconstruit (190 Mo, soit 181 Mio) : seuls les documents changent ; l'exe n'a pas été relancé.
+- **Relecture des documents (04/12, 11 h 35)** : un rôle par document, chaque sujet n'est traité qu'à un endroit, et les autres documents y renvoient.
+  - Mode d'emploi : la marche à suivre et la seule liste des limites. Trois exemples de demandes au lieu de huit (les autres sont dans la visite).
+  - Visite guidée : le parcours seul, sans la partie « Bon à savoir ».
+  - Architecture : le fonctionnement, et le seul tableau de ce qui est envoyé ou non au LLM.
+  - Comparatif : le choix du LLM.
+  - Écarts corrigés : taille des fichiers testés (18 Go, et non 20) ; durées de l'assistant laissées au comparatif ; Qwen 3.8 « a priori » partout.
+
+  Le document d'architecture en ligne (document Claude) n'est plus à jour : c'est la version du dépôt qui fait référence. Zip reconstruit.
+
+**Rejoué contre Qwen (Thoth) dans l'exe (04/12)**
+- Deux parcours, chacun avec la démo : agencement et couleurs (6 demandes), puis calculs (7 demandes : cumul, moyenne glissante, style, totaux, heatmap, heures pleines et creuses, Belgique). **25 vérifications sur 25, aucune erreur bloquante.** Démo en 30 à 41 s ; les autres demandes prennent de 6 à 31 s, et la demande de couleurs 58 s.
+- Qwen se trompe plus souvent que Claude au premier appel (10 refus sur 13 demandes, contre aucun), mais il se corrige toujours après le refus. Agencement : déplacements entre onglets, l'un sous l'autre, tailles et regroupement réussis. Couleurs : même contournement que Claude (une colonne calculée par simu), après 3 refus. Belgique : il répond qu'elle n'est pas dans les données. Il annonce ses choix moins clairement que Claude ; une fois, il a nommé des onglets sans le code de lieu.
+- **Deux défauts de qualité trouvés, et corrigés par de meilleurs messages d'erreur** (`chartSpec.ts`) et une consigne du prompt :
+  - Cumul et moyenne glissante : après le refus « agrégat manquant », le modèle avait retiré le `group_by`. Le graphe n'avait alors plus d'axe des dates. Le message indique maintenant, pour une fenêtre, de garder le `group_by` et d'agréger par groupe (`max` ou `last` pour un cumul, `avg` pour une moyenne glissante).
+  - Tableau des totaux et heures pleines et creuses : le modèle répétait les colonnes de `group_by` dans `columns`, avec `any_value`. Cela ajoutait des colonnes en double, ou une série de texte dans un graphe en barres. Le message dit maintenant de retirer ces colonnes de `columns`, et le prompt le précise.
+- Rejoué après correction (exe reconstruit le 04/12) : cumul et moyenne glissante **sans aucun refus** et avec `group_by view_date` (`max` et `avg`) ; tableau des totaux sans colonnes en double, corrigé dès le message d'erreur. Tests Node toujours verts : écriture 38, plan B 61, expressions 52, agencement 38, lecture 31.
+
+**Comparatif des LLM pour le client (04/12)** : `docs/COMPARATIF_LLM.md` compare Qwen 3.6 (notre serveur interne, qui n'est pas nommé dans le document) et Claude Opus 5.5 : résultats, confidentialité, prérequis d'un serveur interne compatible OpenAI. Le client devrait disposer d'un serveur interne avec **Qwen 3.8**, version que nous n'avons pas testée. Le document est copié à la racine du zip avec le mode d'emploi et la visite guidée. Exe reconstruit le 04/12 à 10 h 48 : seuls les documents changent.
+
+**Version 0.1.0 (04/12)** : premier numéro de version, pour la première livraison au client (`0.x` : POC sans garantie de stabilité ; une correction donnera `0.1.1`, une fonctionnalité `0.2.0`). `package.json` → `release/Dashboard RTE-0.1.0-win.zip` (190 Mo, 12 h 24) : contenu identique à celui de 11 h 35, hormis le numéro. L'exe ne porte pas la version dans ses propriétés Windows (`signAndEditExecutable: false`). Vérifié : dossier `Documentation` dans le zip, démarrage de l'exe (capture).
+
+### Test des fichiers CSV (04/12)
+**Méthode**
+- Données : `data/csv-test` (ignoré par git), produit à partir de `data/fake` par un script de test hors dépôt :
+  - `Simu 1` (Parquet) ;
+  - `Simu 1 CSV` et `Simu 2 CSV` : mêmes données en CSV, au format de `public/data` (virgule, dates `2026-01-02T22:00:00.000000`, vide = nul) ;
+  - `Simu 2 mixte` : 5 fichiers CSV et 5 Parquet ;
+  - `Simu FR` : format Excel français (`;`, virgule décimale, BOM UTF-8) ;
+  - `Big CSV` : un fichier de 30 millions de lignes (1,8 Go).
+- Test Node en mémoire (DuckDB restreint à la racine, handler hybride, serveur virtuel, client Perspective, outils de l'assistant par `ApiServer.toolHost`) : **47 vérifications sur 48**. Puis vérification dans le navigateur.
+
+**Ce qui fonctionne (CSV au format de `public/data`)**
+- Dossiers tout en CSV et mixtes : listés et ouverts en 0,5 à 2,3 s, contre 0,05 s en Parquet (chaque vue lit un échantillon du CSV).
+- Types déduits **identiques au Parquet** sur 4 vues :
+  - `view_date` en TIMESTAMP, `metric_value` en DOUBLE ;
+  - `scenario_id` en BIGINT (vues horaires) ou en VARCHAR vide, lu comme nul (vues annuelles) ;
+  - booléens.
+
+  Nombres de lignes et sommes identiques.
+- Vue combinée CSV + Parquet + dossier mixte (4 simus) : types conservés, une série par simu, séries égales entre `Simu 1` (Parquet) et `Simu 1 CSV`.
+- Filtres de date du viewer (`==`, `>=`, `<`, en millisecondes).
+- Outils de l'assistant : `get_schema`, `distinct_values` (avec refus de `metric_value`), `add_chart` (courbes, grille filtrée par date, heatmap avec expressions).
+- Gros CSV (30 M lignes, 1,8 Go ; le fichier était dans le cache de Windows) : ouverture 2,3 s, compte 1,4 s, première page 0,7 s, série filtrée 1,6 s, `group_by` complet 1,4 s, `distinct_values` 1,7 s. Un CSV n'a ni index ni statistiques : chaque requête relit tout le fichier. Sur 20 Go de CSV, il faut s'attendre à plusieurs minutes par graphe (non mesuré). Le Parquet reste conseillé pour les gros fichiers.
+- `read_csv` hors de la racine : refusé.
+- Navigateur : courbes LOAD par simu sur la vue combinée CSV + mixte, et grille CSV filtrée par date, sans erreur.
+
+**Défauts trouvés (non corrigés)**
+- **CSV à virgule décimale** (`Simu FR`) : le séparateur `;` et le BOM sont bien reconnus, mais `metric_value` est lu comme du texte (DuckDB ne devine pas le séparateur décimal). Conséquences :
+  - pas de somme possible sur cette simu ;
+  - la vue combinée passe `metric_value` en texte **pour toutes les simus** ;
+  - **`metric_value` devient une « dimension »** : `distinct_values` accepte d'en envoyer les valeurs au LLM, ce qui est contraire à la règle de confidentialité.
+- **Type déduit d'un échantillon** : un CSV dont les premières lignes ne contiennent que des entiers (`0`), puis des décimales (`1.5`), donne `metric_value` en BIGINT. Conséquences :
+  - les décimales sont **arrondies sans erreur** (somme de 100 000 au lieu de 75 000 dans le test) ;
+  - la colonne est, elle aussi, traitée comme une dimension.
+
+  Nos CSV factices écrivent `0.0`, d'où l'absence du problème ailleurs.
+
+### Blocs de texte (04/12)
+**Décisions (validées par l'utilisatrice)**
+- Contenu en **Markdown restreint** : titres `#` à `###`, paragraphes (ligne vide), sauts de ligne, listes `-` / `*` et `1.`, `**gras**`, `*italique*` et `` `code` ``. Le texte n'est jamais interprété comme du HTML : il ne passe que par des nœuds texte de React. Le HTML, les liens et les images restent affichés tels quels, en texte : rien ne s'ouvre depuis un contenu qui peut venir du LLM.
+- Pas de titre séparé : l'en-tête du bloc affiche la première ligne du texte, sans marques (« Text » si le texte est vide).
+- **Nommage** : un outil ou une action qui vaut pour tout bloc porte « block », un outil propre aux graphes porte « chart ». `move_chart` et `resize_chart` deviennent **`move_block`** et **`resize_block`** (descriptions, messages d'erreur et libellés de la discussion adaptés). `add_chart` et `update_chart` ne changent pas ; `remove_block` existait déjà. Dans l'interface, le menu ⋯ dit « block » (« Place beside the previous block », « Width of this block »).
+- Pas d'essai contre Qwen ou Claude (budget) : outils vérifiés par le test Node.
+
+**Fait**
+- État (`state.ts`) : `TextBlock = {id, kind: "text", text}`, `Block = ChartBlock | TextBlock` ; `MAX_TEXT` = 10 000 caractères ; une rangée créée pour un texte mesure 200 px (`LAYOUT.defaultTextHeight`). Numéro de version de l'état inchangé : rien n'est enregistré, donc rien à migrer.
+- Actions (`actions.ts`) : `add_text {tabId, text, beside?}` (texte vide permis : bloc qui vient d'être créé dans l'interface) et `update_text {blockId, text}`. `update_chart` sur un texte, ou `update_text` sur un graphe, est refusé avec un message lisible. `remove_block`, `resize_row` et `move_block` ne dépendent pas du type de bloc. L'ajout d'un graphe ou d'un texte passe par une même fonction (`addBlock`).
+- Interface :
+  - `TextBlock.tsx` : même en-tête que les graphes (poignée ⠿, menu ⋯, ×) et un bouton ✎. Édition au double-clic ou par ✎ ; Ctrl+Entrée ou un clic hors du champ enregistre, Échap annule. Un texte vide s'ouvre directement en édition.
+  - `markdown.tsx` : rendu du Markdown restreint ; la mise en forme en ligne de `ChatPanel.tsx` y est déplacée (composant `Inline`), avec l'italique en plus.
+  - Bouton **« + Text »** à droite de la barre d'onglets : ajoute un texte vide à l'onglet courant (crée un onglet s'il n'y en a aucun). Messages de la zone centrale mis à jour.
+  - `TabView.tsx` : un graphe ou un texte selon `kind`, avec les mêmes poignées, le même menu et le même glisser-déposer.
+- Assistant :
+  - nouveaux outils `add_text {tab_id, text, beside_block_id?}` et `update_text {block_id, text}` (texte non vide, 10 000 caractères au plus, remplacé en entier) ;
+  - `get_dashboard` donne `kind` pour chaque bloc ; pour un texte, sa longueur et ses 300 premiers caractères (pour ne pas renvoyer tout le texte à chaque appel) ;
+  - `update_chart` sur un texte renvoie vers `update_text`, et inversement ;
+  - prompt : n'ajouter un texte que si l'utilisatrice le demande, décrire ce que montrent les graphes et non leurs valeurs ; agencement des blocs avec `move_block` et `resize_block` ;
+  - libellés : « Added a text to "…" », « Changed a text », « Removed a block », « Moved a block… », « Resized a block… ».
+
+**Vérifié (04/12)**
+- `npm run typecheck` et `npm run lint` sans erreur.
+- Test Node des actions et des outils (hôte d'outils minimal, sans DuckDB), **40 vérifications** : ajout (rangée de 200 px, texte vide, à côté d'un graphe, graphe à côté d'un texte, rangée pleine refusée), contrôles de `parseAction` (longueur, type), `update_text`, refus croisés `update_text` / `update_chart` avec état inchangé, déplacements dans un onglet et entre onglets, taille, suppression ; outils `add_text`, `update_text`, `get_dashboard` (texte coupé à 300 caractères), `move_block`, `resize_block`, `remove_block` ; anciens noms absents ; libellés.
+- Anciens tests relancés avec les nouveaux noms : agencement 38 (libellés « block » adaptés), écriture 38, lecture 31, onglets 14, plan B 61, expressions 52, boucle 22.
+- Navigateur (captures) : « + Text » sans onglet (onglet créé, éditeur ouvert) ; rendu des titres, listes, gras, italique et code ; `<b>` et lien affichés en texte (aucun élément `b` ni `a` dans la page) ; Échap n'enregistre pas ; modification enregistrée en quittant le champ ; texte glissé à droite d'un graphe (événements `DragEvent` simulés) ; agencement et texte conservés après rechargement de la page ; « Move to its own row » du menu ⋯.
+
+**Problèmes connus**
+- Le menu ⋯ d'un bloc très étroit (fenêtre de 800 px, deux blocs côte à côte) est rogné à gauche par le cadre du bloc. Déjà le cas pour les graphes.
+- ~~Un texte qui quitte une paire garde la hauteur de la rangée (500 px à côté d'un graphe)~~ : corrigé en 0.2.1 (hauteur automatique, voir plus bas).
+- Un texte vide s'ouvre en édition à chaque affichage (par exemple après un rechargement).
+
+**Rejoué contre Qwen (Thoth), dans le backend de dev en mémoire (04/12)**
+- Script hors dépôt : il lance le backend (`ApiServer`) sur `data/fake` avec le fournisseur de `.env.local`, envoie les demandes l'une après l'autre, puis affiche les actions, les réponses et le tableau de bord (graphes et textes). Avec `LOG_ACTIONS=1`, il affiche aussi les arguments de chaque action.
+- 8 demandes enchaînées : la démo, un titre et une phrase au-dessus du graphe de la France, ce texte à gauche du graphe avec 30 % de la largeur, une liste des filtres ajoutée au texte, le graphe de l'Allemagne à 350 px, un onglet « Notes » avec un texte puis le texte de la France déplacé dessous, suppression de ce texte, le graphe de l'Espagne en barres. **133 s en tout, 1 appel refusé (corrigé par le modèle), aucune erreur bloquante.**
+- Qwen utilise bien `add_text`, `update_text` (texte complet, Markdown correct : titre, gras, liste, code), `move_block`, `resize_block` (`split` 30, hauteur 350) et `remove_block`. Démo en 39 s ; les demandes simples de texte et d'agencement prennent de 4 à 15 s.
+- **Deux défauts de placement :**
+  - « Au-dessus du graphe » : `add_text` ajoute toujours en bas, et il faut un `move_block` de plus. Au premier essai, le modèle a enchaîné 13 `move_block` (48 s) avant d'arriver au bon résultat ; au second essai, 2 appels suffisaient (10 s).
+  - « Sous le premier texte » : le modèle passe `before_row_id` = la rangée de ce texte, ce qui place le bloc **au-dessus**, puis il annonce l'avoir mis dessous. Reproduit aux deux essais.
+
+**Corrigé : placement au-dessus / en dessous (04/12)**
+- Actions : `move_block` accepte `after` (rangée) en plus de `before` ; `add_chart` et `add_text` acceptent `before` ou `after` pour créer leur rangée juste au-dessus ou juste en dessous d'une rangée de l'onglet (type `Placement` : au plus un de `beside`, `before`, `after`). Un bloc déplacé `after` sa propre rangée reste en place ; un bloc qui quitte une paire avec `after` = sa rangée passe juste en dessous.
+- Outils : `after_row_id` pour `move_block`, et `before_row_id` / `after_row_id` pour `add_chart` et `add_text`. Descriptions et prompt : « au-dessus de X » = `before_row_id` de la rangée de X, « sous X » = `after_row_id` ; un titre au-dessus d'un graphe se crée en un appel. Libellé : « Moved a block to its own row (below a row) ».
+- L'interface ne change pas (elle utilise toujours `before`).
+- Vérifié :
+  - test Node des blocs de texte : **57 vérifications** (17 de plus : ajout au-dessus, en dessous et après la dernière rangée, refus de deux placements et d'une rangée d'un autre onglet, déplacement `after` dans l'onglet, sur sa propre rangée, depuis une paire, vers un autre onglet ; outils et libellé) ;
+  - anciens tests : agencement 38 (message de refus attendu adapté), écriture 38, lecture 31, onglets 14, plan B 61, expressions 52, boucle 22 ;
+  - **contre Qwen, deux passes** des demandes « titre au-dessus du graphe », « texte sous le graphe » et « déplacer le texte sous le premier texte de Notes » : bon placement à chaque fois, **en un seul appel** (`add_text` avec `before` ou `after`, `move_block` avec `after`), 32 s par passe, démo réduite comprise. Un appel refusé dans la première passe (`row_id` inventé), corrigé aussitôt par le modèle.
+
+**Version 0.2.0 (04/12, 13 h 32)** : blocs de texte et placement au-dessus / en dessous. `package.json` → `release/Dashboard RTE-0.2.0-win.zip` (190 Mo), à tester à la main par l'utilisatrice.
+- Documents du client mis à jour :
+  - mode d'emploi : blocs de texte (bouton « + Text », édition, mise en forme possible), agencement commun aux graphes et aux textes, exemple de demande, début des textes envoyé au LLM, limites, et nouvelle section « Versions » ;
+  - visite guidée : étape 7 « Textes » (à la main) et étape 14 « Textes par l'assistant », soit 18 étapes ;
+  - architecture : blocs de texte, une quinzaine d'outils, et le début des textes (300 caractères par bloc) ajouté au tableau de ce qui est envoyé au LLM ;
+  - comparatif : textes testés avec Qwen seulement.
+- Vérifié : dossier `Documentation` du zip avec les documents du jour, démarrage de l'exe (capture : bouton « + Text » et nouveau message de la zone centrale). L'assistant n'a pas été rejoué dans l'exe : il l'a été contre Qwen dans le backend de dev (voir plus haut).
+- CSV (04/12, après l'empaquetage) : le mode d'emploi décrit le format de CSV testé et conseille le Parquet pour les gros fichiers. Ses limites disent seulement qu'un CSV d'une autre structure peut être mal lu, et que l'assistant peut alors lire `metric_value`, sans détailler les défauts observés (liste non exhaustive, décision de l'utilisatrice). Une phrase dans la section sécurité de l'architecture y renvoie. **Le zip n'est pas encore reconstruit avec ces changements** : il le sera après la visite guidée de l'utilisatrice.
+
+### Retours de la visite guidée de la 0.2.0 (04/12)
+**Retours de l'utilisatrice et décisions**
+- Étape 3 : « Les dates sont affichées telles qu'elles sont dans le fichier » n'est pas vérifiable par le client, qui ne connaît pas les fichiers. La visite demande maintenant de trier par `view_date` en cliquant sur l'en-tête : le premier clic trie du plus récent au plus ancien (première ligne **07/01/2026 23:00:00**), le second dans l'autre sens (**01/01/2026 00:00:00**). Ordre des clics vérifié dans le navigateur.
+- Étape 6 : un bloc plus haut que la fenêtre était difficile à réduire (il fallait faire défiler jusqu'à son bord bas, puis tirer par petits bouts).
+- Étape 12 : sur la heatmap date × heure, l'infobulle ne s'affiche pas sur les cases de 10 h à 23 h. **Défaut de Perspective, contourné dans le prompt** (voir ci-dessous). D'abord laissé tel quel (petit défaut d'affichage pour un POC), puis contourné : le client suit la visite, où la heatmap figure, et sur une heatmap l'infobulle est le seul moyen de lire une valeur. Reproduit dans le navigateur : les données sont correctes et toutes les cases sont dessinées. Avec l'heure en texte sur deux chiffres (`lpad(CAST(hour(view_date) AS VARCHAR), 2, '0')`), l'infobulle fonctionne à toutes les heures. Le défaut tient donc à l'axe vertical numérique du plugin Heatmap de `viewer-charts`. Noté dans les limites du mode d'emploi.
+- Étape 14 : « un court texte » gardait la hauteur par défaut (200 px), et la rangée ne descendait pas sous 150 px à la main. Décision : un texte prend automatiquement la hauteur de son contenu, sauf s'il a été redimensionné.
+- Question de l'utilisatrice : les colonnes calculées donnent-elles à l'assistant un accès indirect à `metric_value` ? **Non** : aucun outil ne renvoie les valeurs d'une colonne calculée. `distinct_values` ne prend que les colonnes de la table et refuse les mesures, l'essai à blanc ne lit aucune donnée, et `get_dashboard` ne renvoie que la configuration. **Mais une fuite indirecte, faible, a été trouvée en cherchant** (voir ci-dessous).
+
+**Corrigé : fuite par l'avertissement de mélange**
+- L'avertissement compte les valeurs des autres colonnes de dimension sous les filtres `==` et `in` du graphe. Un filtre sur `metric_value` (`==` est permis sur un nombre) était pris en compte. L'avertissement apparaissait donc ou non selon qu'il existe des lignes avec cette valeur : une réponse oui ou non sur les mesures, à chaque appel.
+- Correction : les filtres sur une colonne de mesure sont ignorés par ce contrôle.
+- Vérifié (test Node, 3 vérifications) : avertissement identique avec un filtre sur une valeur existante et sur une valeur absente. Sans le correctif, le même test échoue (l'avertissement disparaît avec la valeur absente).
+
+**Fait : hauteur automatique des textes**
+- État : `Row.height` vaut `number | null` ; `null` = la rangée prend la hauteur de son contenu, **seulement pour une rangée de textes**. Numéro de version de l'état inchangé (rien n'est enregistré).
+- Actions :
+  - `add_text` crée une rangée automatique ; un texte qui quitte une paire (dans l'onglet ou vers un autre) aussi ;
+  - `resize_row` accepte `height: null` pour une rangée de textes, et refuse sinon. Hauteur minimale de 50 px pour une rangée de textes (`LAYOUT.minTextHeight`), 150 px dès qu'il y a un graphe ;
+  - après chaque action, une passe (`fixHeights`) garde les hauteurs cohérentes : un graphe qui rejoint une rangée automatique lui donne 500 px (ou au moins 150 px), et une rangée qui perd son graphe et ne contient plus que des textes redevient automatique. Une hauteur réglée à la main pendant que le graphe était là est alors perdue (choix assumé).
+- Assistant : `resize_block` accepte `height: "auto"` ; `get_dashboard` affiche `"auto"`. Prompt : ne pas redimensionner un texte sans demande.
+- Interface :
+  - rangée automatique sans hauteur fixe ; l'éditeur s'agrandit avec le texte (8 lignes au moins) ;
+  - le bord bas part de la hauteur affichée ;
+  - menu ⋯ : **Fit to content** (rangée de textes à hauteur fixe), et champ de hauteur vide (« auto ») pour une rangée automatique.
+
+**Fait : réduire un bloc très haut**
+- En tirant le bord bas contre le haut de la zone des onglets, le bloc continue de rétrécir et la page remonte (comme elle descend déjà quand on agrandit contre le bas).
+- Menu ⋯ : **Fit to window height**, qui donne au bloc la hauteur visible de la zone des onglets et fait défiler jusqu'à lui.
+
+**Vérifié (04/12)**
+- `npm run typecheck` et `npm run lint` sans erreur.
+- Test Node de la hauteur automatique, **22 vérifications** : texte créé en automatique ; graphe à côté (500 px), puis départ du graphe (le texte redevient automatique) ; départ d'un texte d'une paire, dans l'onglet et vers un autre onglet ; suppression du graphe d'une paire ; hauteur fixe de 60 px pour un texte, relevée à 150 px quand un graphe arrive ; refus de 60 px et de l'automatique pour une rangée avec graphe ; outils `resize_block` (`80`, `"auto"`, refus), `get_dashboard` et libellé.
+- Anciens tests : blocs de texte 57 (deux vérifications adaptées : un texte est créé en automatique), agencement 38, écriture 38, lecture 31, onglets 14, plan B 61, expressions 52, boucle 22.
+- Navigateur :
+  - un texte d'une ligne mesure 78 px, en-tête compris, et un texte avec titre et liste 153 px ;
+  - l'éditeur s'agrandit en modification, et Échap revient au texte ;
+  - réduction d'un graphe de 2 000 px en un seul glisser vers le haut (événements simulés) : la page remonte, et la hauteur finale est enregistrée ;
+  - **Fit to window height** : le graphe remplit la zone des onglets et s'y place en haut ;
+  - **Fit to content** : un texte de 300 px revient à 78 px.
+- Non rejoué contre Qwen ou Claude (outils vérifiés par le test Node).
+
+**Contournement : axe vertical d'une heatmap en texte**
+- Consigne du prompt (règle générique, pas une règle métier) : l'axe Y d'une heatmap (`split_by`) porte des valeurs en texte de même longueur, jamais des nombres. Exemple donné : `lpad(CAST(hour("view_date") AS VARCHAR), 2, '0')` (« 00 » à « 23 », dans l'ordre).
+- Les heatmaps faites à la main dans le viewer ne sont pas couvertes : la limite reste dans le mode d'emploi, avec l'expression à utiliser.
+- Vérifié contre Qwen (deux passes, sans refus) :
+  - date × heure de la France : l'expression enregistrée est `lpad(CAST("hour"(view_date) AS VARCHAR), 2, '0')`, en 15 s ;
+  - jour de la semaine × heure de l'Allemagne : heures « 00 à 23 » annoncées dans la réponse.
+  - Le modèle signale l'avertissement `scenario_id` et propose de filtrer, sans le faire lui-même (scénario 0 appliqué quand la demande le précise).
+- Vérifié dans le navigateur, sur la même heatmap (avant la consigne) : avec l'heure en texte, l'infobulle s'affiche à toutes les heures.
+
+**Version 0.2.1** : `package.json` (0.2.1) et section « Versions » du mode d'emploi. Documents du client mis à jour : étapes 3, 6 et 7 de la visite, agencement et limites du mode d'emploi, sécurité de l'architecture. `release/Dashboard RTE-0.2.1-win.zip` (190 Mo, 04/12, 15 h 25), avec ces documents et les changements CSV du mode d'emploi. Vérifié : dossier `Documentation` à jour dans le zip, démarrage de l'exe décompressé (capture : bouton « + Text », assistant non configuré). L'assistant n'a pas été rejoué dans l'exe : il l'a été contre Qwen dans le backend de dev.
+
+### Document d'architecture refait (04/12)
+- Retour du client : le document ne montrait pas les technologies. `docs/ARCHITECTURE.md` est réécrit pour un public technique (développeurs compris) : pile technique avec versions, deux processus et deux canaux WebSocket, **justification de chaque choix** d'après les mesures (DuckDB natif, Perspective en serveur virtuel et handler hybride, Electron, React/TypeScript/Vite, WebSocket sur 127.0.0.1, boucle de tool calling maison, état JSON et actions typées) avec les alternatives écartées et les contreparties, organisation du code, parcours d'un graphe et d'une demande, 17 outils et contrôles, sécurité (le tableau de ce qui est envoyé au LLM est conservé), points d'attention techniques.
+- Schéma refait avec les technologies et versions : source `docs/ARCHITECTURE.svg`, rendu en PNG (2 800 × 2 500) par `npx electron scripts/render-diagram.mjs docs/ARCHITECTURE.svg docs/ARCHITECTURE.png`.
+- Le titre de section « Sécurité et confidentialité », cité par le mode d'emploi et le comparatif, est conservé.
+- Question du client : « utilisez-vous un serveur MCP ? ». Non : paragraphe « Pourquoi pas de serveur MCP » ajouté en section 4.6 (tool calling direct, outils dans la même application ; MCP utile pour piloter les tableaux de bord depuis un autre assistant ou accéder à d'autres sources).
+- `release/Dashboard RTE-0.2.1-win.zip` reconstruit (190 Mo, 04/12, 16 h 55) : seuls les documents d'architecture changent. Vérifié : `Documentation/ARCHITECTURE.md` (avec le paragraphe MCP) et le nouveau PNG dans le zip, démarrage de l'exe décompressé (capture).
+
+### Sessions enregistrées (04/12, version 0.3.0)
+**Besoin et décisions (questions-réponses avec l'utilisatrice)**
+- Demande du client, prioritaire pour la démo du **vendredi 11/12** : enregistrer des sessions et les partager entre plusieurs personnes.
+- Contenu d'une session : onglets et blocs (graphes, textes, agencement) et simulations ouvertes. **Pas** la conversation de l'assistant, ni les réglages du fournisseur LLM.
+- Partage par **fichier** (`.rtedash`, JSON lisible), échangé comme n'importe quel fichier. Pas de bibliothèque partagée ni de serveur. Chacun travaille sur sa copie locale : pas de modification concurrente à gérer.
+- Chacun a sa propre copie des données, et c'est aux utilisateurs de transmettre les dossiers de simulation avec la session. La session est enregistrée par défaut dans la racine de données, à côté des simulations ; **à l'ouverture, le dossier du fichier devient la racine**, et les simulations sont rouvertes par leur nom. Aucun chemin local dans le fichier.
+- Simulation absente à l'ouverture : on ouvre quand même, et ses graphes affichent « Unknown table ». La correspondance « Simu 1 → Simu 3 » (session utilisée comme modèle) est une évolution possible.
+- Métadonnées : nom (= nom du fichier), description facultative, date. Pas d'auteur.
+- Sécurité : une session reçue est une donnée non fiable ; les colonnes calculées passent par la liste blanche de l'assistant.
+- Menu « Session » (New, Open..., Save, Save as...), dialogues natifs (le chemin ne vient jamais de l'interface). Ouvrir **remplace** le tableau de bord, avec une alerte s'il n'est pas enregistré. L'assistant ne peut ni enregistrer ni ouvrir de session.
+- La visite guidée et le mode d'emploi sont mis à jour à chaque fonctionnalité ; le zip n'est reconstruit que sur demande.
+
+**Fait**
+- `src/shared/session.ts` : format `{format: "dashboard-rte-session", version: 1, name, description, savedAt, appVersion, folders, state: {tabs, activeTabId}}`. `parseSessionFile` contrôle tout le fichier :
+  - 5 Mo au plus, format et version ;
+  - noms de dossiers avec les règles de `openFolder` ;
+  - 100 onglets, 200 rangées par onglet, 1 ou 2 blocs par rangée ;
+  - hauteurs, largeurs et partages dans les limites de `LAYOUT`, hauteur automatique réservée aux rangées de textes ;
+  - textes de 10 000 caractères au plus ; configuration de graphe contrôlée comme dans `parseAction`.
+
+  Il **reconstruit l'état** à partir des seules valeurs contrôlées, avec de **nouveaux identifiants**. Sinon, une session rouverte garderait les identifiants et la révision du graphe affiché, et le viewer ne serait pas reconstruit.
+- `src/backend/session.ts` (`SessionManager`) :
+  - **Save** :
+    - dialogue ouvert dans la racine (ou dans le dossier de la session) ;
+    - nom de fichier nettoyé des caractères refusés par Windows, extension ajoutée si besoin ;
+    - écriture dans un fichier temporaire, puis renommage ;
+    - le résultat signale un enregistrement **hors de la racine** : l'interface prévient alors qu'à l'ouverture, ce dossier deviendra la racine.
+  - **Open** :
+    - alerte s'il y a des modifications non enregistrées ;
+    - lecture et contrôle complets **avant tout changement** : un fichier refusé ne change ni la racine ni l'état ;
+    - nouvelle racine = dossier du fichier (même mécanisme que « Change... », nouvelle instance DuckDB) ;
+    - dossiers rouverts par leur nom, dossiers absents signalés ;
+    - colonnes calculées contrôlées (`checkSessionExpressions`) avec le schéma de la table si elle est ouverte, sans contrôle des noms de colonnes sinon (une référence de colonne est sans danger : ce sont les fonctions et les sous-requêtes qui comptent). Une expression refusée est retirée, ainsi que ses mentions dans `columns`, `group_by`, `split_by`, `filter`, `sort`, `aggregates` et `columns_config`. Le nom d'une expression ne peut contenir ni guillemet, ni barre oblique inverse, ni caractère de contrôle ;
+    - conversation de l'assistant remise à zéro.
+  - **New** : alerte s'il y a des modifications non enregistrées ; tableau de bord vide, racine et dossiers inchangés.
+  - **Modifications non enregistrées** : comparaison des onglets avec ceux du dernier enregistrement, sans les révisions. Changer d'onglet n'est pas une modification, la reconstruction d'un viewer non plus.
+- `server.ts` : `changeDataRoot` est découpé en un dialogue et `switchRoot(root)`, que l'ouverture de session réutilise. Nouvelles options `sessionDialogs` et `appVersion` ; nouvelle méthode `Backend.sessionDirty()`.
+- `/api` : méthodes `getSession`, `saveSession`, `openSession`, `newSession`, et événement `session` (`{name, description, file, dirty, available}`). `file` est le nom du fichier seul, jamais son chemin.
+- Electron (`main.ts`) : `showSaveDialog` et `showOpenDialog` filtrés sur `.rtedash`. Alerte (`showMessageBox`) avant Open et New, et **à la fermeture de la fenêtre**, si le tableau de bord n'est pas enregistré.
+- Interface (`SessionBar.tsx`, en haut du panneau Sources) :
+  - menu **Session ▾** ;
+  - formulaire nom et description pour **Save as...** ;
+  - nom de la session, suivi de `•` s'il y a des modifications ;
+  - message après une ouverture (simulations introuvables, colonnes calculées retirées) ou après un enregistrement hors de la racine.
+
+  Le menu est absent quand les sessions ne sont pas disponibles (dev dans un navigateur).
+- Version **0.3.0** (`package.json`). Documents :
+  - mode d'emploi : « Enregistrer et partager une session », limites, versions ;
+  - visite guidée : partie C, étape 19 ;
+  - architecture : état JSON, organisation du code, sécurité.
+
+  Zip non reconstruit.
+
+**Vérifié (04/12)**
+- `npm run typecheck` et `npm run lint` sans erreur.
+- Test Node (backend complet avec dialogues simulés, piloté par `/api` comme l'interface), **58 vérifications** :
+  - **enregistrement** :
+    - annulation ;
+    - dialogue ouvert dans la racine, avec un nom nettoyé ;
+    - extension ajoutée ; nom de session = nom du fichier ; description ;
+    - contenu du fichier : format, dossiers dans l'ordre, **aucun chemin local**, ni fournisseur ni conversation ;
+    - pas de fichier temporaire restant ;
+    - **Save** sans dialogue, dans le même fichier ;
+  - **modifications** : changer d'onglet ne compte pas, renommer compte, une révision seule ne compte pas ;
+  - **New** : refus de l'alerte sans effet ; puis tableau de bord vide, dossiers toujours ouverts ; pas d'alerte sans modification ;
+  - **ouverture chez un « collègue »** qui n'a que `Simu 1` :
+    - alerte refusée sans effet ;
+    - racine = dossier du fichier (nouvelle instance) ;
+    - `Simu 2` signalée absente ;
+    - onglets, titres, onglet actif, graphe, expression et texte restaurés, avec de nouveaux identifiants ;
+    - table combinée recréée avec une seule simu ;
+    - expression interdite retirée même quand sa table manque, et retirée des colonnes ;
+    - conversation vide ;
+  - **13 fichiers refusés** sans rien changer : pas du JSON, autre format, version future, dossier avec `..`, avec un séparateur ou en chemin absolu, hauteur hors limites, trois blocs par rangée, type de bloc inconnu, texte trop long, configuration invalide, hauteur automatique avec un graphe, fichier de plus de 5 Mo ;
+  - **expressions hostiles** (`read_text`, `getenv`, sous-requête, commentaire `--` suivi d'un `UNION`, colonne inexistante avec la table ouverte, nom avec guillemet) : retirées, et leurs mentions nettoyées. Les expressions acceptées, dont un nom avec parenthèses et apostrophe, sont stockées sous leur forme canonique et **fonctionnent dans une vraie vue Perspective** ;
+  - enregistrement hors de la racine signalé ;
+  - sans dialogues (dev dans un navigateur) : sessions indisponibles et ouverture refusée.
+- Non-régression : « Change... » (choix et annulation), et refus d'une expression de l'assistant.
+- Navigateur (backend de test avec dialogues simulés, interface construite) :
+  - graphe sur « All simus », **Save** → formulaire, nom affiché ;
+  - rechargement de la page sans `•` ;
+  - modification dans le viewer → `•` ;
+  - **Save** sans dialogue → plus de `•` ;
+  - ouverture chez le « collègue » : racine changée, graphe affiché avec `Simu 1` seule, message « Simu 2 introuvable », pas de `•`, aucune erreur dans la console.
+- Electron : l'application démarre, mais la capture de test échoue de nouveau (`UnknownVizError`, problème de session Windows déjà vu à l'étape 8). **Les dialogues natifs (enregistrer, ouvrir, alertes, fermeture) n'ont pas été vus : à essayer à la main avec `npm run dev:electron`.**
+- Assistant non rejoué : il n'a pas d'outil de session, et il voit le tableau de bord ouvert par `get_dashboard`, comme avant.
+
+**Problèmes connus**
+- Une colonne calculée faite à la main avec une fonction hors de la liste blanche est retirée à la réouverture, même dans sa propre session (le message le signale).
+- ~~La description ne se modifie qu'avec **Save as...**~~ : modifiable sous le nom de la session depuis le 07/12 (voir plus bas).
+
+**Retours du test de l'utilisatrice (07/12) et corrections**
+- Chargement d'une session incomplète : conforme. Enregistrement : le `•` disparaît bien.
+- **Corrigé : `•` affiché dès l'ouverture d'une session, sans modification.** Après `restore()`, le viewer complète la configuration enregistrée avec ses valeurs par défaut (16 clés au lieu de 7 à 9 dans le fichier d'exemple) et l'émet par `perspective-config-update`. L'interface la renvoyait comme une modification. Désormais :
+  - `ChartBlock` ignore les événements tant que `restore()` n'est pas fini, puis lit `viewer.save()` et l'envoie une fois en `update_chart` avec **`baseline: true`** (accepté seulement avec `origin: "ui"` et sans changement de table) ;
+  - le backend (`ApiServer.dispatch`) met alors à jour la **référence enregistrée** du graphe (`SessionManager.rebase`), mais seulement si elle a encore la configuration qu'avait le graphe : une normalisation après une vraie modification ne l'efface pas. Si l'action est refusée (révision périmée), la référence est rétablie.
+  - Effet de bord utile : un onglet affiché pour la première fois après l'ouverture (ses viewers se créent à ce moment-là) ne crée pas de `•` non plus.
+- **Description** accessible et modifiable : lien **▸ Description** sous le nom de la session et sous le message de chargement, qui affiche ou cache un champ (première ligne visible quand il est caché). Validation en quittant le champ, Échap annule. Nouvelle méthode `/api` `setSessionDescription`. La description fait partie de la session : la modifier allume le `•`, revenir au texte enregistré l'éteint.
+- **Save as en une étape** : plus de formulaire, la fenêtre de Windows s'ouvre directement (nom proposé : celui de la session, ou « Session »). `saveSession` ne prend plus que `saveAs`.
+- **Ctrl+S** (Save) et **Ctrl+Maj+S** (Save as), écoutés en phase de capture sur la fenêtre (avant les viewers et les éditeurs) ; raccourcis affichés dans le menu. Le champ en cours de modification (texte, description) perd d'abord le focus : sa validation part avant l'enregistrement, sur le même canal.
+- Vérifié :
+  - `npm run typecheck` et `npm run lint` sans erreur ;
+  - test Node des sessions : **69 vérifications** (11 de plus : description, refus d'une description trop longue, `•` allumé puis éteint, description dans le fichier ; `baseline` sans `•`, vraie modification puis `baseline` toujours avec `•`, retour à la configuration enregistrée, `baseline` refusée sans effet sur la référence) ;
+  - navigateur, avec le vrai viewer (`Démo sessions.rtedash`) : pas de `•` après l'ouverture ni après l'affichage de l'onglet Allemagne, les 4 configurations étant bien normalisées dans l'état ; description modifiée puis Ctrl+S pendant la saisie : enregistrée dans le fichier, `•` éteint ; Ctrl+S pendant la modification d'un bloc de texte : texte validé et enregistré ; Ctrl+Maj+S : fenêtre d'enregistrement proposée avec `Démo sessions.rtedash` dans le dossier de la session ;
+  - Electron : la capture de test (`DASHBOARD_SCREENSHOT`) **fonctionne de nouveau** (menu Session et lien Description visibles). Les fenêtres natives (enregistrer, ouvrir, alertes) ont été essayées à la main par l'utilisatrice avant ces corrections ; la version corrigée est approuvée et fusionnée dans `main` (07/12, `b7d9523`).
+- Fichier d'exemple pour les tests : `data/fake/Démo sessions.rtedash` (hors dépôt, `data/` est ignoré) : deux onglets, un texte, deux graphes côte à côte, une heatmap avec colonnes calculées.
+- Limite : Ctrl+S dans les 300 ms qui suivent une modification dans un viewer (délai d'envoi de sa configuration) enregistre l'état d'avant cette modification ; le `•` reste alors affiché.
+

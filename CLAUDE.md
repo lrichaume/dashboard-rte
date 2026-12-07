@@ -6,7 +6,7 @@ Plan et avancement : @docs/POC_PLAN.md
 
 ## Langues
 - En **anglais** : code, identifiants, commentaires, messages de commit, textes de l'interface, documentation technique (README, documentation du code).
-- En **français** : les documents de suivi (`CLAUDE.md`, `docs/POC_PLAN.md`, `docs/etape3_resultats.md`…) et **toute la conversation**, sans exception : messages entre deux commandes, récapitulatifs de fin de tâche, questions. Même quand les sorties d'outils et le code sont en anglais, la réponse reste en français.
+- En **français** : les documents de suivi (`CLAUDE.md`, `docs/POC_PLAN.md`, `docs/JOURNAL.md`, `docs/etape3_resultats.md`…) et **toute la conversation**, sans exception : messages entre deux commandes, récapitulatifs de fin de tâche, questions. Même quand les sorties d'outils et le code sont en anglais, la réponse reste en français.
 
 ## Stack (versions figées : ne rien mettre à jour sans demander)
 - TypeScript 6.0.3, React 19.3.1, Node.js 24.21.0, Vite 8.3.8, Electron (version à choisir au moment de l'empaquetage)
@@ -46,4 +46,7 @@ Plan et avancement : @docs/POC_PLAN.md
 - Branches : on travaille sur `poc`. `main` ne reçoit une fonctionnalité qu'une fois testée et approuvée par l'utilisatrice, par avance rapide depuis `poc` ; ce merge est fait par l'utilisatrice. `apprentissage` garde l'ancien `main` (apprentissage à la main) : ne pas y toucher.
 - Sur ce poste, git ne joint GitHub qu'avec le magasin de certificats Windows (`http.sslBackend=schannel`) : certificat de l'entreprise.
 - Demander avant d'ajouter une dépendance ; installer en version exacte.
-- À la fin de chaque fonctionnalité, mettre à jour `docs/POC_PLAN.md` (fait, décisions, problèmes connus).
+- À la fin de chaque fonctionnalité :
+  - `docs/POC_PLAN.md` (chargé à chaque session : le garder court) : mettre à jour l'état, les décisions en vigueur, les pièges et les problèmes connus, **en une ou deux lignes chacun**, et retirer ce qui est fait ou remplacé ;
+  - `docs/JOURNAL.md` (non chargé) : ajouter en fin de document le détail de la fonctionnalité (besoin, décisions, essais, vérifications, défauts corrigés) ;
+  - mettre à jour le mode d'emploi et la visite guidée.
