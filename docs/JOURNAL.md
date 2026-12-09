@@ -929,7 +929,8 @@ te-volume-test`) : tableau croisé cette fois, mais titre « Capacités install�
   - outils : les réglages de `update_chart` renvoient à `add_chart` (`SPEC_PROPERTIES_SHORT`, descriptions retirées, types gardés) ; exemples en `avg` ; 18 800 caractères de schémas au lieu de 21 800 ;
   - historique (`loop.ts`, `compactToolResults`) : avant chaque nouveau message, les résultats d'outils de plus de 300 caractères des demandes précédentes sont coupés, avec une note « call the tool again if you need it » ; messages du modèle (raisonnement de Claude) et de l'utilisateur (fichier joint) inchangés ;
   - rapport : la note après le plan demande d'abord la liste « graphe du rapport → metric_id ou aucun », dit qu'une capacité installée n'est pas une production ; la section « Attached reports » dit ce que couvre une section et comment un tableau devient un Datagrid.
-- **Mesures** (Qwen, `C:te-volume-test`, script hors dépôt, avant → après) :
+- **Mesures** (Qwen, `C:
+te-volume-test`, script hors dépôt, avant → après) :
 
 | Essai | Tokens d'entrée | Durée | Résultat |
 |---|---|---|---|
@@ -940,4 +941,13 @@ te-volume-test`) : tableau croisé cette fois, mais titre « Capacités install�
 
 - **Rapport** : juste après la refonte, capacités installées montrées comme de la production dans 3 essais sur 3 (la règle avait perdu sa redondance). Après la note renforcée : capacités refusées dans 4 essais sur 4 ; un essai a fait 20 tableaux (un par filière, à cause d'une phrase « une mesure par tableau », retirée) ; les deux derniers sont corrects mais différents (tableau par métrique ou par filière, libellés souvent bruts, titres en « TWh »).
 - **Leçon** : avec Qwen, une règle importante est mieux suivie près de la demande (note jointe, texte d'avertissement d'un outil) que dans une longue consigne ; retirer une redondance peut faire perdre une règle : à revérifier par des essais.
+
+## 0.4.0 : section du rapport avec Claude (10/12)
+- **But** : savoir si la variabilité de la reproduction du rapport vient de Qwen ou de la consigne et des outils. Même script, même consigne (après la refonte), fournisseur Claude (`.env.claude`, `claude-opus-5-5`), un seul essai.
+- **Résultat** : 48 s, 13 appels au modèle, 355k tokens d'entrée, 5,5k de sortie, aucun refus. Coût réel : à relever dans la console Anthropic pour la table de conversion (part de tokens en cache non relevée par le script).
+  - capacités installées (tableau 1, graphiques 1 et 2) non faites, avec la raison (production et consommation ne sont pas des capacités) ;
+  - tableau 2 « Synthèse de simulation » : un Datagrid, une ligne par filière (préfixes « 1 Conso - » et « 2 Prod - » pour garder les deux blocs dans l'ordre), une colonne par pays (suffixe `_node` retiré), `DEMAND_BY_TECHNOLOGY` et `GENERATION_BY_TECHNOLOGY`, `group_rollup_mode` « flat » ;
+  - graphiques 3 à 6 : barres par pays et par filière, côte à côte deux à deux, filières extraites par `regexp_extract` ;
+  - titres de section en blocs de texte ; `scenario_stat` filtré sur `exp`, et la remarque que ces données n'ont pas de colonne de scénarios ; écart signalé entre les 7 pays des données et les 35 du rapport.
+- **Conclusion** : la consigne et les outils permettent la section entière ; la variabilité vient surtout de Qwen 3.6. Argument pour DIA² : l'outil est le même, la qualité suit le modèle choisi.
 

@@ -99,7 +99,7 @@
 - Heatmap : infobulles absentes avec un axe vertical numérique (l'assistant écrit l'axe en texte ; limite notée dans le mode d'emploi pour les heatmaps faites à la main).
 - Couleur réglable par colonne, pas par série d'un `split_by` (contourné par une colonne calculée par simu).
 - Qwen confond parfois puissance et énergie, et peut deviner une valeur de filtre (graphe vide, désormais signalé par un avertissement) ; moyenne sur les scénarios vérifiée sur deux demandes seulement.
-- Reproduction d'une section de rapport avec Qwen **variable d'un essai à l'autre** : capacités bien refusées, mais libellés parfois bruts (`{(fe_type,…)}`), tableaux choisis différemment, titres en « TWh » alors que l'unité est inconnue.
+- Reproduction d'une section de rapport avec Qwen **variable d'un essai à l'autre** : capacités bien refusées, mais libellés parfois bruts (`{(fe_type,…)}`), tableaux choisis différemment, titres en « TWh » alors que l'unité est inconnue. **Avec Claude** (10/12, un essai) : section propre du premier coup (voir le journal) ; la limite vient surtout du modèle.
 - Qwen se trompe plus souvent que Claude au premier appel, mais se corrige après le refus ; temps par tour croissant avec la longueur de la conversation (pas d'élagage).
 - Une colonne calculée faite à la main avec une fonction hors liste blanche est retirée à la réouverture de la session.
 - Ctrl+S (ou Ctrl+Z) dans les 300 ms qui suivent une modification dans un viewer enregistre (ou annule) l'état d'avant ; le réglage est perdu avec Ctrl+Z.
