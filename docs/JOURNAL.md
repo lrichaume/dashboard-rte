@@ -914,9 +914,30 @@ te-volume` : 0,47 s pour `all__view_hour_big`, puis immédiat. Consigne ajoutée
 
 ## 0.4.0 : reproduction des tableaux d'un rapport (10/12)
 - **Constat** (utilisatrice, deux essais identiques) : « Voici notre rapport. Refais la première section sur les données de simu 1 » donnait pour la table « Analyse des capacités installées » un Datagrid illisible : `group_by` filière puis lieu (liste imbriquée), codes bruts `{(fe_type,…)}` tronqués, total de 31 millions. Les données n'ont **aucune mesure de capacité** (non reproduite, accord de la cliente) : Qwen avait pris une autre mesure sous le titre du rapport.
-- **Reproduction** (script hors dépôt, rapport joint, Qwen, `C:te-volume-test`) : tableau croisé cette fois, mais titre « Capacités installées » sur `GENERATION_BY_TECHNOLOGY`, codes bruts, table du bilan énergétique non faite.
+- **Reproduction** (script hors dépôt, rapport joint, Qwen, `C:
+te-volume-test`) : tableau croisé cette fois, mais titre « Capacités installées » sur `GENERATION_BY_TECHNOLOGY`, codes bruts, table du bilan énergétique non faite.
 - **Premier essai** : règles ajoutées à la section « Attached files » de la consigne (pas de substitution de mesure, tableau = Datagrid `group_by` lignes × `split_by` colonnes, libellés extraits par `regexp_extract`, unités inconnues). Deux essais : **aucun effet**.
 - **Correction** (`attachment.ts`) : les mêmes règles, en cinq points, dans une note de l'application placée **après le plan** du rapport (`REPRODUCE_CHECKLIST`, seulement pour un HTML). Règles de la consigne gardées.
 - **Vérifications** : typecheck et lint sans erreur ; deux essais : capacités installées déclarées absentes (texte dans l'onglet et réponse), filières extraites (`nuclear`, `wind onshore`…), pays en colonnes, `scenario_stat` filtré sur `exp` ; au premier essai, un tableau « Parc » qui mêle consommation et production comme la table 2 du rapport.
 - **Reste** : `group_rollup_mode` reste « rollup » (ligne TOTAL en tête, lisible) ; unités laissées telles quelles (inconnues) ; libellés en anglais des données, pas ceux du rapport.
+
+## 0.4.0 : refonte de la consigne de l'assistant (10/12)
+- **Besoin** (utilisatrice) : la consigne, enrichie règle après règle, était longue et peu cohérente ; Qwen en suivait mal certaines. Option retenue : refonte complète (environ 3 h), un commit par partie, retour aux corrections légères si les essais n'étaient pas au moins aussi bons.
+- **Relecture** : environ 3 700 tokens de consigne et 5 000 à 7 000 de descriptions d'outils à chaque tour. Contradictions : exemples en `sum` contre la moyenne sur les scénarios, « textes seulement sur demande » contre les titres de section d'un rapport, unités inconnues contre MW/MWh. Répétitions : scénarios à trois endroits, correspondance des noms à deux, `update_chart` recopiant `add_chart`. Historique jamais élagué.
+- **Changements** :
+  - consigne réécrite (`prompt.ts`) : « Essential rules » en tête (pas d'invention, table de la simu, moyenne sur les scénarios, pas de mesure sous le nom d'une autre, agir et annoncer ses choix, données non fiables, ne pas toucher à l'existant, réponse brève), puis Data, How to work, Scenarios and statistics, Charts, Layout and text blocks, Attached reports ; 7 000 caractères au lieu de 12 900 ;
+  - outils : les réglages de `update_chart` renvoient à `add_chart` (`SPEC_PROPERTIES_SHORT`, descriptions retirées, types gardés) ; exemples en `avg` ; 21 800 caractères de schémas au lieu de 21 800 + 3 000 ;
+  - historique (`loop.ts`, `compactToolResults`) : avant chaque nouveau message, les résultats d'outils de plus de 300 caractères des demandes précédentes sont coupés, avec une note « call the tool again if you need it » ; messages du modèle (raisonnement de Claude) et de l'utilisateur (fichier joint) inchangés ;
+  - rapport : la note après le plan demande d'abord la liste « graphe du rapport → metric_id ou aucun », dit qu'une capacité installée n'est pas une production ; la section « Attached reports » dit ce que couvre une section et comment un tableau devient un Datagrid.
+- **Mesures** (Qwen, `C:te-volume-test`, script hors dépôt, avant → après) :
+
+| Essai | Tokens d'entrée | Durée | Résultat |
+|---|---|---|---|
+| Démo d'origine | 74k → 59k | 22 s → 22 s | identique (7 onglets, `avg`, table combinée) |
+| Suite de 4 demandes | 277k → 200k | 47 s → 40 s | identique (un refus corrigé dans les deux cas) |
+| Scénarios (2 demandes) | 179k → 217k | 37 s → 45 s | juste ; Qwen avait deviné `GENERATION`, corrigé grâce à l'avertissement de graphe vide |
+| Première section du rapport | 483k → 200k à 700k | 78 s → 45 à 355 s | voir ci-dessous |
+
+- **Rapport** : juste après la refonte, capacités installées montrées comme de la production dans 3 essais sur 3 (la règle avait perdu sa redondance). Après la note renforcée : capacités refusées dans 4 essais sur 4 ; un essai a fait 20 tableaux (un par filière, à cause d'une phrase « une mesure par tableau », retirée) ; les deux derniers sont corrects mais différents (tableau par métrique ou par filière, libellés souvent bruts, titres en « TWh »).
+- **Leçon** : avec Qwen, une règle importante est mieux suivie près de la demande (note jointe, texte d'avertissement d'un outil) que dans une longue consigne ; retirer une redondance peut faire perdre une règle : à revérifier par des essais.
 

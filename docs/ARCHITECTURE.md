@@ -185,7 +185,7 @@ scripts/       données factices, mesures de volume, tests de l'exe
 ### Parcours d'une demande à l'assistant
 
 1. Le message part au moteur par `/api` (`assistantSend`), avec le plan du fichier joint s'il y en a un (lu auparavant par `assistantAttach`).
-2. Le moteur appelle le LLM avec le prompt système, l'historique et les schémas JSON des 17 outils.
+2. Le moteur appelle le LLM avec le prompt système, l'historique et les schémas JSON des 17 outils. À chaque nouveau message, les résultats d'outils des demandes précédentes sont raccourcis à leur début (identifiants compris) : la conversation entière est renvoyée à chaque tour, et d'anciennes listes de valeurs la rendaient plus lente et plus coûteuse.
 3. Le LLM répond par des appels d'outils. Le moteur les exécute dans l'ordre, chacun après contrôle, et renvoie les résultats (erreurs comprises) au LLM.
 4. Chaque action réussie modifie l'état, diffusé aussitôt : les onglets et les graphes apparaissent au fil de l'exécution.
 5. La boucle s'arrête à la réponse texte du LLM. Tous les 30 tours ou 60 appels d'outils, elle se met en pause et demande à l'utilisateur de continuer ou d'arrêter (pas de limite fixe). Le bouton Stop l'interrompt à tout moment, jusqu'à la requête HTTP en cours.
