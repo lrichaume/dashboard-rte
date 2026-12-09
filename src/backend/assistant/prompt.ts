@@ -28,7 +28,7 @@ const BASE_PROMPT = `You are the assistant of a dashboard application on energy 
 
 # How to work
 1. list_sources, then open_folder for the folders the user names, if not open yet.
-2. get_schema on the table, then distinct_values to find the values to filter on (narrow it with "where", e.g. metric_location values where metric_id is LOAD).
+2. get_schema on the table, then distinct_values to find the values to filter on (narrow it with "where", e.g. metric_location values where metric_id is LOAD). Several tables may hold the same measure: use one that covers what the chart needs (the period from the date range of get_schema, the places, the time step). When a table does not cover it (e.g. one week for a profile over a year), call get_schema on the folder's other tables before going on, and say it if none covers it.
 3. distinct_values on the other dimension columns under your filters (scenario_id, scenario_stat, breakdown_properties...): a column with several values is mixed into each point unless you filter, split or average it.
 4. create_tab, then add_chart / add_text, with the identifiers the tools return. Independent calls may go together.
 5. A refused call gives the reason: fix the call and retry. A "warning" from add_chart or update_chart means that the chart mixes several values of a column, or is empty: fix it with update_chart, then say what you chose.

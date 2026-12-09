@@ -140,11 +140,15 @@ export class SourceRegistry {
     columns: string[],
     where: { column: string; values: (string | number | boolean)[] }[],
     timeoutMs: number,
+    samplePercent?: number,
   ): Promise<{ counts: Record<string, number>; rows: number }> {
     const view = this.viewOf(table);
     const conditions = where.map((w) => `CAST(${sqlIdent(w.column)} AS VARCHAR) IN (${w.values.map(() => "?").join(", ")})`);
+    // samplePercent: a sample of the row groups (a very large table; files are often sorted, so the first rows
+    // would hold one place only): counts are then lower bounds
+    const source = samplePercent === undefined ? sqlIdent(view) : `(SELECT * FROM ${sqlIdent(view)} TABLESAMPLE ${Number(samplePercent)}% (system))`;
     const sql =
-      `SELECT ${[...columns.map((c, i) => `count(DISTINCT ${sqlIdent(c)}) AS c${i}`), "count(*) AS n"].join(", ")} FROM ${sqlIdent(view)}` +
+      `SELECT ${[...columns.map((c, i) => `count(DISTINCT ${sqlIdent(c)}) AS c${i}`), "count(*) AS n"].join(", ")} FROM ${source}` +
       (conditions.length > 0 ? ` WHERE ${conditions.join(" AND ")}` : "");
     const [row] = await this.read((c) => c.rows(sql, where.flatMap((w) => w.values.map(String))), timeoutMs);
     return { counts: Object.fromEntries(columns.map((c, i) => [c, Number(row[`c${i}`])])), rows: Number(row.n) };

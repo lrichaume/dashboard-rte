@@ -58,6 +58,21 @@ const object = (properties: Record<string, unknown>, required: string[] = []) =>
 
 const tableParam = { type: "string", description: 'Table name as given by list_sources, e.g. "memory.simu_1__view_hour_area" (one simulation) or "memory.all__view_hour_area" (several simulations compared).' };
 
+/**
+ * Period of each table (its first date column), so that the model can pick a table that covers what a chart
+ * needs: on 10/12 it took a one-week table for yearly profiles without looking at the others. From the Parquet
+ * statistics (kept per file); a table whose range cannot be read in time just has none.
+ */
+async function withPeriods(host: ToolHost, tables: { table: string; file?: string }[]): Promise<Record<string, unknown>[]> {
+  return Promise.all(
+    tables.map(async (t) => {
+      const ranges = await host.sources().dateRanges(t.table).catch((): Record<string, DateRange> => ({}));
+      const first = Object.entries(ranges).find(([, r]) => r.min !== null);
+      return { ...t, ...(first === undefined ? {} : { period: `${first[0]}: ${first[1].min} to ${first[1].max}` }) };
+    }),
+  );
+}
+
 const listSources: Tool = {
   definition: {
     name: "list_sources",
@@ -67,13 +82,13 @@ const listSources: Tool = {
       "Use a combined table only to compare simulations in one chart; a chart about one simulation uses that folder's own table.",
     parameters: object({}),
   },
-  run: (_input, host) => {
+  run: async (_input, host) => {
     const s = host.sources().get();
-    return Promise.resolve({
+    return {
       available_folders: s.available,
-      open_folders: s.folders.map((f) => ({ folder: f.name, tables: f.tables.map((t) => ({ table: t.table, file: t.file })) })),
+      open_folders: await Promise.all(s.folders.map(async (f) => ({ folder: f.name, tables: await withPeriods(host, f.tables.map((t) => ({ table: t.table, file: t.file }))) }))),
       combined_tables: s.combined.map((c) => ({ table: c.table, view_type: c.label, simus: c.simus })),
-    });
+    };
   },
 };
 
@@ -88,7 +103,7 @@ const openFolder: Tool = {
     const available = host.sources().available();
     if (!available.includes(folder)) throw new ToolError(`folder "${folder}" is not available (available: ${available.join(", ") || "none"})`);
     const info = await host.openFolder(folder);
-    return { folder: info.name, tables: info.tables.map((t) => t.table), combined_tables: host.sources().get().combined.map((c) => c.table) };
+    return { folder: info.name, tables: await withPeriods(host, info.tables.map((t) => ({ table: t.table }))), combined_tables: host.sources().get().combined.map((c) => c.table) };
   },
 };
 
@@ -249,6 +264,7 @@ function specOf(input: Record<string, unknown>): Record<string, unknown> {
 }
 
 const MIXING_TIMEOUT_MS = 10_000;
+const MIXING_SAMPLE_PERCENT = 0.1;
 
 /** Whether an expression mentions a column, quoted or not (a mention inside a text constant also counts: fewer warnings). */
 function mentions(expression: string, column: string): boolean {
@@ -292,7 +308,14 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
     // dates are a time axis, not different cases: summing over them is a total over the period
     const isTime = (type: string) => /^(DATE|TIME)/i.test(type);
     const candidates = schema.filter((c) => !isMeasureType(c.type) && !isTime(c.type) && !used.has(c.name) && !single.has(c.name)).map((c) => c.name);
-    const { counts, rows } = await host.sources().distinctCounts(table, candidates, where, MIXING_TIMEOUT_MS);
+    // a very large table (billions of rows) is not counted in time: then a sample of it, which still shows a
+    // column with several values (seen on 10/12: countries mixed, no warning on a 7-billion-row table)
+    let sampled = false;
+    const { counts, rows } = await host.sources().distinctCounts(table, candidates, where, MIXING_TIMEOUT_MS).catch(() => {
+      sampled = true;
+      return host.sources().distinctCounts(table, candidates, where, MIXING_TIMEOUT_MS, MIXING_SAMPLE_PERCENT);
+    });
+    if (sampled && rows === 0) return undefined; // a sample with no row proves nothing
     // a filter value that does not exist (e.g. a guessed metric_id) gives an empty chart: say so
     if (rows === 0)
       return "no row of the table matches this chart's filters: the chart is empty. A filter value probably does not exist: " +
@@ -334,7 +357,7 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
  * Generic check (a Perspective constraint, not a data rule): text categories are sorted alphabetically, so an
  * axis computed as month or weekday names comes out as APR, AUG, DEC... (seen on 10/12). Detected from the
  * expression only: monthname / dayname, strftime with a name format (%b %B %a %A) and no number before it,
- * or a CASE on month / weekday that returns words.
+ * or a CASE on month / weekday that returns words, one per month or day (7 branches or more).
  */
 function textOrderWarning(config: Record<string, unknown>): string | undefined {
   const expressions = (typeof config.expressions === "object" && config.expressions !== null ? config.expressions : {}) as Record<string, unknown>;
@@ -349,7 +372,8 @@ function textOrderWarning(config: Record<string, unknown>): string | undefined {
       const name = fmt.search(/%[bBaA]/);
       if (name >= 0 && !/%[mdjuwYyHV]/.test(fmt.slice(0, name))) return true;
     }
-    return /CASE[\s\S]*\b(month|dayofweek|isodow|dow|weekday)\b[\s\S]*THEN\s*\(?\s*'[A-Za-z]/i.test(e);
+    // a CASE on month or weekday returning words, one branch per month or day (a season label is fine)
+    return /CASE[\s\S]*\b(month|dayofweek|isodow|dow|weekday)\b[\s\S]*THEN\s*\(?\s*'[A-Za-z]/i.test(e) && (e.match(/\bTHEN\b/gi) ?? []).length >= 7;
   });
   if (bad.length === 0) return undefined;
   return (
