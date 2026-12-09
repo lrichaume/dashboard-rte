@@ -48,7 +48,8 @@ export type ProviderCheck = {
 
 /** One line of the assistant panel. */
 export type ChatEntry =
-  | { kind: "user"; text: string }
+  /** `attachment`: name of the file attached to the message. */
+  | { kind: "user"; text: string; attachment?: string }
   | { kind: "assistant"; text: string }
   /** A tool call made by the assistant: readable label, and the error sent back to the model if it failed. */
   | { kind: "action"; tool: string; label: string; ok: boolean; error?: string; warning?: string }
@@ -66,7 +67,19 @@ export type ChatEntry =
 export type TokenUsage = { calls: number; input: number; output: number; cached: number; missing: number };
 
 /** Conversation with the assistant (one, kept in the backend's memory); `usage`: total since the conversation started. */
-export type AssistantInfo = { entries: ChatEntry[]; busy: boolean; usage: TokenUsage };
+export type AssistantInfo = {
+  entries: ChatEntry[];
+  busy: boolean;
+  usage: TokenUsage;
+  /** File attached to the next message (null: none). */
+  attachment: AttachmentInfo | null;
+};
+
+/**
+ * A file attached for the next message. "html": an outline of the report is sent (structure only, no values);
+ * "text": the text as is. `tokens`: rough estimate of what the model receives, without / with the paragraphs.
+ */
+export type AttachmentInfo = { name: string; kind: "html" | "text"; charts: number; tables: number; tokens: number; tokensWithParagraphs: number };
 
 /** What changed since the assistant's preview started (tab and block identifiers; removed ones are counted). */
 export type PreviewInfo = {
@@ -112,7 +125,16 @@ export type ApiMethods = {
   testProvider: { params: Record<string, never>; result: ProviderCheck };
   getAssistant: { params: Record<string, never>; result: AssistantInfo };
   /** Starts a run on a user message (refused while another runs); progress comes as "assistant" events. */
-  assistantSend: { params: { text: string }; result: null };
+  assistantSend: { params: { text: string; paragraphs?: boolean }; result: null };
+  /**
+   * Attaches a file to the next message (replaces the current one). `content`: the file's text, read by the backend
+   * here and never sent as is (see backend/assistant/attachment.ts). `paragraphs` (send): include the HTML report's
+   * paragraphs, numbers masked.
+   */
+  assistantAttach: { params: { name: string; content: string }; result: AttachmentInfo };
+  assistantDetach: { params: Record<string, never>; result: null };
+  /** Exactly what the model will receive for the attached file. */
+  assistantAttachmentText: { params: { paragraphs: boolean }; result: string };
   /** Cancels the current run (the LLM request is aborted; the actions already applied stay). */
   assistantStop: { params: Record<string, never>; result: null };
   /** Starts a new conversation (cancels the current run). */

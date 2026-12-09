@@ -5,11 +5,13 @@
 import type { AssistantInfo, ChatEntry, TokenUsage } from "../../shared/api.ts";
 import type { ChangeSource } from "../appState.ts";
 import type { ChatMessage, ChatResponse, LlmProvider } from "../llm/types.ts";
+import { attachmentMessage, readAttachment, type Attachment } from "./attachment.ts";
 import { actionLabel } from "./labels.ts";
 import { systemPrompt } from "./prompt.ts";
 import { runTool, type Tool, type ToolHost } from "./tools.ts";
 
-const MAX_TURNS = 20;
+/** Rounds with the model per run: reproducing a report section takes about one round per chart with Qwen. */
+const MAX_TURNS = 40;
 /** Per model answer, reasoning included. Normal answers measured with Qwen: up to ~1,000 tokens (~100 tokens/s). */
 const MAX_OUTPUT_TOKENS = 4096;
 const CUT_NUDGE =
@@ -55,6 +57,8 @@ export class Assistant {
   /** Tokens of the whole conversation. */
   private usage = noUsage();
   private run: AbortController | undefined;
+  /** File attached to the next message. */
+  private attachment: Attachment | undefined;
   /** Current run, for the undo history (one step per run) and the preview. */
   private runId = 0;
   private runPrompt = "";
@@ -79,11 +83,29 @@ export class Assistant {
   }
 
   info(): AssistantInfo {
-    return { entries: this.entries, busy: this.run !== undefined, usage: { ...this.usage } };
+    return { entries: this.entries, busy: this.run !== undefined, usage: { ...this.usage }, attachment: this.attachment?.info ?? null };
+  }
+
+  /** Attaches a file to the next message (untrusted name and content, checked by readAttachment). */
+  attach(name: unknown, content: unknown) {
+    this.attachment = readAttachment(name, content);
+    this.changed();
+    return this.attachment.info;
+  }
+
+  detach(): void {
+    this.attachment = undefined;
+    this.changed();
+  }
+
+  /** What the model will receive for the attached file. */
+  attachmentText(paragraphs: boolean): string {
+    if (this.attachment === undefined) throw new Error("no file is attached");
+    return attachmentMessage(this.attachment, paragraphs);
   }
 
   /** Starts a run; resolves when it has started (the run itself goes on in the background). */
-  send(raw: unknown): void {
+  send(raw: unknown, paragraphs = false): void {
     if (typeof raw !== "string" || raw.trim() === "" || raw.length > MAX_USER_TEXT)
       throw new Error(`the message must be a non-empty text of at most ${MAX_USER_TEXT} characters`);
     if (this.run !== undefined) throw new Error("the assistant is already working: wait or stop it");
@@ -97,10 +119,11 @@ export class Assistant {
     const outside = this.host.outsideChanges();
     const changed = this.seenOutside !== undefined && outside !== this.seenOutside;
     this.seenOutside = outside;
-    this.messages.push({ role: "user", content: changed ? `${OUTSIDE_NOTE}
-
-${text}` : text });
-    this.add({ kind: "user", text });
+    const attached = this.attachment;
+    this.attachment = undefined;
+    const parts = [...(changed ? [OUTSIDE_NOTE] : []), text, ...(attached ? [attachmentMessage(attached, paragraphs)] : [])];
+    this.messages.push({ role: "user", content: parts.join("\n\n") });
+    this.add({ kind: "user", text, ...(attached ? { attachment: attached.info.name } : {}) });
     // entries of a run that a reset has cancelled do not reach the new conversation
     const messages = this.messages;
     const emit = (entry: ChatEntry) => {
@@ -139,6 +162,7 @@ ${text}` : text });
     this.run = undefined;
     this.messages = [];
     this.entries = [];
+    this.attachment = undefined;
     this.usage = noUsage();
     this.seenOutside = undefined;
     this.changed();

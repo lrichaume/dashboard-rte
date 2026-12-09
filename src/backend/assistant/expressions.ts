@@ -15,7 +15,8 @@ import { ToolError } from "./errors.ts";
 export type ParseSql = (sql: string) => Promise<{ ast: Record<string, unknown>; canonical: string | undefined }>;
 
 export const MAX_EXPRESSIONS = 10;
-const MAX_LENGTH = 500;
+/** Enough for a CASE over the 12 months or a few dozen places (the parse tree is what is checked, not the length). */
+const MAX_LENGTH = 2000;
 /** Shown as a column name: no quotes, so that it cannot change the SQL it is placed in. */
 const NAME_RE = /^[A-Za-z_][A-Za-z0-9_ -]{0,39}$/;
 

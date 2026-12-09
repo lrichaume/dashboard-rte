@@ -1,7 +1,7 @@
 // Right panel: conversation with the assistant (our own panel, not the viewer's built-in agent). The run
 // happens in the backend; this panel sends messages and shows the entries pushed by the backend.
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import type { ChatEntry, ProviderInfo, TokenUsage } from "../shared/api.ts";
+import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from "react";
+import type { AttachmentInfo, ChatEntry, ProviderInfo, TokenUsage } from "../shared/api.ts";
 import { api, useAssistant } from "./api.ts";
 import { Inline } from "./markdown.tsx";
 import { ProviderSettings } from "./ProviderSettings.tsx";
@@ -37,7 +37,12 @@ function UsageLine({ usage }: { usage: TokenUsage }) {
 function Entry({ entry }: { entry: ChatEntry }) {
   switch (entry.kind) {
     case "user":
-      return <div className="chat-user">{entry.text}</div>;
+      return (
+        <div className="chat-user">
+          {entry.attachment !== undefined && <div className="chat-user-attachment">📎 {entry.attachment}</div>}
+          {entry.text}
+        </div>
+      );
     case "assistant":
       return <div className="chat-assistant"><Inline text={entry.text} /></div>;
     case "error":
@@ -63,6 +68,72 @@ function Entry({ entry }: { entry: ChatEntry }) {
         </div>
       );
   }
+}
+
+/** Same limit as the backend (backend/assistant/attachment.ts). */
+const MAX_ATTACHMENT_MB = 30;
+const ACCEPTED_FILES = ".html,.htm,.txt,.md";
+
+/** The file attached to the next message, above the message box. */
+function AttachmentChip(props: {
+  attachment: AttachmentInfo;
+  paragraphs: boolean;
+  setParagraphs: (on: boolean) => void;
+  external: boolean;
+  onView: () => void;
+  onRemove: () => void;
+}) {
+  const { attachment: a, paragraphs } = props;
+  const tokens = a.kind === "html" && paragraphs ? a.tokensWithParagraphs : a.tokens;
+  return (
+    <div className="chat-attachment">
+      <div className="chat-attachment-line">
+        <span className="chat-attachment-name" title={a.name}>
+          📎 {a.name}
+        </span>
+        <button className="link" title="See exactly what will be sent to the model" onClick={props.onView}>
+          View
+        </button>
+        <button className="icon" title="Remove the attached file" onClick={props.onRemove}>
+          ✕
+        </button>
+      </div>
+      <div className="hint">
+        {a.kind === "html"
+          ? `Report outline: ${a.charts} chart${a.charts === 1 ? "" : "s"}, ${a.tables} table${a.tables === 1 ? "" : "s"}, structure only (no values)`
+          : "Text sent as is"}{" "}
+        · ~{short(tokens)} tokens
+      </div>
+      {a.kind === "html" && (
+        <label className="hint chat-attachment-option" title="Comments of the report, with every number replaced by #">
+          <input type="checkbox" checked={paragraphs} onChange={(e) => props.setParagraphs(e.target.checked)} /> Include the paragraphs (numbers masked)
+        </label>
+      )}
+      {props.external && <div className="chat-attachment-warning">Sent to an external provider (Claude API) with the message.</div>}
+    </div>
+  );
+}
+
+/** What the model receives for the attached file. */
+function AttachmentView({ text, onClose }: { text: string; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="attachment-view-backdrop" onClick={onClose}>
+      <div className="attachment-view" onClick={(e) => e.stopPropagation()}>
+        <div className="attachment-view-header">
+          <strong>Sent to the model with your message</strong>
+          <button onClick={onClose}>Close</button>
+        </div>
+        <pre>{text}</pre>
+      </div>
+    </div>
+  );
 }
 
 // Panel size: a preference of this browser (or of the Electron app), not part of the dashboard or of sessions.
@@ -105,6 +176,13 @@ export function ChatPanel() {
   const busy = assistant?.busy ?? false;
   const entries = assistant?.entries ?? [];
   const usage = assistant?.usage;
+  const attachment = assistant?.attachment ?? null;
+  const configured = provider !== null && provider !== undefined;
+  /** Include the HTML report's paragraphs (numbers masked) with the attached file. */
+  const [paragraphs, setParagraphs] = useState(false);
+  const [viewText, setViewText] = useState<string | undefined>(undefined);
+  const [dragOver, setDragOver] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     // no provider yet: the settings open by themselves, and stay open until a successful test
@@ -170,7 +248,35 @@ export function ChatPanel() {
   const send = () => {
     const message = text.trim();
     if (message === "" || busy) return;
-    run(api.request("assistantSend", { text: message }).then(() => setText("")));
+    run(api.request("assistantSend", { text: message, paragraphs }).then(() => setText("")));
+  };
+  const attach = (file: File) => {
+    if (file.size > MAX_ATTACHMENT_MB * 1024 * 1024) {
+      setError(`"${file.name}" is too large (${MAX_ATTACHMENT_MB} MB at most)`);
+      return;
+    }
+    run(
+      file.text().then((content) =>
+        api.request("assistantAttach", { name: file.name, content }).then(() => {
+          setParagraphs(false);
+          inputRef.current?.focus();
+        }),
+      ),
+    );
+  };
+  const isFileDrag = (e: DragEvent) => e.dataTransfer.types.includes("Files");
+  const onDragOver = (e: DragEvent<HTMLElement>) => {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    setDragOver(true);
+  };
+  const onDrop = (e: DragEvent<HTMLElement>) => {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file !== undefined && configured) attach(file);
   };
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -179,7 +285,6 @@ export function ChatPanel() {
     }
   };
 
-  const configured = provider !== null && provider !== undefined;
   const settingsOpen = showSettings;
 
   // dragging the left edge: the panel is the rightmost one, its width is the distance to the window's right edge
@@ -224,7 +329,15 @@ export function ChatPanel() {
     );
 
   return (
-    <aside className="chat" style={{ width: clamp(width) }}>
+    <aside
+      className={dragOver ? "chat drag-over" : "chat"}
+      style={{ width: clamp(width) }}
+      onDragOver={onDragOver}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragOver(false);
+      }}
+      onDrop={onDrop}
+    >
       <div
         className="chat-resize"
         title="Drag to resize the assistant panel (double-click: default width)"
@@ -281,7 +394,37 @@ export function ChatPanel() {
           {error}
         </div>
       )}
+      {attachment !== null && (
+        <AttachmentChip
+          attachment={attachment}
+          paragraphs={paragraphs}
+          setParagraphs={setParagraphs}
+          external={provider?.kind === "claude"}
+          onView={() => run(api.request("assistantAttachmentText", { paragraphs }).then(setViewText))}
+          onRemove={() => run(api.request("assistantDetach", {}))}
+        />
+      )}
+      {viewText !== undefined && <AttachmentView text={viewText} onClose={() => setViewText(undefined)} />}
       <div className="chat-input">
+        <input
+          ref={fileRef}
+          type="file"
+          accept={ACCEPTED_FILES}
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file !== undefined) attach(file);
+          }}
+        />
+        <button
+          className="chat-attach"
+          title="Attach a file: an HTML report (its structure is sent, never its values), or a text or Markdown file. You can also drop it on this panel."
+          disabled={!configured}
+          onClick={() => fileRef.current?.click()}
+        >
+          📎
+        </button>
         <textarea
           ref={inputRef}
           value={text}

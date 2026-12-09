@@ -9,6 +9,13 @@
       "url": "http://127.0.0.1:5173"
     },
     {
+      "name": "static-3101-volume-test",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set DASHBOARD_PORT=3101&& node --use-system-ca --env-file-if-exists=.env.local src/backend/cli.ts C:/rte-volume-test --static"],
+      "port": 3101,
+      "url": "http://127.0.0.1:3101"
+    },
+    {
       "name": "dev-volume-test",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["concurrently", "-k", "-n", "api,web", "node --use-system-ca --env-file-if-exists=.env.local src/backend/cli.ts C:/rte-volume-test", "vite"],
