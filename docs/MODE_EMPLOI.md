@@ -46,7 +46,7 @@ La racine choisie n'est pas mémorisée : elle est à choisir de nouveau à chaq
 
 ## 3. Construire un tableau de bord à la main
 
-- **Onglets** : `+` pour en ajouter, double-clic sur un titre pour le renommer, `×` pour le fermer.
+- **Onglets** : `+` pour en ajouter, double-clic sur un titre pour le renommer, `×` pour le fermer. Quand ils ne tiennent pas dans la largeur, les onglets défilent (barre sous leurs titres) ; `+`, **+ Text**, `↶` et `↷` restent visibles.
 - **Graphes** : un clic sur une table du panneau Sources ajoute un graphe à l'onglet affiché. Le graphe se règle avec le panneau de configuration de Perspective (bouton de configuration du graphe) : type de graphe, colonnes, regroupements (`Group By`), séries (`Split By`), filtres, tri, agrégats, colonnes calculées, style.
   - Toujours choisir un **agrégat** (somme, moyenne…) pour les valeurs d'un graphe regroupé : sans agrégat explicite, la valeur affichée n'est pas une somme.
 - **Textes** : le bouton **+ Text**, à droite de la barre d'onglets, ajoute un bloc de texte à l'onglet affiché, pour un titre, un commentaire ou une explication. Le texte s'écrit dans le bloc ; double-clic (ou bouton `✎`) pour le modifier. **Ctrl+Entrée** ou un clic en dehors du bloc enregistre, **Échap** annule. Mise en forme possible :

@@ -66,6 +66,8 @@ function Entry({ entry }: { entry: ChatEntry }) {
 }
 
 // Panel size: a preference of this browser (or of the Electron app), not part of the dashboard or of sessions.
+// Kept in localStorage (read at once) and by the backend: in Electron the page's origin, hence its localStorage,
+// changes at each launch, so the backend's copy wins once received.
 const DEFAULT_WIDTH = 360;
 const MIN_WIDTH = 280;
 const MAX_SHARE = 0.7;
@@ -124,8 +126,28 @@ export function ChatPanel() {
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
+  /** The backend's preferences have been received: until then, the local values are not sent to it. */
+  const [prefsLoaded, setPrefsLoaded] = useState(false);
+  useEffect(() => {
+    api.request("getUiPrefs", {}).then(
+      (p) => {
+        if (p.chatWidth !== undefined) setWidth(p.chatWidth);
+        if (p.chatCollapsed !== undefined) setCollapsed(p.chatCollapsed);
+        setPrefsLoaded(true);
+      },
+      () => setPrefsLoaded(true),
+    );
+  }, []);
   useEffect(() => localStorage.setItem(WIDTH_KEY, String(width)), [width]);
   useEffect(() => localStorage.setItem(COLLAPSED_KEY, String(collapsed)), [collapsed]);
+  // to the backend once the size has settled (not at each step of a drag)
+  useEffect(() => {
+    if (!prefsLoaded) return;
+    const timer = setTimeout(() => {
+      api.request("setUiPrefs", { chatWidth: width, chatCollapsed: collapsed }).catch((e: unknown) => console.error(e));
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [prefsLoaded, width, collapsed]);
 
   // the message box grows with its text (up to a third of the window: CSS max-height), then scrolls
   useLayoutEffect(() => {

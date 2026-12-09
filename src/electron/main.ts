@@ -27,6 +27,8 @@ async function createWindow() {
     pickFolder,
     sessionDialogs,
     appVersion: app.getVersion(),
+    // the page's origin changes at each launch (free port): its localStorage would not keep the panel size
+    uiPrefsFile: path.join(app.getPath("userData"), "ui-prefs.json"),
     // test aids (volume test): DuckDB memory limit (e.g. "4GB") and threads; DuckDB defaults otherwise
     memoryLimit: process.env.DASHBOARD_DUCKDB_MEMORY || undefined,
     threads: Number(process.env.DASHBOARD_DUCKDB_THREADS) || undefined,

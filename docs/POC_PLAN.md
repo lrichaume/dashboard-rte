@@ -28,6 +28,7 @@
 - **0.4.0** (en cours) : annuler / rétablir (`↶` `↷`, Ctrl+Z, Ctrl+Y) ; aperçu des modifications de l'assistant (bandeau Validate / Reject) ; compteur de tokens (par demande et par conversation) ; panneau de l'assistant redimensionnable, élargi (`⤢`) ou replié (`»`).
 
 ## Reste à faire
+- **Visite guidée à reprendre en entier** une fois les fonctionnalités de la démo finies : les nouveautés ont été ajoutées à la fin à chaque fois (parties D et E), ordre peu naturel pour le client (exemple : 23.4).
 - Zip à livrer après la démo en 0.4.0 (sessions comprises) ; mettre sa date dans la section « Versions » du mode d'emploi.
 - `docs/PLAN_TEST.md` : plan de test interne de l'exe du 03/12, non mis à jour (il dit encore que rien n'est sauvegardé). À refaire si l'exe est retesté avant la démo.
 - **CSV : deux défauts non corrigés** (voir « Problèmes connus »). Il faut aussi connaître le format exact des CSV du client.
@@ -53,6 +54,7 @@
 - Données factices en Parquet (`npm run gen:data`) : ordre des colonnes variable, `scenario_id` BIGINT ou VARCHAR selon le fichier, valeurs différentes par simu et par scénario.
 - L'application démarre sans onglet ; un clic sur une table crée l'onglet s'il n'y en a pas. `create_tab` de l'assistant réutilise un onglet vide au titre par défaut.
 - **Annuler / aperçu** : historique d'états entiers dans le backend (100 étapes, vidé par une session), une étape par tour de l'assistant et par passage dans le panneau de configuration d'un viewer (de l'ouverture à la fermeture ; hors panneau, réglages à moins de 1,5 s). `settings` (panneau ouvert) n'est jamais stocké. Aperçu ouvert par la première modification de l'assistant ; les modifications à la main en font partie ; Reject = une étape (Ctrl+Z rend tout et rouvre l'aperçu) ; Ctrl+S enregistre l'aperçu tel quel. L'assistant reçoit une note quand le tableau a changé hors de lui.
+- **Préférences de l'interface** (taille du panneau de l'assistant) gardées par le backend dans `ui-prefs.json` du dossier de données d'Electron : l'origine de la page change à chaque lancement (port libre), son `localStorage` aussi.
 - **Compteur de tokens** : tokens seulement, **pas de prix** dans l'application (il vieillirait). Table de conversion à bâtir lors des prochains essais avec Claude (relever tokens affichés et coût réel).
 - Réglages du fournisseur LLM **en mémoire seulement**, à ressaisir à chaque lancement ; un seul bouton « Save and test ». Défaut Claude : `claude-opus-5-5`.
 - **Sessions** : fichier JSON `.rtedash` (onglets, blocs, agencement, description, simulations ouvertes), **sans chemin local**, ni conversation, ni réglages du LLM. Enregistré par défaut dans la racine, à côté des simulations ; **à l'ouverture, le dossier du fichier devient la racine** et les simulations sont rouvertes par leur nom (absentes : graphes en « Unknown table », signalées). Ouvrir remplace le tableau de bord ; conversation remise à zéro. Pas de verrou (chacun travaille sur sa copie). L'assistant n'a pas d'outil de session.

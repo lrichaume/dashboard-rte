@@ -79,6 +79,9 @@ export type PreviewInfo = {
 };
 
 /** Undo / redo: what the next undo (redo) would undo (redo), absent if nothing; the assistant's preview, if any. */
+/** Preferences of the interface, kept by the backend (see backend/uiPrefs.ts). */
+export type UiPrefs = { chatWidth?: number; chatCollapsed?: boolean };
+
 export type HistoryInfo = { undo?: string; redo?: string; preview: PreviewInfo | null };
 
 /** Methods: name -> params and result. */
@@ -128,6 +131,9 @@ export type ApiMethods = {
   newSession: { params: Record<string, never>; result: boolean };
   /** Catalog of the viewer plugins (shared/plugins.ts), read by the UI from the plugins; sent once per connection. */
   setPluginCatalog: { params: { catalog: unknown }; result: null };
+  getUiPrefs: { params: Record<string, never>; result: UiPrefs };
+  /** Changes the given preferences only. */
+  setUiPrefs: { params: UiPrefs; result: null };
 };
 export type ApiMethod = keyof ApiMethods;
 
