@@ -133,21 +133,21 @@ export class SourceRegistry {
    * Number of distinct values of each of `columns` (dimension columns) among the rows where each `where`
    * column takes one of the given values. Counts only: no value is returned. Names must be columns of the
    * table (the caller checks them against the schema); values are bound parameters, compared as text.
+   * Also returns the number of those rows (`rows`), e.g. 0 when a filter value does not exist.
    */
   async distinctCounts(
     table: string,
     columns: string[],
     where: { column: string; values: (string | number | boolean)[] }[],
     timeoutMs: number,
-  ): Promise<Record<string, number>> {
-    if (columns.length === 0) return {};
+  ): Promise<{ counts: Record<string, number>; rows: number }> {
     const view = this.viewOf(table);
     const conditions = where.map((w) => `CAST(${sqlIdent(w.column)} AS VARCHAR) IN (${w.values.map(() => "?").join(", ")})`);
     const sql =
-      `SELECT ${columns.map((c, i) => `count(DISTINCT ${sqlIdent(c)}) AS c${i}`).join(", ")} FROM ${sqlIdent(view)}` +
+      `SELECT ${[...columns.map((c, i) => `count(DISTINCT ${sqlIdent(c)}) AS c${i}`), "count(*) AS n"].join(", ")} FROM ${sqlIdent(view)}` +
       (conditions.length > 0 ? ` WHERE ${conditions.join(" AND ")}` : "");
     const [row] = await this.read((c) => c.rows(sql, where.flatMap((w) => w.values.map(String))), timeoutMs);
-    return Object.fromEntries(columns.map((c, i) => [c, Number(row[`c${i}`])]));
+    return { counts: Object.fromEntries(columns.map((c, i) => [c, Number(row[`c${i}`])])), rows: Number(row.n) };
   }
 
   /**

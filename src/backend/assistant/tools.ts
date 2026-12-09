@@ -292,13 +292,22 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
     // dates are a time axis, not different cases: summing over them is a total over the period
     const isTime = (type: string) => /^(DATE|TIME)/i.test(type);
     const candidates = schema.filter((c) => !isMeasureType(c.type) && !isTime(c.type) && !used.has(c.name) && !single.has(c.name)).map((c) => c.name);
-    const counts = await host.sources().distinctCounts(table, candidates, where, MIXING_TIMEOUT_MS);
+    const { counts, rows } = await host.sources().distinctCounts(table, candidates, where, MIXING_TIMEOUT_MS);
+    // a filter value that does not exist (e.g. a guessed metric_id) gives an empty chart: say so
+    if (rows === 0)
+      return "no row of the table matches this chart's filters: the chart is empty. A filter value probably does not exist: " +
+        "check the exact values with distinct_values (without that filter), fix the chart with update_chart, and never guess a value.";
     const mixed = Object.entries(counts).filter(([, n]) => n > 1);
     if (mixed.length === 0) return undefined;
+    // the aggregates shown tell the model what the chart does now (a plain sum adds the cases up)
+    const aggregates = (typeof config.aggregates === "object" && config.aggregates !== null ? config.aggregates : {}) as Record<string, unknown>;
+    const shown = list("columns").map(String).map((c) => `${typeof aggregates[c] === "string" ? aggregates[c] : "default"} of ${c}`);
     return (
       `under this chart's filters, ${mixed.map(([c, n]) => `"${c}" has ${n} values`).join(", ")}: ` +
-      "each point aggregates all of them together. If they are different cases (e.g. scenarios, statistics), " +
-      "fix the chart with update_chart: filter one value (see distinct_values), or add the column to split_by, or explain to the user why mixing them is intended."
+      `each point aggregates all of them together (${shown.join(", ")}; a sum adds them up: it is not an average). ` +
+      "If they are scenarios: unless the user asked otherwise, the chart must average over them, with aggregate \"avg\" when each point has one row per scenario, " +
+      "otherwise aggregate \"sum\" of a computed column \"metric_value\" / N, N = number of scenarios (see Scenarios); fix it with update_chart unless it already does that. " +
+      "If they are other cases (e.g. statistics): filter one value (see distinct_values) or add the column to split_by. Tell the user what the chart shows."
     );
   } catch {
     return undefined; // too slow on a very large table, or anything else: no warning

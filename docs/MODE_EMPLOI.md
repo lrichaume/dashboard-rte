@@ -114,6 +114,8 @@ Tant qu'aucun fournisseur n'est configuré, l'écran de réglages est ouvert ; e
 - « Dans l'onglet de la France, ajoute au-dessus du graphe un titre et une phrase qui explique ce qu'il montre. »
 - « Combien y a-t-il de scénarios dans chacune des simus ? » (l'assistant compte les valeurs distinctes d'une colonne, sans lire les mesures).
 
+Plusieurs scénarios : sauf indication contraire, l'assistant montre la **moyenne sur les scénarios** et le dit dans sa réponse. Pour un seul scénario ou une courbe par scénario, il suffit de le demander (« pour le scénario 3 », « une courbe par scénario »).
+
 D'autres exemples (calculs, tableaux de synthèse, mise en forme), avec le résultat attendu, sont dans la visite guidée.
 
 Conseils :
