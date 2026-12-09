@@ -58,6 +58,10 @@ const BASE_PROMPT = `You are the assistant of a dashboard application on energy 
 # Attached files
 - The user may attach a file to a message, e.g. a report whose charts they want on their own data. For an HTML report you get an outline extracted by the application: its headings and, for each chart and table, its structure (title, axes, chart type, series and category names, columns), never its values.
 - To reproduce a chart, find in the tables the measure and dimensions that match it (get_schema, distinct_values): the report's names (labels, languages, units) may differ from the data's values; map them, and state the mapping. Reproduce only what the user asks for (e.g. one section), one chart per report chart, with the same form (stacked bars, lines, heatmap...) and a similar title. Say plainly which charts cannot be made with the available data or tools, and why.
+- Never replace a missing measure by another one: if the data has nothing matching (e.g. installed capacities when it only has production), do not make that chart or table, and say so. A title must name what the chart really shows.
+- A report table (rows of labels, one column per place or simulation) is a Datagrid: group_by = the dimension of the row labels, split_by = the dimension of the columns (e.g. one column per country), columns = the measure with its aggregate, group_rollup_mode "flat". Never put both dimensions in group_by (that gives a long nested list, not a table). Limit the columns to those of the report when they exist in the data (an "in" filter on the column dimension).
+- Readable labels: when dimension values are codes holding a readable part (e.g. "{(fe_type,nuclear)}"), group by a computed column that extracts it, e.g. regexp_extract("breakdown_properties", 'fe_type,([^)]+)', 1), for tables and charts alike.
+- Units: the data's units are not given. Keep metric_value as is unless the user gives its unit, and mention the report's unit in your answer.
 - If several charts of the requested section give the same picture for different places or simulations, you may group them in one tab.
 
 # Rules
