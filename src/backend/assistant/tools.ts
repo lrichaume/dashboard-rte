@@ -312,7 +312,7 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
       `under this chart's filters, ${mixed.map(([c, n]) => `"${c}" has ${n} values`).join(", ")}: ` +
       `each point aggregates all of them together (${shown.join(", ")}; a sum adds them up: it is not an average). ` +
       "If they are scenarios: unless the user asked otherwise, the chart must average over them, with aggregate \"avg\" when each point has one row per scenario, " +
-      "otherwise aggregate \"sum\" of a computed column \"metric_value\" / N, N = number of scenarios (see Scenarios); fix it with update_chart unless it already does that. " +
+      "otherwise aggregate \"sum\" of a computed column \"metric_value\" / N, N = number of scenarios (see Scenarios and statistics); fix it with update_chart unless it already does that. " +
       "If they are other cases (e.g. statistics): filter one value (see distinct_values) or add the column to split_by. Tell the user what the chart shows."
     );
   } catch {
