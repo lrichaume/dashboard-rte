@@ -53,7 +53,7 @@ export type ChatEntry =
   | { kind: "assistant"; text: string }
   /** A tool call made by the assistant: readable label, and the error sent back to the model if it failed. */
   | { kind: "action"; tool: string; label: string; ok: boolean; error?: string; warning?: string }
-  /** The run stopped (provider error, limit reached, cancelled). */
+  /** The run stopped (provider error, cancelled). */
   | { kind: "error"; text: string }
   /** What the user did with the assistant's changes (validated, rejected): shown only, not sent to the model. */
   | { kind: "notice"; text: string }
@@ -73,7 +73,15 @@ export type AssistantInfo = {
   usage: TokenUsage;
   /** File attached to the next message (null: none). */
   attachment: AttachmentInfo | null;
+  /** The run is waiting for the user: continue or stop (null: not waiting). See AssistantPause. */
+  paused: AssistantPause | null;
 };
+
+/**
+ * A long run pauses every so many rounds with the model (or tool calls) and asks the user whether to go on,
+ * instead of stopping. Counts since the run started: rounds, tool calls, tokens.
+ */
+export type AssistantPause = { rounds: number; actions: number; tokens: number };
 
 /**
  * A file attached for the next message. "html": an outline of the report is sent (structure only, no values);
@@ -137,6 +145,8 @@ export type ApiMethods = {
   assistantAttachmentText: { params: { paragraphs: boolean }; result: string };
   /** Cancels the current run (the LLM request is aborted; the actions already applied stay). */
   assistantStop: { params: Record<string, never>; result: null };
+  /** Lets a paused run go on (see AssistantPause); refused if the run is not paused. */
+  assistantContinue: { params: Record<string, never>; result: null };
   /** Starts a new conversation (cancels the current run). */
   assistantReset: { params: Record<string, never>; result: null };
   getSession: { params: Record<string, never>; result: SessionInfo };

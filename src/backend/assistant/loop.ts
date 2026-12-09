@@ -2,7 +2,7 @@
 // A user message starts a run: the model is called with the tools, its tool calls are run in order (each one
 // through the same checks and actions as the UI), the results go back to the model, until it answers with
 // text. The UI follows the run through the conversation's entries (user, assistant, action, error).
-import type { AssistantInfo, ChatEntry, TokenUsage } from "../../shared/api.ts";
+import type { AssistantInfo, AssistantPause, ChatEntry, TokenUsage } from "../../shared/api.ts";
 import type { ChangeSource } from "../appState.ts";
 import type { ChatMessage, ChatResponse, LlmProvider } from "../llm/types.ts";
 import { attachmentMessage, readAttachment, type Attachment } from "./attachment.ts";
@@ -10,8 +10,13 @@ import { actionLabel } from "./labels.ts";
 import { systemPrompt } from "./prompt.ts";
 import { runTool, type Tool, type ToolHost } from "./tools.ts";
 
-/** Rounds with the model per run: reproducing a report section takes about one round per chart with Qwen. */
-const MAX_TURNS = 40;
+/**
+ * A run pauses after this many rounds with the model, or tool calls, since it started or since the user let it
+ * go on, and asks the user whether to continue (no hard limit: reproducing a report section takes about one
+ * round per chart with Qwen). Guards against a model going round in circles without the user knowing.
+ */
+const ROUNDS_PER_PAUSE = 30;
+const CALLS_PER_PAUSE = 60;
 /** Per model answer, reasoning included. Normal answers measured with Qwen: up to ~1,000 tokens (~100 tokens/s). */
 const MAX_OUTPUT_TOKENS = 4096;
 const CUT_NUDGE =
@@ -21,7 +26,6 @@ const SUMMARY_NUDGE = "(Automatic note: your answer was empty. Tell the user bri
 const OUTSIDE_NOTE =
   "(Automatic note: since my previous message, the dashboard was changed outside your tool calls: by me, by an undo, or because I rejected your changes. " +
   "Call get_dashboard before changing existing tabs or blocks.)";
-const MAX_TOOL_CALLS = 60;
 const MAX_USER_TEXT = 5000;
 
 const noUsage = (): TokenUsage => ({ calls: 0, input: 0, output: 0, cached: 0, missing: 0 });
@@ -59,6 +63,8 @@ export class Assistant {
   private run: AbortController | undefined;
   /** File attached to the next message. */
   private attachment: Attachment | undefined;
+  /** The current run waits for the user (continue: true, stop: false). */
+  private pause: { info: AssistantPause; answer: (go: boolean) => void } | undefined;
   /** Current run, for the undo history (one step per run) and the preview. */
   private runId = 0;
   private runPrompt = "";
@@ -83,7 +89,13 @@ export class Assistant {
   }
 
   info(): AssistantInfo {
-    return { entries: this.entries, busy: this.run !== undefined, usage: { ...this.usage }, attachment: this.attachment?.info ?? null };
+    return {
+      entries: this.entries,
+      busy: this.run !== undefined,
+      usage: { ...this.usage },
+      attachment: this.attachment?.info ?? null,
+      paused: this.pause?.info ?? null,
+    };
   }
 
   /** Attaches a file to the next message (untrusted name and content, checked by readAttachment). */
@@ -135,7 +147,7 @@ export class Assistant {
       count(usage, response);
       if (this.usage === total) count(total, response);
     };
-    void this.loop(provider, messages, emit, counted, controller.signal)
+    void this.loop(provider, messages, emit, counted, usage, controller.signal)
       .catch((e: unknown) => {
         emit({ kind: "error", text: controller.signal.aborted ? "Stopped." : e instanceof Error ? e.message : String(e) });
       })
@@ -156,10 +168,34 @@ export class Assistant {
     this.run?.abort();
   }
 
+  /** Lets the paused run go on. */
+  resume(): void {
+    if (this.pause === undefined) throw new Error("the assistant is not waiting for an answer");
+    this.pause.answer(true);
+  }
+
+  /** Waits for the user's answer (continue or stop); a stop, a reset or an abort answers false. */
+  private askToContinue(info: AssistantPause, signal: AbortSignal): Promise<boolean> {
+    return new Promise((resolve) => {
+      const answer = (go: boolean) => {
+        signal.removeEventListener("abort", onAbort);
+        if (this.pause?.answer === answer) this.pause = undefined;
+        resolve(go);
+        this.changed();
+      };
+      const onAbort = () => answer(false);
+      if (signal.aborted) return resolve(false);
+      signal.addEventListener("abort", onAbort);
+      this.pause = { info, answer };
+      this.changed();
+    });
+  }
+
   /** New conversation: the current run is cancelled and forgotten. */
   reset(): void {
     this.run?.abort();
     this.run = undefined;
+    this.pause = undefined;
     this.messages = [];
     this.entries = [];
     this.attachment = undefined;
@@ -173,6 +209,7 @@ export class Assistant {
     messages: ChatMessage[],
     emit: (entry: ChatEntry) => void,
     counted: (response: ChatResponse) => void,
+    usage: TokenUsage,
     signal: AbortSignal,
   ) {
     const definitions = this.tools.map((t) => t.definition);
@@ -180,7 +217,15 @@ export class Assistant {
     let calls = 0;
     let cut = false;
     let askedSummary = false;
-    for (let turn = 0; turn < MAX_TURNS; turn++) {
+    let nextRounds = ROUNDS_PER_PAUSE;
+    let nextCalls = CALLS_PER_PAUSE;
+    for (let turn = 0; ; turn++) {
+      if (turn >= nextRounds || calls >= nextCalls) {
+        const go = await this.askToContinue({ rounds: turn, actions: calls, tokens: usage.input + usage.output }, signal);
+        if (!go) throw new Error("stopped");
+        nextRounds = turn + ROUNDS_PER_PAUSE;
+        nextCalls = calls + CALLS_PER_PAUSE;
+      }
       const response = await provider.chat({ system, messages, tools: definitions, maxTokens: MAX_OUTPUT_TOKENS, signal });
       counted(response); // used tokens, even when the answer is then dropped (stopped, cut)
       if (signal.aborted) throw new Error("stopped");
@@ -228,12 +273,7 @@ export class Assistant {
             : {}),
         });
       }
-      if (calls >= MAX_TOOL_CALLS) {
-        emit({ kind: "error", text: `Stopped after ${calls} tool calls (limit reached). Ask again to continue.` });
-        return;
-      }
     }
-    emit({ kind: "error", text: `Stopped after ${MAX_TURNS} rounds with the model (limit reached). Ask again to continue.` });
   }
 
   private add(entry: ChatEntry) {

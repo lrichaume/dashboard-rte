@@ -678,6 +678,18 @@ body.resizing-chat perspective-viewer {
   color: var(--muted);
   font-style: italic;
 }
+.chat-pause {
+  font-size: 13px;
+  padding: 8px 10px;
+  border: 1px solid #e0b252;
+  background: #fff8e6;
+  border-radius: 6px;
+}
+.chat-pause-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
 .chat-input {
   display: flex;
   gap: 6px;
@@ -883,4 +895,9 @@ body.resizing-chat perspective-viewer {
   overflow: auto;
   font-size: 12px;
   white-space: pre-wrap;
+}
+.chat-pause-buttons button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
 }

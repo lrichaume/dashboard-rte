@@ -188,7 +188,7 @@ scripts/       données factices, mesures de volume, tests de l'exe
 2. Le moteur appelle le LLM avec le prompt système, l'historique et les schémas JSON des 17 outils.
 3. Le LLM répond par des appels d'outils. Le moteur les exécute dans l'ordre, chacun après contrôle, et renvoie les résultats (erreurs comprises) au LLM.
 4. Chaque action réussie modifie l'état, diffusé aussitôt : les onglets et les graphes apparaissent au fil de l'exécution.
-5. La boucle s'arrête à la réponse texte du LLM (au plus 40 tours et 60 appels d'outils par message). Le bouton Stop l'interrompt à tout moment, jusqu'à la requête HTTP en cours.
+5. La boucle s'arrête à la réponse texte du LLM. Tous les 30 tours ou 60 appels d'outils, elle se met en pause et demande à l'utilisateur de continuer ou d'arrêter (pas de limite fixe). Le bouton Stop l'interrompt à tout moment, jusqu'à la requête HTTP en cours.
 
 ## 6. Les données
 

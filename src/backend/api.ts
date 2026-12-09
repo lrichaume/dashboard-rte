@@ -165,6 +165,7 @@ export class ApiServer {
       assistantDetach: () => Promise.resolve(this.assistant.detach()).then(() => null),
       assistantAttachmentText: (p) => Promise.resolve(this.assistant.attachmentText(p.paragraphs === true)),
       assistantStop: () => Promise.resolve(this.assistant.stop()).then(() => null),
+      assistantContinue: () => Promise.resolve(this.assistant.resume()).then(() => null),
       assistantReset: () => Promise.resolve(this.assistant.reset()).then(() => null),
       getSession: () => Promise.resolve(this.session.info()),
       saveSession: (p) => this.session.save({ saveAs: p.saveAs === true }),

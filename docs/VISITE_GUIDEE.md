@@ -106,7 +106,7 @@ Placer ensuite le texte au-dessus d'un graphe (poignée **⠿**), puis changer s
 
 Configurer d'abord le fournisseur LLM (lien **Settings** du panneau Assistant, voir le mode d'emploi), puis cliquer sur **Save and test** : le panneau se ferme quand la connexion fonctionne.
 
-Pendant une demande, chaque action de l'assistant s'affiche dans la discussion (✓ réussie, ✗ refusée, avec la raison), et les onglets et graphes apparaissent au fur et à mesure. Le bouton **Stop** interrompt la demande en cours ; le lien **New** démarre une nouvelle conversation (les onglets restent).
+Pendant une demande, chaque action de l'assistant s'affiche dans la discussion (✓ réussie, ✗ refusée, avec la raison), et les onglets et graphes apparaissent au fur et à mesure. Le bouton **Stop** interrompt la demande en cours ; le lien **New** démarre une nouvelle conversation (les onglets restent). Une demande très longue s'interrompt d'elle-même tous les 30 échanges avec le modèle pour vous demander **Continue** ou **Stop**.
 
 Les modifications de l'assistant restent en **aperçu** (bandeau orange, blocs entourés) jusqu'à **Validate** ou **Reject** ; les demandes suivantes affinent l'aperçu. Dans les étapes 8 à 18, cliquer sur **Validate** quand le résultat convient (l'aperçu est essayé en détail dans la partie D).
 

@@ -177,6 +177,7 @@ export function ChatPanel() {
   const entries = assistant?.entries ?? [];
   const usage = assistant?.usage;
   const attachment = assistant?.attachment ?? null;
+  const paused = assistant?.paused ?? null;
   const configured = provider !== null && provider !== undefined;
   /** Include the HTML report's paragraphs (numbers masked) with the attached file. */
   const [paragraphs, setParagraphs] = useState(false);
@@ -323,7 +324,7 @@ export function ChatPanel() {
           «
         </button>
         <span className="chat-collapsed-label" onClick={() => setCollapsed(false)}>
-          Assistant{busy ? " (working...)" : ""}
+          Assistant{paused !== null ? " (waiting for you)" : busy ? " (working...)" : ""}
         </span>
       </aside>
     );
@@ -387,7 +388,23 @@ export function ChatPanel() {
         {entries.map((entry, i) => (
           <Entry key={i} entry={entry} />
         ))}
-        {busy && <div className="chat-busy">Working...</div>}
+        {paused !== null ? (
+          // a long run waits for the user instead of stopping by itself
+          <div className="chat-pause">
+            <div>
+              The assistant is still working on this request: {paused.rounds} exchanges with the model and {paused.actions} actions so far
+              {paused.tokens > 0 ? ` (${short(paused.tokens)} tokens)` : ""}. Let it continue?
+            </div>
+            <div className="chat-pause-buttons">
+              <button className="primary" onClick={() => run(api.request("assistantContinue", {}))}>
+                Continue
+              </button>
+              <button onClick={() => run(api.request("assistantStop", {}))}>Stop</button>
+            </div>
+          </div>
+        ) : (
+          busy && <div className="chat-busy">Working...</div>
+        )}
       </div>
       {error !== undefined && (
         <div className="error" onClick={() => setError(undefined)} title="Click to dismiss">
