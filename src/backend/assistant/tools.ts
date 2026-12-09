@@ -10,7 +10,7 @@ import { LAYOUT, MAX_TEXT, type AppState, type Block, type ChartBlock } from "..
 import type { ToolDefinition } from "../llm/types.ts";
 import { isMeasureType, type DateRange, type SourceRegistry } from "../sources.ts";
 import { styleSchema } from "./catalog.ts";
-import { chartConfig, chartSummary, SPEC_PROPERTIES, type ChartContext } from "./chartSpec.ts";
+import { chartConfig, chartSummary, SPEC_PROPERTIES, SPEC_PROPERTIES_SHORT, type ChartContext } from "./chartSpec.ts";
 import { ToolError } from "./errors.ts";
 
 export { ToolError };
@@ -382,7 +382,7 @@ const addChart: Tool = {
       "Adds a chart to a tab: on a new row at the bottom, or on a new row just above (before_row_id) or below (after_row_id) a row, " +
       "or beside a block that is alone on its row (at most two per row). " +
       'Example, one line per simulation of the LOAD metric at one location: {table: "memory.all__view_hour_area", plugin: "Y Line", ' +
-      'columns: ["metric_value"], group_by: ["view_date"], split_by: ["simu"], aggregates: {"metric_value": "sum"}, ' +
+      'columns: ["metric_value"], group_by: ["view_date"], split_by: ["simu"], aggregates: {"metric_value": "avg"}, ' +
       'filter: [{column: "metric_id", op: "==", value: "LOAD"}, {column: "metric_location", op: "==", value: "fr_node"}]}. ' +
       "The settings are checked against the table: fix the call from the error message if it is refused.",
     parameters: object(
@@ -407,8 +407,9 @@ const updateChart: Tool = {
     name: "update_chart",
     description:
       "Changes a chart: only the given settings are replaced (e.g. only `filter`), the others are kept. `table` moves the chart to another table. " +
-      "A list setting is replaced as a whole: give the complete new list.",
-    parameters: object({ block_id: blockIdParam, table: { ...tableParam, description: "Optional: new table." }, ...SPEC_PROPERTIES }, ["block_id"]),
+      "A list setting is replaced as a whole: give the complete new list. The settings mean the same as in add_chart.",
+    // the settings are those of add_chart: their descriptions are not repeated (shorter tool list for the model)
+    parameters: object({ block_id: blockIdParam, table: { ...tableParam, description: "Optional: new table." }, ...SPEC_PROPERTIES_SHORT }, ["block_id"]),
   },
   run: async (input, host) => {
     const blockId = str(input, "block_id");

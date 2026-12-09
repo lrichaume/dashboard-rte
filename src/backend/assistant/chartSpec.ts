@@ -73,7 +73,7 @@ export const SPEC_KEYS = [
   "group_rollup_mode", "split_rollup_mode", "plugin_config", "columns_config",
 ] as const;
 
-/** JSON Schema of the chart specification, shared by add_chart and update_chart. */
+/** JSON Schema of the chart specification, with descriptions (add_chart). */
 export const SPEC_PROPERTIES: Record<string, unknown> = {
   plugin: { type: "string", description: 'Chart type, from the plugin list of the instructions: "Y Line" for time series, "Datagrid" for a table...' },
   columns: {
@@ -101,7 +101,7 @@ export const SPEC_PROPERTIES: Record<string, unknown> = {
   aggregates: {
     type: "object",
     additionalProperties: { type: "string", enum: AGGREGATES },
-    description: 'Aggregate per shown column, REQUIRED for every column when group_by is set, e.g. {"metric_value": "sum"}.',
+    description: 'Aggregate per shown column, REQUIRED for every column when group_by is set, e.g. {"metric_value": "avg"}.',
   },
   sort: {
     type: "array",
@@ -169,6 +169,18 @@ export const SPEC_PROPERTIES: Record<string, unknown> = {
     description: 'Styling per shown column, {"<column>": {setting: value}} (number format, colors, bars in a Datagrid, chart type of a series...): call get_style_schema(plugin) first.',
   },
 };
+
+/** A JSON Schema without its descriptions (types, enums and limits kept). */
+function withoutDescriptions(schema: unknown): unknown {
+  if (Array.isArray(schema)) return schema.map(withoutDescriptions);
+  if (typeof schema !== "object" || schema === null) return schema;
+  return Object.fromEntries(Object.entries(schema).filter(([k]) => k !== "description").map(([k, v]) => [k, withoutDescriptions(v)]));
+}
+
+/** The same settings for update_chart: "as in add_chart", without repeating the descriptions. */
+export const SPEC_PROPERTIES_SHORT: Record<string, unknown> = Object.fromEntries(
+  Object.entries(SPEC_PROPERTIES).map(([k, v]) => [k, { ...(withoutDescriptions(v) as object), description: "As in add_chart." }]),
+);
 
 function strings(v: unknown, key: string, max: number): string[] {
   if (!Array.isArray(v) || v.length > max || !v.every((x) => typeof x === "string" && x !== ""))
