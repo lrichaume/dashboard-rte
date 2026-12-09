@@ -244,7 +244,7 @@ export function readAttachment(rawName: unknown, rawContent: unknown): Attachmen
  * given next to the request better than the same rules in the long system prompt (seen with Qwen).
  */
 const REPRODUCE_CHECKLIST = `(Application note, to reproduce charts or tables of this report:
-1. First, after reading the data (get_schema, distinct_values), write a short list: each requested report chart or table -> the metric_id it will use, or "none". Then make only those with a measure, and say which ones have none.
+1. First read the data (list_sources, open_folder, get_schema, distinct_values), then write your plan to the user and stop: no tab or chart yet. One line per requested report chart or table: the metric_id, or "cannot be made" and why (no matching measure, or a computation the tools cannot do); the computation and what the values mean (e.g. "sum over the hours / number of scenarios = hours per year", "avg = MW"); the filters and axes for each qualifier of its title (place, season, period, situation). End with one question: may I go ahead, or what should change? Build only after the user's answer, as the user corrected it.
 2. A measure matches only if it is the same quantity. An installed capacity (the size of the plants, in GW) is not a production or generation (the energy they produce), nor a consumption: never show one under the other's name.
 3. A table: Datagrid with group_by = the dimension of its row labels, split_by = the dimension of its columns (e.g. countries), one measure column with its aggregate, group_rollup_mode "flat".
 4. Readable labels: values like "{(fe_type,nuclear)}" go through a computed column, e.g. regexp_extract("breakdown_properties", 'fe_type,([^)]+)', 1), used in group_by or split_by instead of the raw column.
