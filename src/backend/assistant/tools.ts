@@ -358,9 +358,35 @@ function textOrderWarning(config: Record<string, unknown>): string | undefined {
   );
 }
 
+/**
+ * Generic check (about time steps, not about any measure): an "avg" whose points hold several time steps (no
+ * raw date column on an axis: a month, an hour of the day, or no time axis at all) gives a mean per time step.
+ * Right for a level (power, price), wrong for an amount that builds up (energy, hours): seen on 10/12, hours of
+ * failure averaged into shares of hours. Worded as a question, so that a right "avg" (a price) is kept.
+ */
+async function timeAverageWarning(table: string, config: Record<string, unknown>, host: ToolHost): Promise<string | undefined> {
+  const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? (v as unknown[]) : []);
+  const aggregates = (typeof config.aggregates === "object" && config.aggregates !== null ? config.aggregates : {}) as Record<string, unknown>;
+  if (!listOf(config.columns).some((c) => ["avg", "mean"].includes(String(aggregates[String(c)])))) return undefined;
+  try {
+    const ranges = await host.sources().dateRanges(table);
+    const dates = Object.entries(ranges).filter(([, r]) => r.min !== null && r.min !== r.max).map(([c]) => c);
+    if (dates.length === 0) return undefined;
+    const axes = [...listOf(config.group_by), ...listOf(config.split_by)].map(String);
+    if (axes.some((a) => dates.includes(a))) return undefined; // one point per time step
+    return (
+      "each point of this chart averages several time steps (e.g. all the hours of a month), so its values are means per time step. " +
+      "That is right for a level (a power, a price, a filling level). If this measure is an amount that builds up over time (an energy, a number of hours, a count of events), " +
+      "the chart needs aggregate \"sum\" of a computed column \"metric_value\" / N (N = number of scenarios) instead: fix it with update_chart. Otherwise keep it."
+    );
+  } catch {
+    return undefined;
+  }
+}
+
 /** Warnings for the model on a chart just made or changed (generic checks; none fails the call). */
 async function chartWarnings(table: string, config: Record<string, unknown>, host: ToolHost): Promise<string | undefined> {
-  const warnings = [await mixingWarning(table, config, host), textOrderWarning(config)].filter((w) => w !== undefined);
+  const warnings = [await mixingWarning(table, config, host), textOrderWarning(config), await timeAverageWarning(table, config, host)].filter((w) => w !== undefined);
   return warnings.length === 0 ? undefined : warnings.join(" Also: ");
 }
 
