@@ -167,7 +167,7 @@ src/
     session.ts       enregistrement et ouverture des sessions
     api.ts           méthodes du canal /api
     llm/             fournisseurs : interface commune, Claude, compatible OpenAI, réglages
-    assistant/       boucle, outils, prompt, contrôle des graphes et des expressions
+    assistant/       boucle, outils, prompt, contrôle des graphes et des expressions, fichiers joints
   renderer/    interface React (sources, onglets, blocs, discussion, réglages)
   electron/    processus principal : fenêtre, dialogue de dossier, net.fetch, fuseau UTC
 scripts/       données factices, mesures de volume, tests de l'exe
@@ -184,11 +184,11 @@ scripts/       données factices, mesures de volume, tests de l'exe
 
 ### Parcours d'une demande à l'assistant
 
-1. Le message part au moteur par `/api` (`assistantSend`).
+1. Le message part au moteur par `/api` (`assistantSend`), avec le plan du fichier joint s'il y en a un (lu auparavant par `assistantAttach`).
 2. Le moteur appelle le LLM avec le prompt système, l'historique et les schémas JSON des 17 outils.
 3. Le LLM répond par des appels d'outils. Le moteur les exécute dans l'ordre, chacun après contrôle, et renvoie les résultats (erreurs comprises) au LLM.
 4. Chaque action réussie modifie l'état, diffusé aussitôt : les onglets et les graphes apparaissent au fil de l'exécution.
-5. La boucle s'arrête à la réponse texte du LLM (au plus 20 tours et 60 appels d'outils par message). Le bouton Stop l'interrompt à tout moment, jusqu'à la requête HTTP en cours.
+5. La boucle s'arrête à la réponse texte du LLM (au plus 40 tours et 60 appels d'outils par message). Le bouton Stop l'interrompt à tout moment, jusqu'à la requête HTTP en cours.
 
 ## 6. Les données
 
@@ -245,13 +245,14 @@ Les valeurs des simulations ne quittent jamais le poste : le LLM ne voit que la 
 | Types des colonnes | Lignes de données |
 | Valeurs distinctes des colonnes de dimension (lieux, métriques, scénarios) | Chemin des dossiers sur le disque |
 | Votre message, la configuration des graphes et le début des textes du tableau de bord (300 caractères par bloc) | Clé d'API (elle ne sert qu'à authentifier la requête) |
+| Fichier joint : plan d'un rapport HTML (titres, structure des graphes et des tableaux, paragraphes à nombres masqués si on le demande), ou texte entier d'un `.txt` / `.md` | Valeurs des graphes et des tableaux d'un rapport HTML |
 
 - **Aucun serveur ouvert sur le réseau** : écoute sur 127.0.0.1 uniquement, contrôle des en-têtes `Origin` et `Host` (section 4.5).
 - **DuckDB confiné** au dossier de données : `allowed_directories` = la racine choisie, `enable_external_access = false`, extensions jamais téléchargées ni chargées automatiquement, `lock_configuration = true` (aucune requête ne peut lever ces restrictions). Changer de racine crée une nouvelle instance DuckDB. Le chemin vient du dialogue Windows, jamais de l'interface ni du LLM ; les dossiers s'ouvrent par leur nom (`..`, chemins absolus et liens sortant de la racine refusés).
 - **Pas de SQL libre venant du LLM** : le moteur écrit les requêtes à partir de paramètres validés ; noms vérifiés contre le schéma, valeurs passées en **paramètres liés**. Seule exception, les colonnes calculées, contrôlées par liste blanche (section 7). Leurs valeurs ne sont jamais renvoyées au LLM : elles ne servent qu'à l'affichage.
 - **Pas de lecture indirecte des mesures** : `distinct_values` refuse les colonnes de mesure, et aucune information renvoyée au LLM ne dépend d'un filtre sur une mesure. La version 0.2.1 a corrigé une exception : un avertissement de contrôle pouvait apparaître ou non selon un tel filtre.
 - **Clé d'API** : saisie dans l'application, gardée en mémoire par le moteur, jamais renvoyée à l'interface, effacée si l'adresse ou le type de fournisseur change. Le SDK Claude ne lit aucune clé de l'environnement ni du disque. Elle est à ressaisir à chaque lancement.
-- **Contenu des fichiers** : les noms et valeurs lus dans les fichiers sont traités comme des données non fiables, jamais comme des instructions pour l'assistant (consigne du prompt système). Même si le LLM était trompé, il ne pourrait agir que par les outils contrôlés ci-dessus.
+- **Contenu des fichiers** : les noms et valeurs lus dans les fichiers sont traités comme des données non fiables, jamais comme des instructions pour l'assistant (consigne du prompt système). De même pour un **fichier joint** : il est lu par le moteur (`assistant/attachment.ts`), qui n'extrait d'un rapport HTML que sa structure (aucune valeur Y, aucun nombre de cellule, aucune infobulle ; nombres des paragraphes remplacés par `#`) et le présente au LLM comme une donnée, pas comme une consigne. **View** montre à l'utilisateur exactement ce qui part. Même si le LLM était trompé, il ne pourrait agir que par les outils contrôlés ci-dessus.
 - **Interface** : les textes du tableau de bord sont rendus en Markdown restreint par des nœuds texte React, jamais interprétés comme du HTML ; aucun lien ne s'ouvre depuis un contenu qui peut venir du LLM.
 - **Sessions** : une session reçue d'un collègue est une donnée non fiable. Le fichier est entièrement contrôlé avant tout changement (format, version, limites d'agencement, noms de dossiers sans `..` ni séparateur, 5 Mo au plus), et l'état est reconstruit à partir des seules valeurs contrôlées, avec de nouveaux identifiants. Les colonnes calculées passent par la même liste blanche que celles du LLM ; celles qui sont refusées sont retirées et signalées. Le fichier ne contient ni chemin local, ni clé, ni conversation ; ses chemins viennent des dialogues Windows, jamais de l'interface ni du LLM.
 - **Fichiers CSV** : les règles ci-dessus supposent que les colonnes de mesure sont reconnues comme des nombres. Un CSV d'une autre structure que celle décrite dans le mode d'emploi (section 2) peut être mal lu, et l'assistant peut alors lire les valeurs de `metric_value` (voir les limites du mode d'emploi).

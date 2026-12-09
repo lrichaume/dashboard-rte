@@ -127,6 +127,18 @@ Conseils :
 - L'assistant peut aussi réorganiser les graphes et les textes : les placer côte à côte, au-dessus ou en dessous d'un autre bloc, changer leur taille, les déplacer vers un autre onglet.
 - Il peut écrire et modifier des textes (titres, commentaires, listes), quand on le lui demande. Il ne voit pas les valeurs des données : ses textes décrivent ce que montrent les graphes (métrique, lieux, filtres), pas les chiffres.
 
+### Joindre un fichier (rapport, notes)
+
+On peut joindre un fichier au message suivant, par exemple un rapport d'étude dont on veut retrouver les graphes sur ses propres données : bouton **📎** à gauche du champ de saisie, ou glisser le fichier sur le panneau de l'assistant. Fichiers acceptés : **HTML** (`.html`, `.htm`), **texte** (`.txt`) et **Markdown** (`.md`), 30 Mo au plus. Pas d'image dans cette version.
+
+- **Rapport HTML** : l'application n'envoie pas le fichier, mais son **plan** : les titres des sections et, pour chaque graphe et chaque tableau, sa structure (titre, axes, type de graphe, noms des séries et des catégories, en-têtes de colonnes). **Aucune valeur n'est envoyée** (ni les valeurs des courbes, ni les nombres des tableaux). Les rapports R Markdown (graphes Plotly, tableaux DataTables) sont lus en détail ; d'une autre page HTML, on ne garde que les titres, les en-têtes de tableaux et les légendes de figures.
+- Case **Include the paragraphs (numbers masked)** : ajoute le texte des paragraphes du rapport (définitions, conventions, commentaires), où **chaque nombre est remplacé par `#`**. Décochée par défaut.
+- **Texte ou Markdown** : envoyé tel quel. N'y mettre aucune valeur confidentielle.
+- Le fichier joint s'affiche au-dessus du champ de saisie, avec le nombre de graphes et de tableaux trouvés et une estimation des tokens. **View** montre exactement ce qui sera envoyé au LLM ; **✕** retire le fichier. Avec l'API Claude, un avertissement rappelle que le contenu part chez un fournisseur externe.
+- Le fichier part avec le message suivant (📎 au-dessus du message dans la discussion), puis reste dans la conversation jusqu'à **New**. Il n'est pas enregistré dans les sessions.
+- Exemple : « Voici notre rapport. Refais la partie « Synthèse France » de l'analyse de défaillance, sur la Simu 1, dans un nouvel onglet. » L'assistant cherche dans les tables les mesures et les dimensions qui correspondent aux graphes du rapport, annonce les correspondances retenues et dit quels graphes il ne peut pas refaire (données absentes, calcul impossible avec ses outils).
+- Un plan de rapport pèse plusieurs milliers de tokens (environ 7 000 pour un rapport de 59 graphes), envoyés à chaque appel au modèle jusqu'à **New**. Refaire une section prend plusieurs minutes avec Qwen (un graphe par appel).
+
 ### Aperçu des modifications de l'assistant
 
 Les modifications de l'assistant s'appliquent tout de suite, mais restent **en aperçu** :
@@ -141,7 +153,7 @@ La discussion note la validation ou le rejet. L'assistant est prévenu au messag
 
 ### Ce qui est envoyé au LLM
 
-Le LLM reçoit la structure des données (noms des tables et des colonnes, codes de métrique, de lieu, de scénario…), **jamais les valeurs de mesure** (`metric_value`) ni les lignes de données. Il reçoit aussi le début des textes du tableau de bord (300 premiers caractères de chaque bloc) : ne pas y écrire d'informations confidentielles. Le détail est dans `ARCHITECTURE.md`, section « Sécurité et confidentialité ».
+Le LLM reçoit la structure des données (noms des tables et des colonnes, codes de métrique, de lieu, de scénario…), **jamais les valeurs de mesure** (`metric_value`) ni les lignes de données. Il reçoit aussi le début des textes du tableau de bord (300 premiers caractères de chaque bloc) : ne pas y écrire d'informations confidentielles. Un fichier joint est envoyé tel que **View** le montre : le plan d'un rapport HTML sans ses valeurs, ou le texte entier d'un fichier `.txt` ou `.md`. Le détail est dans `ARCHITECTURE.md`, section « Sécurité et confidentialité ».
 
 ## 5. Limites connues de cette version
 
@@ -160,7 +172,7 @@ Le LLM reçoit la structure des données (noms des tables et des colonnes, codes
 
 ## 6. Versions
 
-- **0.4.0** (en préparation) : annuler et rétablir toutes les modifications (`↶` `↷`, **Ctrl+Z**, **Ctrl+Y**) ; aperçu des modifications de l'assistant, à valider ou rejeter ; tokens consommés par chaque demande et par la conversation ; panneau de l'assistant redimensionnable et repliable.
+- **0.4.0** (en préparation) : annuler et rétablir toutes les modifications (`↶` `↷`, **Ctrl+Z**, **Ctrl+Y**) ; aperçu des modifications de l'assistant, à valider ou rejeter ; tokens consommés par chaque demande et par la conversation ; panneau de l'assistant redimensionnable et repliable ; fichier joint à un message (plan d'un rapport HTML sans ses valeurs, ou texte).
 - **0.3.0** (en préparation) : enregistrement et ouverture des sessions (menu **Session**), pour reprendre un tableau de bord ou le partager avec ses collègues.
 - **0.2.1** (4 décembre 2026) : hauteur automatique des textes ; l'assistant écrit l'axe vertical d'une heatmap en texte (infobulles sur toutes les cases) ; « Fit to window height » et « Fit to content » dans le menu `⋯` ; un bloc très haut se réduit en tirant son bord bas vers le haut de la zone des onglets ; correction de confidentialité (voir `ARCHITECTURE.md`).
 - **0.2.0** (4 décembre 2026) : blocs de texte (bouton **+ Text**, et à la demande par l'assistant) ; l'assistant place un graphe ou un texte au-dessus ou en dessous d'un bloc donné.
