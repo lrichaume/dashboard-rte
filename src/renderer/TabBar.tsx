@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { HistoryInfo } from "../shared/api.ts";
 import { nextTabTitle, type AppState } from "../shared/state.ts";
 import type { PreviewMarks } from "./App.tsx";
@@ -24,6 +24,12 @@ const MARK_TITLES = { added: "Added by the assistant (preview)", changed: "Chang
 export function TabBar({ state, history, busy, marks, run: runAction, onError, onAddText }: Props) {
   const [editing, setEditing] = useState<{ id: string; title: string } | undefined>(undefined);
   const run = (p: Promise<unknown>) => void p.catch(onError);
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  // the active tab is scrolled into view (a tab created or selected out of view, e.g. by the assistant)
+  useEffect(() => {
+    listRef.current?.querySelector(".tab.active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [state.activeTabId, state.tabs.length]);
 
   const commitRename = () => {
     if (editing === undefined) return;
@@ -35,47 +41,50 @@ export function TabBar({ state, history, busy, marks, run: runAction, onError, o
 
   return (
     <nav className="tabbar">
-      {state.tabs.map((tab) => (
-        <div
-          key={tab.id}
-          className={`tab${tab.id === state.activeTabId ? " active" : ""}`}
-          onClick={() => tab.id !== state.activeTabId && run(dispatch({ type: "select_tab", tabId: tab.id }))}
-          onDoubleClick={() => setEditing({ id: tab.id, title: tab.title })}
-          title="Double-click to rename"
-        >
-          {editing?.id === tab.id ? (
-            <input
-              autoFocus
-              onFocus={(e) => e.currentTarget.select()}
-              value={editing.title}
-              maxLength={100}
-              onChange={(e) => setEditing({ id: tab.id, title: e.target.value })}
-              onBlur={commitRename}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") commitRename();
-                if (e.key === "Escape") setEditing(undefined);
-              }}
-            />
-          ) : (
-            <span>{tab.title}</span>
-          )}
-          {marks.has(tab.id) && editing?.id !== tab.id && (
-            <span className="preview-dot" title={MARK_TITLES[marks.get(tab.id) ?? "changed"]}>
-              ●
-            </span>
-          )}
-          <button
-            className="close"
-            title="Remove tab"
-            onClick={(e) => {
-              e.stopPropagation();
-              run(dispatch({ type: "remove_tab", tabId: tab.id }));
-            }}
+      {/* only the tabs scroll: +, + Text, undo and redo stay visible */}
+      <div className="tab-list" ref={listRef}>
+        {state.tabs.map((tab) => (
+          <div
+            key={tab.id}
+            className={`tab${tab.id === state.activeTabId ? " active" : ""}`}
+            onClick={() => tab.id !== state.activeTabId && run(dispatch({ type: "select_tab", tabId: tab.id }))}
+            onDoubleClick={() => setEditing({ id: tab.id, title: tab.title })}
+            title="Double-click to rename"
           >
-            ×
-          </button>
-        </div>
-      ))}
+            {editing?.id === tab.id ? (
+              <input
+                autoFocus
+                onFocus={(e) => e.currentTarget.select()}
+                value={editing.title}
+                maxLength={100}
+                onChange={(e) => setEditing({ id: tab.id, title: e.target.value })}
+                onBlur={commitRename}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") commitRename();
+                  if (e.key === "Escape") setEditing(undefined);
+                }}
+              />
+            ) : (
+              <span>{tab.title}</span>
+            )}
+            {marks.has(tab.id) && editing?.id !== tab.id && (
+              <span className="preview-dot" title={MARK_TITLES[marks.get(tab.id) ?? "changed"]}>
+                ●
+              </span>
+            )}
+            <button
+              className="close"
+              title="Remove tab"
+              onClick={(e) => {
+                e.stopPropagation();
+                run(dispatch({ type: "remove_tab", tabId: tab.id }));
+              }}
+            >
+              ×
+            </button>
+          </div>
+        ))}
+      </div>
       <button
         className="new-tab"
         title="New tab"

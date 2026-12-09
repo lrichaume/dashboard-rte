@@ -177,10 +177,17 @@ main {
   gap: 2px;
   padding: 6px 8px 0;
   border-bottom: 1px solid var(--border);
+  flex: none;
+}
+/* the tabs and the + button: they scroll when they do not fit, the buttons on their right stay visible */
+.tab-list {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
   overflow-x: auto;
   /* the active tab overlaps the bottom border by 1px: without this, overflow-x makes it a vertical scrollbar */
   overflow-y: hidden;
-  flex: none;
 }
 .tab {
   display: flex;
@@ -216,6 +223,7 @@ button.close:hover {
   color: var(--error);
 }
 button.new-tab {
+  flex: none;
   border: none;
   background: none;
   font-size: 18px;
