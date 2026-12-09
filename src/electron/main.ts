@@ -6,6 +6,7 @@ import { app, BrowserWindow, dialog, net, session, shell } from "electron";
 import { startBackend, type Backend } from "../backend/server.ts";
 import type { SessionDialogs } from "../backend/session.ts";
 import { SESSION_EXTENSION } from "../shared/session.ts";
+import { keepWindowState, loadWindowState } from "./windowState.ts";
 
 let backend: Backend | undefined;
 let mainWindow: BrowserWindow | undefined;
@@ -39,12 +40,19 @@ async function createWindow() {
   console.log(`[electron] backend ${backend.url}, data root: ${backend.dataRoot()}`);
   const origin = backend.url;
 
+  // size and state of the last launch
+  const windowFile = path.join(app.getPath("userData"), "window-state.json");
+  const saved = loadWindowState(windowFile);
   const win = new BrowserWindow({
-    width: 1400,
-    height: 900,
+    ...saved.bounds,
     title: "Dashboard RTE",
+    show: false,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
+  if (saved.maximized) win.maximize();
+  if (saved.fullScreen) win.setFullScreen(true);
+  win.show();
+  keepWindowState(win, windowFile);
   mainWindow = win;
   win.on("closed", () => (mainWindow = undefined));
   // unsaved dashboard: ask before quitting

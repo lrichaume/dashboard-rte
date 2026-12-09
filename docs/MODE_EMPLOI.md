@@ -14,6 +14,7 @@ Les documents livrés sont dans le dossier `Documentation`, à côté de `Dashbo
 2. Lancer `Dashboard RTE.exe`.
    - L'exécutable n'est pas signé : Windows peut afficher « Windows a protégé votre ordinateur ». Cliquer sur « Informations complémentaires », puis « Exécuter quand même ». Si la politique informatique de votre poste bloque l'exécution, voir avec votre service informatique.
 3. Au premier lancement, l'application s'ouvre sur des **données d'exemple** (dossiers `Simu 1` et `Simu 2`, valeurs factices).
+4. La fenêtre rouvre avec la taille, la position et l'état (agrandie, plein écran avec **F11**) qu'elle avait à la fermeture. Si elle était sur un écran qui n'est plus branché, elle s'ouvre au centre de l'écran principal.
 
 ## 2. Choisir ses données
 
