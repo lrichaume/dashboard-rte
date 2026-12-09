@@ -27,6 +27,9 @@ const OUTSIDE_NOTE =
   "(Automatic note: since my previous message, the dashboard was changed outside your tool calls: by me, by an undo, or because I rejected your changes. " +
   "Call get_dashboard before changing existing tabs or blocks.)";
 const MAX_USER_TEXT = 5000;
+/** Tool results of earlier requests keep this many characters (see compactToolResults). */
+const KEPT_RESULT_CHARS = 300;
+const SHORTENED = "... (result of an earlier request, shortened: call the tool again if you need it)";
 
 const noUsage = (): TokenUsage => ({ calls: 0, input: 0, output: 0, cached: 0, missing: 0 });
 
@@ -53,6 +56,21 @@ function closeToolCalls(messages: ChatMessage[]) {
   if (message?.role !== "assistant") return;
   const missing = message.toolCalls.filter((c) => !answered.has(c.id));
   for (const c of missing) messages.push({ role: "tool", toolCallId: c.id, content: JSON.stringify({ error: "not run: the user stopped the assistant" }) });
+}
+
+/**
+ * Before a new user message, the tool results of the previous requests are shortened. The whole conversation
+ * is sent at every round with the model, and long results (lists of values, get_dashboard) made each round
+ * slower and costlier, while the model rarely needs them again (it can call the tool again). The start of a
+ * result is kept: identifiers (tab_id, block_id) come first. The model's own messages are kept as they are
+ * (Claude's reasoning blocks must be sent back unchanged), and so are the user's (attached file included).
+ */
+function compactToolResults(messages: ChatMessage[]): void {
+  for (let i = 0; i < messages.length; i++) {
+    const m = messages[i];
+    if (m.role === "tool" && m.content.length > KEPT_RESULT_CHARS + SHORTENED.length && !m.content.endsWith(SHORTENED))
+      messages[i] = { ...m, content: m.content.slice(0, KEPT_RESULT_CHARS) + SHORTENED };
+  }
 }
 
 export class Assistant {
@@ -134,6 +152,7 @@ export class Assistant {
     const attached = this.attachment;
     this.attachment = undefined;
     const parts = [...(changed ? [OUTSIDE_NOTE] : []), text, ...(attached ? [attachmentMessage(attached, paragraphs)] : [])];
+    compactToolResults(this.messages);
     this.messages.push({ role: "user", content: parts.join("\n\n") });
     this.add({ kind: "user", text, ...(attached ? { attachment: attached.info.name } : {}) });
     // entries of a run that a reset has cancelled do not reach the new conversation
