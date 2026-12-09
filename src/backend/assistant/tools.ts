@@ -56,7 +56,7 @@ const object = (properties: Record<string, unknown>, required: string[] = []) =>
   additionalProperties: false,
 });
 
-const tableParam = { type: "string", description: 'Table name as given by list_sources, e.g. "memory.all__view_hour_area".' };
+const tableParam = { type: "string", description: 'Table name as given by list_sources, e.g. "memory.simu_1__view_hour_area" (one simulation) or "memory.all__view_hour_area" (several simulations compared).' };
 
 const listSources: Tool = {
   definition: {
@@ -64,7 +64,7 @@ const listSources: Tool = {
     description:
       "Lists the simulation folders that can be opened, the opened ones with their tables (one per data file), and the " +
       'combined tables ("all__<view>"): the same view type across all opened folders, with an extra "simu" column holding the folder name. ' +
-      "Use a combined table to compare simulations in one chart.",
+      "Use a combined table only to compare simulations in one chart; a chart about one simulation uses that folder's own table.",
     parameters: object({}),
   },
   run: (_input, host) => {
@@ -301,6 +301,12 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
     if (mixed.length === 0) return undefined;
     // the aggregates shown tell the model what the chart does now (a plain sum adds the cases up)
     const aggregates = (typeof config.aggregates === "object" && config.aggregates !== null ? config.aggregates : {}) as Record<string, unknown>;
+    // a chart that already averages (avg, or sum of a column divided by a number, e.g. "metric_value" / 1220)
+    // gets no warning: otherwise the model takes its right fix for a mistake and undoes it
+    const averages = (c: string) =>
+      ["avg", "mean"].includes(String(aggregates[c])) ||
+      (aggregates[c] === "sum" && typeof expressions[c] === "string" && /\/\s*\(?\s*\d/.test(expressions[c]));
+    if (list("columns").length > 0 && list("columns").map(String).every(averages)) return undefined;
     const shown = list("columns").map(String).map((c) => `${typeof aggregates[c] === "string" ? aggregates[c] : "default"} of ${c}`);
     return (
       `under this chart's filters, ${mixed.map(([c, n]) => `"${c}" has ${n} values`).join(", ")}: ` +

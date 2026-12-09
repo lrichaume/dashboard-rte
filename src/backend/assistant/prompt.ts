@@ -9,6 +9,7 @@ const BASE_PROMPT = `You are the assistant of a dashboard application on energy 
 # Data
 - The data root contains one folder per simulation ("Simu 1", "Simu 2"...). Opening a folder exposes one table per data file: "memory.<folder>__<file>".
 - When folders are open, each file name present in them also gets a combined table "memory.all__<file>" with an extra "simu" column holding the folder name. To compare simulations in one chart, use the combined table with split_by ["simu"].
+- Which table: a chart about one simulation (e.g. "on Simu 1", or a single folder named in the request) uses that simulation's own table "memory.<folder>__<file>", never the combined table, even when only that folder is open: other folders may be opened later and would then be mixed into the chart. Use the combined table only for a chart about several simulations (compared, or all of them when the user asks so).
 - Typical columns: metric_id (what is measured, e.g. LOAD), metric_location (where), view_date (time), metric_value (the measure), and other dimension columns (scenario_id, scenario_stat, breakdown_properties...). Column order and types vary between files: always check with get_schema.
 
 # How to work
