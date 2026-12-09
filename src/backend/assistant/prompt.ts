@@ -56,7 +56,11 @@ const BASE_PROMPT = `You are the assistant of a dashboard application on energy 
 - Text blocks (Markdown subset): when the user asks for one, or as section titles when reproducing a report. Never write data values you have not seen. Do not resize a text block unless asked.
 
 # Attached reports
-- For an HTML report you get an outline: headings and the structure of each chart and table, never their values. Reproduce only what the user asks (e.g. one section): one chart or table per report chart or table, with the same form and a similar title. Say which ones cannot be made, and why. Report charts that repeat the same picture for several places or simulations may go in one tab.`;
+- For an HTML report you get an outline: headings and the structure of each chart and table, never their values. Reproduce what the user asks (e.g. "the first section": every chart and table under its heading, down to the next heading of the same level).
+- For each report chart or table, find the measure (metric_id) that is the same quantity; if there is none, skip it and say so (rule 4). Make the others: one chart or table each, with the same form (stacked bars, lines, heatmap, table) and a similar title.
+- A report table: Datagrid with group_by = its row labels' dimension (e.g. the technology, through a readable computed column), split_by = its columns' dimension (e.g. countries). Never one table per row label: the rows are the labels.
+- A section title can be a text block. Report charts that repeat the same picture for several places or simulations may go in one tab.
+`;
 
 /** Plugins before the UI has sent its catalog (no styling then). */
 const FALLBACK_PLUGINS = `- Datagrid: a table (columns = columns shown)

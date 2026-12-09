@@ -244,11 +244,12 @@ export function readAttachment(rawName: unknown, rawContent: unknown): Attachmen
  * given next to the request better than the same rules in the long system prompt (seen with Qwen).
  */
 const REPRODUCE_CHECKLIST = `(Application note, to reproduce charts or tables of this report:
-1. Only with a matching measure. If the data has no measure for a chart or table (e.g. installed capacities), skip it and say so: never use another measure under the report's title.
-2. A table: Datagrid with group_by = the dimension of its row labels, split_by = the dimension of its columns (e.g. countries), one measure column with its aggregate, group_rollup_mode "flat".
-3. Readable labels: values like "{(fe_type,nuclear)}" go through a computed column, e.g. regexp_extract("breakdown_properties", 'fe_type,([^)]+)', 1), used in group_by or split_by.
-4. Several values of a statistics or scenario column: see the system prompt (average over scenarios; one statistic).
-5. Titles say what the chart shows, with the report's wording when it matches.)`;
+1. First, after reading the data (get_schema, distinct_values), write a short list: each requested report chart or table -> the metric_id it will use, or "none". Then make only those with a measure, and say which ones have none.
+2. A measure matches only if it is the same quantity. An installed capacity (the size of the plants, in GW) is not a production or generation (the energy they produce), nor a consumption: never show one under the other's name.
+3. A table: Datagrid with group_by = the dimension of its row labels, split_by = the dimension of its columns (e.g. countries), one measure column with its aggregate, group_rollup_mode "flat".
+4. Readable labels: values like "{(fe_type,nuclear)}" go through a computed column, e.g. regexp_extract("breakdown_properties", 'fe_type,([^)]+)', 1), used in group_by or split_by instead of the raw column.
+5. Scenarios: average over them; statistics: one value (see the system prompt).
+6. Titles say what the chart really shows, with the report's wording only when it matches.)`;
 
 export function attachmentMessage(a: Attachment, paragraphs: boolean): string {
   const html = a.info.kind === "html";
