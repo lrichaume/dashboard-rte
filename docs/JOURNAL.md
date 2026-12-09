@@ -835,3 +835,11 @@ te-volume` (nouvelle configuration de lancement `dev-volume`) : « Ouvre Simu 1 
   - champ de saisie à hauteur automatique, au plus un tiers de la hauteur de la fenêtre, puis défilement (poignée de redimensionnement retirée) ;
   - largeur et état replié dans `localStorage` : préférences du poste, ni dans l'état, ni dans les sessions, ni annulables.
 - **Vérifié** : typecheck et lint sans erreur ; navigateur (données factices, un graphe ouvert) : glisser de 360 à 525 px → viewer resserré (358 → 193 px), valeur gardée après rechargement mais ramenée à 424 px sur une fenêtre de 1 024 px ; `»` → bande de 29 px et viewer sur toute la largeur, réouverture ; champ de saisie de 81 à 263 px avec 12 lignes puis défilement, 81 px une fois vidé ; fenêtre de 1 600 px : `⤢` → 800 px (viewer 494 px), double-clic → 360 px.
+
+### Correction : tour de l'assistant arrêté par « Cannot read properties of undefined (reading 'replace') » (09/12)
+
+- **Retour de l'utilisatrice** (étape 21 de la visite, avec Qwen, de temps en temps) : après « Read the dashboard » et l'annonce du graphe à ajouter, le tour s'arrête sur cette erreur, sans rien modifier.
+- **Cause** : le libellé affiché pour un appel d'outil (`labels.ts`) convertissait les arguments avec `JSON.stringify`, qui renvoie `undefined` pour un argument absent ; `table(...)` appelait alors `.replace` dessus. Quand le modèle oubliait `table` dans `add_chart`, l'outil refusait bien l'appel, mais le calcul du libellé levait une exception hors de `runTool`, ce qui arrêtait tout le tour au lieu de renvoyer le refus au modèle.
+- **Correction** : un argument absent s'affiche « ? » ; `actionLabel` ne lève plus jamais d'exception (libellé « Called <outil> » en dernier recours). Le refus repart au modèle, qui peut se corriger comme pour les autres erreurs.
+- **Vérifié** : typecheck et lint sans erreur ; script hors dépôt : libellés de `add_chart` sans `table`, `get_schema`, `distinct_values` et `open_folder` sans argument, et arguments `null`, sans exception. Pas reproduit avec Qwen (l'oubli est aléatoire).
+- **Session de test** `data/fake/Visite avant D.rtedash` (hors dépôt, générée par un script hors dépôt) : état de la fin des parties A à C de la visite (8 onglets), pour tester la partie D ; ouverte et vérifiée dans l'application (tous les graphes s'affichent).

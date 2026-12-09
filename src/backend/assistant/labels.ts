@@ -1,7 +1,8 @@
 // Readable labels of the assistant's tool calls, shown in the chat panel ("Created tab FR", "Added a Y Line chart...").
 import type { ToolHost, ToolOutcome } from "./tools.ts";
 
-const s = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v));
+/** Any argument as text: the model may omit one (JSON.stringify(undefined) is undefined, not a string). */
+const s = (v: unknown): string => (typeof v === "string" ? v : (JSON.stringify(v) ?? "?"));
 /** "memory.all__view_hour_area" -> "all__view_hour_area". */
 const table = (v: unknown) => s(v).replace(/^memory\./, "");
 
@@ -23,7 +24,16 @@ function chart(input: Record<string, unknown>): string {
   return `${s(input.plugin ?? "chart")} of ${Array.isArray(input.columns) ? input.columns.join(", ") : "?"}${by("group_by", "by")}${by("split_by", "split by")}${filters(input.filter)}`;
 }
 
+/** Label of a tool call; never throws (a label must not stop the run). */
 export function actionLabel(name: string, rawInput: unknown, outcome: ToolOutcome, host: ToolHost): string {
+  try {
+    return label(name, rawInput, outcome, host);
+  } catch {
+    return `Called ${name}`;
+  }
+}
+
+function label(name: string, rawInput: unknown, outcome: ToolOutcome, host: ToolHost): string {
   const input = (typeof rawInput === "object" && rawInput !== null ? rawInput : {}) as Record<string, unknown>;
   const result = (outcome.ok ? outcome.result : {}) as Record<string, unknown>;
   switch (name) {
