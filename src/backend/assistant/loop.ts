@@ -17,8 +17,11 @@ import { runTool, type Tool, type ToolHost } from "./tools.ts";
  */
 const ROUNDS_PER_PAUSE = 30;
 const CALLS_PER_PAUSE = 60;
-/** Per model answer, reasoning included. Normal answers measured with Qwen: up to ~1,000 tokens (~100 tokens/s). */
-const MAX_OUTPUT_TOKENS = 4096;
+/**
+ * Per model answer, reasoning included. Normal answers measured with Qwen: up to ~1,000 tokens (~100 tokens/s);
+ * the plan of a report section (one line per chart) is longer, and 4,096 cut 5 answers out of 82 on 10/12.
+ */
+const MAX_OUTPUT_TOKENS = 8192;
 const CUT_NUDGE =
   "(Automatic note: your previous answer was cut because it was too long. Think briefly, then act now: " +
   "call the tools you need, or answer and say plainly what is not possible with the tools.)";
@@ -252,13 +255,14 @@ export class Assistant {
       // call may be incomplete) and the model is asked once to act or to say what blocks it
       if (response.finishReason === "length") {
         if (cut) {
-          emit({ kind: "error", text: "The model's answer was too long and was cut twice. Rephrase the request, or split it into smaller steps." });
+          emit({ kind: "error", text: "The model's answer was too long and was cut twice in a row. Rephrase the request, or split it into smaller steps." });
           return;
         }
         cut = true;
         messages.push({ role: "user", content: CUT_NUDGE });
         continue;
       }
+      cut = false; // only two cuts in a row end the request (a long request may have one now and then)
       messages.push({ role: "assistant", content: response.text, toolCalls: response.toolCalls, providerData: response.providerData });
       if (response.toolCalls.length === 0) {
         // empty answer after some actions (seen with Qwen): ask once for the summary the user needs

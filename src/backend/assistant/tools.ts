@@ -301,12 +301,22 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
     if (mixed.length === 0) return undefined;
     // the aggregates shown tell the model what the chart does now (a plain sum adds the cases up)
     const aggregates = (typeof config.aggregates === "object" && config.aggregates !== null ? config.aggregates : {}) as Record<string, unknown>;
-    // a chart that already averages (avg, or sum of a column divided by a number, e.g. "metric_value" / 1220)
-    // gets no warning: otherwise the model takes its right fix for a mistake and undoes it
+    // a chart that already averages (avg, or sum of a column divided by a number, e.g. "metric_value" / 1220):
+    // with one mixed column, it is taken to be the scenarios and gets no warning (otherwise the model takes its
+    // right fix for a mistake and undoes it); with several, the others are other cases (places, technologies,
+    // statistics) averaged together, which an average hid before (seen on 10/12: profiles of all countries)
     const averages = (c: string) =>
       ["avg", "mean"].includes(String(aggregates[c])) ||
       (aggregates[c] === "sum" && typeof expressions[c] === "string" && /\/\s*\(?\s*\d/.test(expressions[c]));
-    if (list("columns").length > 0 && list("columns").map(String).every(averages)) return undefined;
+    if (list("columns").length > 0 && list("columns").map(String).every(averages)) {
+      if (mixed.length < 2) return undefined;
+      return (
+        `each point of this chart averages over ${mixed.map(([c, n]) => `"${c}" (${n} values)`).join(", ")}. ` +
+        "Averaging over the scenarios is right, but averaging over other cases (places, technologies, statistics...) mixes them: " +
+        "for each of these columns that does not hold scenarios, filter one value (see distinct_values) or add it to group_by or split_by, with update_chart. " +
+        "Tell the user what the chart shows."
+      );
+    }
     const shown = list("columns").map(String).map((c) => `${typeof aggregates[c] === "string" ? aggregates[c] : "default"} of ${c}`);
     return (
       `under this chart's filters, ${mixed.map(([c, n]) => `"${c}" has ${n} values`).join(", ")}: ` +
@@ -319,6 +329,48 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
     return undefined; // too slow on a very large table, or anything else: no warning
   }
 }
+
+/**
+ * Generic check (a Perspective constraint, not a data rule): text categories are sorted alphabetically, so an
+ * axis computed as month or weekday names comes out as APR, AUG, DEC... (seen on 10/12). Detected from the
+ * expression only: monthname / dayname, strftime with a name format (%b %B %a %A) and no number before it,
+ * or a CASE on month / weekday that returns words.
+ */
+function textOrderWarning(config: Record<string, unknown>): string | undefined {
+  const expressions = (typeof config.expressions === "object" && config.expressions !== null ? config.expressions : {}) as Record<string, unknown>;
+  const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? (v as unknown[]) : []);
+  const axes = [...listOf(config.group_by), ...listOf(config.split_by)].map(String);
+  const bad = axes.filter((a) => {
+    const e = expressions[a];
+    if (typeof e !== "string") return false;
+    if (/\b(monthname|dayname)\s*\(/i.test(e)) return true;
+    for (const m of e.matchAll(/strftime\s*\([^']*'([^']*)'/gi)) {
+      const fmt = m[1];
+      const name = fmt.search(/%[bBaA]/);
+      if (name >= 0 && !/%[mdjuwYyHV]/.test(fmt.slice(0, name))) return true;
+    }
+    return /CASE[\s\S]*\b(month|dayofweek|isodow|dow|weekday)\b[\s\S]*THEN\s*\(?\s*'[A-Za-z]/i.test(e);
+  });
+  if (bad.length === 0) return undefined;
+  return (
+    `${bad.map((a) => `"${a}"`).join(", ")} is text, sorted alphabetically (e.g. APR, AUG, DEC... for months), not in time order: ` +
+    "give it a zero-padded number prefix, e.g. strftime(\"view_date\", '%m-%b') (\"01-Jan\"...), with update_chart."
+  );
+}
+
+/** Warnings for the model on a chart just made or changed (generic checks; none fails the call). */
+async function chartWarnings(table: string, config: Record<string, unknown>, host: ToolHost): Promise<string | undefined> {
+  const warnings = [await mixingWarning(table, config, host), textOrderWarning(config)].filter((w) => w !== undefined);
+  return warnings.length === 0 ? undefined : warnings.join(" Also: ");
+}
+
+/** The settings that make two charts the same picture (the viewer adds defaults to the stored config). */
+const SAME_CHART_KEYS = ["plugin", "columns", "group_by", "split_by", "filter", "aggregates", "expressions", "title", "sort"];
+const sameChartKey = (table: string, config: Record<string, unknown>) =>
+  JSON.stringify([table, ...SAME_CHART_KEYS.map((k) => {
+    const v = config[k];
+    return Array.isArray(v) && v.length === 0 ? undefined : v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 0 ? undefined : v;
+  })]);
 
 const tabIdParam = { type: "string", description: "tab_id from create_tab or get_dashboard." };
 const blockIdParam = { type: "string", description: "block_id from add_chart, add_text or get_dashboard." };
@@ -396,8 +448,15 @@ const addChart: Tool = {
     const place = placementOf(input);
     if (!host.state().tabs.some((t) => t.id === tabId)) throw new ToolError(`tab "${tabId}" does not exist (see get_dashboard)`);
     const config = await chartConfig(specOf(input), await host.chartContext(table));
+    // the same chart twice is a loop of the model (seen on 10/12: 45 identical charts), never a request
+    const key = sameChartKey(table, config);
+    for (const tab of host.state().tabs)
+      for (const row of tab.rows)
+        for (const b of row.blocks)
+          if (b.kind === "chart" && sameChartKey(b.table, b.config) === key)
+            throw new ToolError(`this chart already exists (block_id "${b.id}" in tab "${tab.title}"): do not add it again; change it with update_chart if needed`);
     const out = host.dispatch({ type: "add_chart", tabId, table, config, ...place });
-    const warning = await mixingWarning(table, config, host);
+    const warning = await chartWarnings(table, config, host);
     return { tab_id: out.tabId, block_id: out.blockId, chart: chartSummary(config), ...(warning === undefined ? {} : { warning }) };
   },
 };
@@ -419,7 +478,7 @@ const updateChart: Tool = {
     if (Object.keys(spec).length === 0 && table === block.table) throw new ToolError("nothing to change: give at least one chart setting or a table");
     const config = await chartConfig(spec, await host.chartContext(table), block.config);
     host.dispatch({ type: "update_chart", blockId, config, origin: "assistant", ...(table === block.table ? {} : { table }) });
-    const warning = await mixingWarning(table, config, host);
+    const warning = await chartWarnings(table, config, host);
     return { block_id: blockId, table, chart: chartSummary(config), ...(warning === undefined ? {} : { warning }) };
   },
 };
