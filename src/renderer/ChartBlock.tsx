@@ -3,8 +3,11 @@
 // - the user changes the viewer: its config is sent back as `update_chart` (origin "ui", debounced);
 // - after restore(), the config as completed by the viewer is sent once with `baseline` (not a user change);
 // - the block's revision changes (assistant, table change): the parent remounts this component (React key),
-//   since restore() only updates the keys it is given; likewise when the backend connection changes.
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
+//   since restore() only updates the keys it is given; likewise when the backend connection changes;
+// - the block is detached then re-attached to the page (React moves a row when rows are reordered): the
+//   viewer is rebuilt, since the chart plugins drop their renderer when detached and only draw again on a
+//   new query (the chart would stay blank otherwise).
+import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 
 import "@perspective-dev/viewer";
 import "@perspective-dev/viewer-datagrid";
@@ -16,6 +19,21 @@ import { dispatch } from "./api.ts";
 import { getClient } from "./perspective.ts";
 
 const SAVE_DELAY_MS = 300;
+
+/**
+ * Tells its block that it was moved in the page: `connectedCallback` runs again on each re-attachment.
+ * (A chart plugin of Perspective destroys its renderer in its `disconnectedCallback` and does not rebuild it
+ * when re-attached: `resize()` and a `restore()` without change leave it blank.)
+ */
+class ReattachWatch extends HTMLElement {
+  onReattach: (() => void) | undefined;
+  private attached = false;
+  connectedCallback() {
+    if (this.attached) this.onReattach?.();
+    this.attached = true;
+  }
+}
+if (customElements.get("reattach-watch") === undefined) customElements.define("reattach-watch", ReattachWatch);
 
 /**
  * Blocks whose configuration panel is open: a viewer rebuilt (undo, assistant) keeps its panel open. The panel's
@@ -49,13 +67,18 @@ type Props = {
 export function ChartBlock({ block, session, label, onRemove, onDragStart, onDragEnd, controls, overlay }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [error, setError] = useState<string | undefined>(undefined);
-  // read at mount only: later changes of the block come with a new revision, hence a remount
-  const initial = useRef({ block, session });
+  // read when the viewer is built: later changes of the block come with a new revision, hence a remount
+  const current = useRef({ block, session });
+  useLayoutEffect(() => {
+    current.current = { block, session };
+  });
+  /** Incremented when the block was moved in the page: the viewer is rebuilt (see ReattachWatch). */
+  const [generation, setGeneration] = useState(0);
 
   useEffect(() => {
     const container = containerRef.current;
     if (container === null) return;
-    const { id, table, config, revision } = initial.current.block;
+    const { id, table, config, revision } = current.current.block;
     let cancelled = false;
     /** restore() has finished: until then, the viewer only reports its own normalization of the config. */
     let restored = false;
@@ -66,6 +89,11 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
 
     const viewer = document.createElement("perspective-viewer");
     container.appendChild(viewer);
+    const watch = document.createElement("reattach-watch") as ReattachWatch;
+    watch.onReattach = () => {
+      if (!cancelled) setGeneration((g) => g + 1);
+    };
+    container.appendChild(watch);
 
     viewer.addEventListener("perspective-config-update", (e) => {
       // a viewer replaced by a newer revision (e.g. changed by the assistant) can still finish its restore()
@@ -95,7 +123,7 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
     });
 
     const load = async () => {
-      const client = await getClient(initial.current.session);
+      const client = await getClient(current.current.session);
       if (cancelled) return;
       await viewer.load(client);
       if (cancelled) return;
@@ -117,13 +145,14 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      watch.remove();
       viewer.remove();
       // unmounted before <perspective-viewer> was defined (async WASM init, StrictMode double mount):
       // the element was never upgraded and nothing was loaded in it
       if (typeof (viewer as Partial<typeof viewer>).delete === "function")
         viewer.delete().catch((e: unknown) => console.error(e));
     };
-  }, []);
+  }, [generation]);
 
   return (
     <div className="block">
