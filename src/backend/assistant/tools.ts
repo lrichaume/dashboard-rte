@@ -265,6 +265,8 @@ function specOf(input: Record<string, unknown>): Record<string, unknown> {
 
 const MIXING_TIMEOUT_MS = 10_000;
 const MIXING_SAMPLE_PERCENT = 0.1;
+// the sample may also be slow while other charts are computing on the same table (seen on 10/12)
+const MIXING_SAMPLE_TIMEOUT_MS = 30_000;
 
 /** Whether an expression mentions a column, quoted or not (a mention inside a text constant also counts: fewer warnings). */
 function mentions(expression: string, column: string): boolean {
@@ -313,7 +315,7 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
     let sampled = false;
     const { counts, rows } = await host.sources().distinctCounts(table, candidates, where, MIXING_TIMEOUT_MS).catch(() => {
       sampled = true;
-      return host.sources().distinctCounts(table, candidates, where, MIXING_TIMEOUT_MS, MIXING_SAMPLE_PERCENT);
+      return host.sources().distinctCounts(table, candidates, where, MIXING_SAMPLE_TIMEOUT_MS, MIXING_SAMPLE_PERCENT);
     });
     if (sampled && rows === 0) return undefined; // a sample with no row proves nothing
     // a filter value that does not exist (e.g. a guessed metric_id) gives an empty chart: say so
@@ -349,7 +351,17 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
       "If they are other cases (e.g. statistics): filter one value (see distinct_values) or add the column to split_by. Tell the user what the chart shows."
     );
   } catch {
-    return undefined; // too slow on a very large table, or anything else: no warning
+    // not checked in time (a very large table, busy with other charts): a plain sum is still worth a caution,
+    // since it adds up every case under the filters (seen on 10/12: a sum over 1,220 scenarios, no warning)
+    const aggregates = (typeof config.aggregates === "object" && config.aggregates !== null ? config.aggregates : {}) as Record<string, unknown>;
+    const expressions = (typeof config.expressions === "object" && config.expressions !== null ? config.expressions : {}) as Record<string, unknown>;
+    const plainSum = list("columns").map(String).some((c) => aggregates[c] === "sum" && typeof expressions[c] !== "string");
+    if (!plainSum) return undefined;
+    return (
+      "the application could not check this chart in time (the table is too large). A plain sum adds up every row under the filters: " +
+      "if several scenarios, statistics, places or technologies remain, each point adds them all up. For scenarios: aggregate \"avg\", " +
+      "or \"sum\" of a computed column \"metric_value\" / N (N = number of scenarios); for the other columns: filter one value or add the column to group_by or split_by, with update_chart. Tell the user what the chart shows."
+    );
   }
 }
 
