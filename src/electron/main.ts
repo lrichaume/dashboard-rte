@@ -36,6 +36,8 @@ async function createWindow() {
     // Chromium's network stack: system proxy and Windows certificate store (Node's fetch uses neither).
     // No LLM provider at startup: the user enters it in the app (nothing internal is shipped).
     llmFetch: (url, init) => net.fetch(url, init),
+    // demo aid: preconfigured providers from a local file outside the app (DASHBOARD_LLM_PROFILES=<file.json>)
+    llmProfilesFile: process.env.DASHBOARD_LLM_PROFILES || undefined,
   });
   console.log(`[electron] backend ${backend.url}, data root: ${backend.dataRoot()}`);
   const origin = backend.url;
@@ -168,6 +170,8 @@ void app.whenReady().then(async () => {
     await createWindow();
   } catch (e) {
     console.error("[electron] startup failed:", e);
+    // launched by a double-click: no console, say why (e.g. a bad DASHBOARD_LLM_PROFILES file)
+    dialog.showErrorBox("Dashboard RTE could not start", e instanceof Error ? e.message : String(e));
     app.exit(1);
   }
 });

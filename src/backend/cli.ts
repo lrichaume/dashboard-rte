@@ -23,6 +23,7 @@ const backend = await startBackend({
     process.env.LLM_BASE_URL && process.env.LLM_MODEL
       ? { kind: process.env.LLM_KIND === "claude" ? "claude" : "openai", baseUrl: process.env.LLM_BASE_URL, model: process.env.LLM_MODEL, apiKey: process.env.LLM_API_KEY ?? "" }
       : undefined,
+  llmProfilesFile: process.env.DASHBOARD_LLM_PROFILES || undefined,
 });
 console.log(`[backend] ${backend.url} (${serveStatic ? "serving dist/" : "WebSocket only, UI on Vite"})`);
 console.log(`[backend] data root: ${backend.dataRoot()}`);

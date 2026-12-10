@@ -11,7 +11,7 @@ import { ToolError } from "./assistant/errors.ts";
 import { Assistant } from "./assistant/loop.ts";
 import { ALL_TOOLS, type ToolHost } from "./assistant/tools.ts";
 import type { HybridHandler } from "./hybridHandler.ts";
-import { ProviderStore } from "./llm/settings.ts";
+import { ProviderStore, type ProviderProfiles } from "./llm/settings.ts";
 import type { FetchFn } from "./llm/types.ts";
 import { SessionManager, type SessionDialogs } from "./session.ts";
 import type { SourceRegistry } from "./sources.ts";
@@ -27,6 +27,8 @@ export type ApiBackend = {
   llmFetch: FetchFn;
   /** LLM provider at startup (development: environment variables); none otherwise. */
   initialProvider?: ProviderInput;
+  /** Preconfigured providers (local profiles file, demo aid); none otherwise. */
+  providerProfiles?: ProviderProfiles;
   /** Virtual server handler of the current data root (chart checks: schema, features, dry run). */
   handler: () => HybridHandler;
   /** New data root, without dialog (opening a session: the folder of its file). */
@@ -87,7 +89,7 @@ export class ApiServer {
   private readonly uiPrefs: UiPrefsStore;
 
   constructor(backend: ApiBackend) {
-    this.llm = new ProviderStore(backend.llmFetch, backend.initialProvider);
+    this.llm = new ProviderStore(backend.llmFetch, backend.initialProvider, backend.providerProfiles);
     this.uiPrefs = new UiPrefsStore(backend.uiPrefsFile);
     const sources = (): Sources => ({ ...backend.sources().get(), epoch: backend.epoch(), canChooseRoot: backend.chooseDataRoot !== undefined });
     this.state = new AppStateStore(
@@ -158,6 +160,8 @@ export class ApiServer {
         }),
       getProvider: () => Promise.resolve(this.llm.info()),
       setProvider: (p) => Promise.resolve(this.llm.set(p)),
+      getProviderProfiles: () => Promise.resolve(this.llm.profileNames()),
+      useProviderProfile: (p) => Promise.resolve(this.llm.useProfile(p.name)),
       testProvider: () => this.llm.provider().check(),
       getAssistant: () => Promise.resolve(this.assistant.info()),
       assistantSend: (p) => Promise.resolve(this.assistant.send(p.text, p.paragraphs === true)).then(() => null),

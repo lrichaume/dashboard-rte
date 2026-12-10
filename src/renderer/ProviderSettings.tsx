@@ -1,6 +1,6 @@
 // LLM provider settings (URL, model, API key), kept in the backend's memory only. The key typed here is sent
 // once to the backend; it never comes back (the backend only says whether one is set).
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { ProviderInfo, ProviderKind } from "../shared/api.ts";
 import { api } from "./api.ts";
 
@@ -26,6 +26,11 @@ export function ProviderSettings({ provider, onSaved, onTested, onClose }: Props
   const [model, setModel] = useState(provider?.model ?? "");
   const [apiKey, setApiKey] = useState("");
   const [status, setStatus] = useState<Status>(undefined);
+  // preconfigured providers (local profiles file, demo aid): usually none
+  const [profiles, setProfiles] = useState<string[]>([]);
+  useEffect(() => {
+    api.request("getProviderProfiles", {}).then(setProfiles, () => setProfiles([]));
+  }, []);
   const sameUrl = provider !== null && provider.kind === kind && provider.baseUrl === baseUrl.trim().replace(/\/+$/, "");
 
   const changeKind = (next: ProviderKind) => {
@@ -39,12 +44,23 @@ export function ProviderSettings({ provider, onSaved, onTested, onClose }: Props
 
   // the settings are always tested once saved (the test is free: it only lists the server's models); they
   // stay saved when the test fails (e.g. offline), and the error is shown here
-  const save = async () => {
+  const save = (profile?: string) =>
+    run(() =>
+      profile !== undefined
+        ? api.request("useProviderProfile", { name: profile })
+        : // empty key field: the backend keeps the current key, unless the URL changed
+          api.request("setProvider", { kind, baseUrl, model, ...(apiKey === "" ? {} : { apiKey }) }),
+    );
+
+  const run = async (apply: () => Promise<ProviderInfo>) => {
     setStatus({ kind: "busy", text: "Saving and testing..." });
     try {
-      // empty key field: the backend keeps the current key, unless the URL changed
-      const saved = await api.request("setProvider", { kind, baseUrl, model, ...(apiKey === "" ? {} : { apiKey }) });
+      const saved = await apply();
       setApiKey("");
+      // a profile fills the form with its values (never its key)
+      setKind(saved.kind);
+      setBaseUrl(saved.baseUrl);
+      setModel(saved.model);
       onSaved(saved);
       const check = await api.request("testProvider", {});
       if (check.modelFound === false)
@@ -65,6 +81,19 @@ export function ProviderSettings({ provider, onSaved, onTested, onClose }: Props
 
   return (
     <form className="provider-settings" onSubmit={onSubmit}>
+      {profiles.length > 0 && (
+        <label>
+          Preconfigured
+          <select value={provider?.profile ?? ""} onChange={(e) => e.target.value !== "" && void save(e.target.value)} disabled={status?.kind === "busy"}>
+            <option value="">(settings below)</option>
+            {profiles.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label>
         Provider
         <select value={kind} onChange={(e) => changeKind(e.target.value as ProviderKind)}>

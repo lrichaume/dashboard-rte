@@ -18,6 +18,7 @@ import { NodeApiConnection, openDatabase, type Database } from "./duckdb.ts";
 import { HybridHandler } from "./hybridHandler.ts";
 import type { SessionDialogs } from "./session.ts";
 import type { FetchFn } from "./llm/types.ts";
+import { loadProviderProfiles } from "./llm/settings.ts";
 import { SourceRegistry } from "./sources.ts";
 
 const HOST = "127.0.0.1";
@@ -48,6 +49,11 @@ export type BackendOptions = {
   llmFetch?: FetchFn;
   /** LLM provider at startup (development only); the user sets it in the app otherwise. */
   llmProvider?: ProviderInput;
+  /**
+   * Local file of preconfigured LLM providers (demo aid: no key typed in front of an audience), given by the
+   * DASHBOARD_LLM_PROFILES environment variable. Read at startup; never bundled in the app.
+   */
+  llmProfilesFile?: string;
 };
 
 export type Backend = {
@@ -168,6 +174,7 @@ export async function startBackend(options: BackendOptions): Promise<Backend> {
     chooseDataRoot: pickFolder === undefined ? undefined : serializeCalls(changeDataRoot),
     llmFetch: options.llmFetch ?? ((url, init) => fetch(url, init)),
     initialProvider: options.llmProvider,
+    providerProfiles: options.llmProfilesFile ? loadProviderProfiles(options.llmProfilesFile) : undefined,
     handler: () => layer.handler,
     switchRoot,
     sessionDialogs: options.sessionDialogs,

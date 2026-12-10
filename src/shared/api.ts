@@ -31,7 +31,14 @@ export type Sources = {
 export type ProviderKind = "openai" | "claude";
 
 /** LLM provider settings as shown to the UI: the API key itself is never sent back. */
-export type ProviderInfo = { kind: ProviderKind; baseUrl: string; model: string; hasKey: boolean };
+export type ProviderInfo = {
+  kind: ProviderKind;
+  baseUrl: string;
+  model: string;
+  hasKey: boolean;
+  /** Name of the preconfigured provider in use (local profiles file); absent for settings typed in the app. */
+  profile?: string;
+};
 
 /**
  * New LLM provider settings, kept in the backend's memory only. `apiKey` omitted: the current key is
@@ -129,6 +136,10 @@ export type ApiMethods = {
   /** Null until the user has set a provider. */
   getProvider: { params: Record<string, never>; result: ProviderInfo | null };
   setProvider: { params: ProviderInput; result: ProviderInfo };
+  /** Names of the preconfigured providers (empty without a local profiles file). */
+  getProviderProfiles: { params: Record<string, never>; result: string[] };
+  /** Switches to a preconfigured provider; its key stays in the backend. */
+  useProviderProfile: { params: { name: string }; result: ProviderInfo };
   /** Checks the URL and the key (lists the server's models); rejects with a readable error. */
   testProvider: { params: Record<string, never>; result: ProviderCheck };
   getAssistant: { params: Record<string, never>; result: AssistantInfo };
