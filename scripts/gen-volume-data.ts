@@ -16,6 +16,7 @@
 // Usage: npm run gen:volume -- --out=C:\rte-volume [--big-gb=20] [--medium=0.5,1,1.5] [--simus=1,2] [--year-scenarios=N]
 // --year-scenarios: scenarios of the link and H2 views (default: those of view_hour_big, read from its file if it
 // exists). The output folder must be outside the repository (never commit generated data).
+// Then run `npm run gen:year -- --out=<same folder>`: it computes the yearly views from the hourly ones.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import { DuckDBInstance } from "@duckdb/node-api";
