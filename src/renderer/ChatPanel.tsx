@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from "react";
 import type { AttachmentInfo, ChatEntry, ProviderInfo, TokenUsage } from "../shared/api.ts";
 import { api, useAssistant } from "./api.ts";
-import { Inline } from "./markdown.tsx";
+import { Markdown } from "./markdown.tsx";
 import { ProviderSettings } from "./ProviderSettings.tsx";
 
 /** 950, 18.2k, 1.25M */
@@ -44,7 +44,7 @@ function Entry({ entry }: { entry: ChatEntry }) {
         </div>
       );
     case "assistant":
-      return <div className="chat-assistant"><Inline text={entry.text} /></div>;
+      return <div className="chat-assistant"><Markdown text={entry.text} /></div>;
     case "error":
       return <div className="chat-error">{entry.text}</div>;
     case "notice":

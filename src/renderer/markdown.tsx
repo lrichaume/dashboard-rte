@@ -1,6 +1,7 @@
 // Minimal, safe Markdown rendering for text written by the user or by the LLM (untrusted): the text is only
 // ever put in React text nodes, never parsed as HTML. Supported: "#", "##", "###" headings, "- " / "* " and
-// "1. " lists, paragraphs (blank line), line breaks, **bold**, *italic* and `code`. Anything else (HTML,
+// "1. " lists, tables ("| a | b |" rows, with a "|---|" line under the header), paragraphs (blank line), line
+// breaks, **bold**, *italic* and `code`. Anything else (HTML,
 // links, images) stays as plain text.
 import { Fragment, type ReactNode } from "react";
 
@@ -26,12 +27,31 @@ function inline(text: string): ReactNode[] {
 type Node =
   | { kind: "heading"; level: number; text: string }
   | { kind: "list"; ordered: boolean; items: string[] }
-  | { kind: "paragraph"; lines: string[] };
+  | { kind: "paragraph"; lines: string[] }
+  | { kind: "table"; header: string[]; rows: string[][] };
+
+/** The cells of a "| a | b |" line (outer pipes optional). */
+function cells(line: string): string[] {
+  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+}
+const isRow = (line: string) => /^\s*\|.*\|\s*$/.test(line);
+const isRule = (line: string) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line);
 
 function parse(text: string): Node[] {
   const nodes: Node[] = [];
   let last: Node | undefined;
-  for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    // a table: a header row, a rule line, then rows
+    if (isRow(line) && i + 1 < lines.length && isRule(lines[i + 1])) {
+      const table: Node = { kind: "table", header: cells(line), rows: [] };
+      i += 1;
+      while (i + 1 < lines.length && isRow(lines[i + 1])) table.rows.push(cells(lines[++i]));
+      nodes.push(table);
+      last = undefined;
+      continue;
+    }
     const heading = /^(#{1,3})\s+(.*)$/.exec(line);
     const bullet = /^\s*[-*]\s+(.*)$/.exec(line);
     const numbered = /^\s*\d+[.)]\s+(.*)$/.exec(line);
@@ -62,6 +82,21 @@ export function Markdown({ text }: { text: string }) {
             const items = node.items.map((item, j) => <li key={j}>{inline(item)}</li>);
             return node.ordered ? <ol key={i}>{items}</ol> : <ul key={i}>{items}</ul>;
           }
+          case "table":
+            return (
+              <div key={i} className="md-table">
+                <table>
+                  <thead>
+                    <tr>{node.header.map((h, j) => <th key={j}>{inline(h)}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {node.rows.map((row, r) => (
+                      <tr key={r}>{node.header.map((_, j) => <td key={j}>{inline(row[j] ?? "")}</td>)}</tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
           case "paragraph":
             return (
               <p key={i}>
