@@ -54,6 +54,7 @@ La racine choisie n'est pas mémorisée : elle est à choisir de nouveau à chaq
   - `# Titre`, `## Sous-titre`, `### Petit titre` en début de ligne ;
   - `- élément` ou `1. élément` pour une liste ;
   - `**gras**`, `*italique*`, `` `code` `` ;
+  - un tableau : une ligne d'en-tête `| A | B |`, puis une ligne `|---|---|`, puis une ligne `| … | … |` par rangée ;
   - une ligne vide entre deux paragraphes.
 
   Le reste (liens, images, HTML) s'affiche tel quel, en texte.
@@ -128,6 +129,7 @@ Conseils :
 - **Taille du panneau** : tirer son bord gauche pour l'élargir ou le réduire (double-clic sur ce bord : largeur par défaut). Dans l'en-tête, `⤢` l'élargit à la moitié de la fenêtre puis lui rend sa largeur, `»` le replie en une bande étroite à droite (cliquer dessus pour le rouvrir). Le tableau de bord garde toujours au moins 350 px. Le champ de saisie grandit avec le texte, jusqu'au tiers de la hauteur de la fenêtre. La largeur et l'état replié sont gardés d'un lancement à l'autre, sur ce poste ; ils ne font pas partie des sessions.
 - **Tokens** : sous chaque réponse, une ligne grise donne ce que la demande a consommé auprès du LLM : nombre d'appels au modèle, tokens envoyés (*in* : consigne, description des outils, conversation, résultats des outils) et tokens produits (*out*, raisonnement compris). En-tête de la discussion : total depuis le début de la conversation (**Σ**), remis à zéro par **New**. L'infobulle donne les nombres exacts et, si le serveur l'indique, la part relue depuis son cache (moins chère avec Claude). Les tokens envoyés croissent avec la longueur de la conversation : **New** pour repartir à zéro quand on change de sujet. L'application n'affiche pas de prix : il dépend du fournisseur et du modèle.
 - L'assistant peut aussi réorganiser les graphes et les textes : les placer côte à côte, au-dessus ou en dessous d'un autre bloc, changer leur taille, les déplacer vers un autre onglet.
+- Les réponses de l'assistant sont mises en forme (titres, listes, tableaux), avec les mêmes règles que les blocs de texte.
 - Il peut écrire et modifier des textes (titres, commentaires, listes), quand on le lui demande. Il ne voit pas les valeurs des données : ses textes décrivent ce que montrent les graphes (métrique, lieux, filtres), pas les chiffres.
 
 ### Joindre un fichier (rapport, notes)
@@ -140,7 +142,7 @@ On peut joindre un fichier au message suivant, par exemple un rapport d'étude d
 - Le fichier joint s'affiche au-dessus du champ de saisie, avec le nombre de graphes et de tableaux trouvés et une estimation des tokens. **View** montre exactement ce qui sera envoyé au LLM ; **✕** retire le fichier. Avec l'API Claude, un avertissement rappelle que le contenu part chez un fournisseur externe.
 - Le fichier part avec le message suivant (📎 au-dessus du message dans la discussion), puis reste dans la conversation jusqu'à **New**. Il n'est pas enregistré dans les sessions.
 - Exemple : « Voici notre rapport. Refais la partie « Synthèse France » de l'analyse de défaillance, sur la Simu 1, dans un nouvel onglet. »
-- **Plan à valider** : pour un rapport, l'assistant ne construit rien tout de suite. Il lit les données, puis propose un plan, une ligne par graphe du rapport : la table utilisée (qui doit couvrir la période du graphe), la mesure (`metric_id`) ou « ne peut pas être fait » avec la raison (donnée absente, calcul impossible avec ses outils), le calcul (somme ou moyenne, et ce que représentent les valeurs), et les filtres et axes qui correspondent à chaque précision du titre (pays, saison, filière…). Il finit par une question. Répondre pour valider (« Ok, fais ce qui est faisable ») ou corriger (« pour le graphe 3, prends SPIL_ENRG », « ignore les capacités ») ; il construit seulement après la réponse. Pour une demande directe sans rapport, il agit sans demander et annonce ses choix.
+- **Plan à valider** : pour un rapport, l'assistant ne construit rien tout de suite. Il lit les données, puis propose un plan pour la partie demandée (une section, un graphe), une ligne par graphe : la table utilisée (qui doit couvrir la période du graphe), la mesure (`metric_id`) ou « ne peut pas être fait » avec la raison (donnée absente, calcul impossible avec ses outils), le calcul (somme ou moyenne, et ce que représentent les valeurs), et les filtres et axes qui correspondent à chaque précision du titre (pays, saison, filière…). Il finit par une question. Répondre pour valider (« Ok, fais ce qui est faisable ») ou corriger (« pour le graphe 3, prends SPIL_ENRG », « ignore les capacités ») ; il construit seulement après la réponse. Pour une demande directe sans rapport, il agit sans demander et annonce ses choix.
 - Un plan de rapport pèse plusieurs milliers de tokens (environ 7 000 pour un rapport de 59 graphes), envoyés à chaque appel au modèle jusqu'à **New**. Refaire une section prend plusieurs minutes avec Qwen (un graphe par appel).
 
 ### Aperçu des modifications de l'assistant
