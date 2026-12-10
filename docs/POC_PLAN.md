@@ -8,6 +8,7 @@
 - **0.4.0 sur `poc`** : annuler / rétablir, aperçu de l'assistant, compteur de tokens et chat agrandissable, **testés et approuvés** par l'utilisatrice le 09/12 (visite, étapes 20 à 23), avec les corrections du jour (graphe vide après un déplacement de rangée, barre d'onglets, largeur du panneau et taille de la fenêtre gardées). Fusion dans `main` : par l'utilisatrice. **Fichier joint** (10/12) fait sur `poc`, vérifié avec Qwen, **à tester par l'utilisatrice** (visite, étape 24).
 - **Prochaine échéance : démo le vendredi 11/12 à 10 h 30**, devant la branche DIA² de RTE (déploiement de l'IA), qui décide de la suite du projet. Pilotée par l'utilisatrice, avec Qwen 3.6 (Claude possible : environ 15 $ de crédit), sur le **jeu de volume** (`C:\rte-volume`). Livraison ensuite en **0.4.0**.
 - **Déroulé final de la démo** (répétition du 10/12) : `docs/DEMO_11_12.md`.
+- **Retours de la cliente (10/12)** : exe 0.2.1 lancé sur son poste (SmartScreen sans conséquence), branché sans difficulté sur leur LLM ; surprise par les données factices sur une semaine (crues un défaut de l'outil). Démo à distance ; qui présente les slides : à décider.
 - **Fil de la démo** : volume rapide ; « voici notre rapport » (HTML R Markdown d'exemple, hors dépôt : `..\..\RapportHTML\RapportHTML\Rapport analyse MonEtude.html`) joint, l'assistant en refait une section sur nos données ; aperçu, correction, validation ; annulation ; compteur de tokens ; session ; feuille de route. Arguments pour DIA² : LLM interne, garde-fous, coût mesuré, outil général.
 - **Plan de la semaine** (une session par fonctionnalité, l'une après l'autre) :
   - lundi 07 : données de volume réalistes (saisons, profils, prix, défaillance rare) et régénération ; essai de graphes du rapport avec Qwen ; Qwen 3.6 et les images ;
@@ -34,7 +35,7 @@
 - Zip à livrer après la démo en 0.4.0 (sessions comprises) ; mettre sa date dans la section « Versions » du mode d'emploi.
 - `docs/PLAN_TEST.md` : plan de test interne de l'exe du 03/12, non mis à jour (il dit encore que rien n'est sauvegardé). À refaire si l'exe est retesté avant la démo.
 - **CSV : deux défauts non corrigés** (voir « Problèmes connus »). Il faut aussi connaître le format exact des CSV du client.
-- Chez le client : vérifier son serveur Qwen 3.8 (appels d'outils, certificat de son autorité dans le magasin Windows) et la réaction de sa politique informatique à l'exe non signé.
+- Chez le client : exe et connexion au LLM vérifiés par la cliente (10/12) ; reste à voir la qualité des appels d'outils de leur modèle sur une vraie demande.
 
 ### Évolutions possibles
 - Session utilisée comme modèle : correspondance de dossiers à l'ouverture (« Simu 1 → Simu 3 »).
@@ -46,7 +47,7 @@
 
 ## Questions ouvertes
 - LLM du client : a priori son propre serveur avec **Qwen 3.8** (fournisseur « compatible OpenAI »), non testé (nos essais : Qwen 3.6 et Claude Opus 5.5).
-- Exe non signé : alerte SmartScreen, blocage possible par la politique informatique.
+- Exe non signé : alerte SmartScreen, sans blocage sur le poste de la cliente (10/12).
 - Fichiers des « vues » : CSV, Parquet ou les deux ? Si CSV : séparateurs de colonnes et décimal, format des dates, `metric_value` toujours écrit avec des décimales ou non.
 
 ## Décisions en vigueur
