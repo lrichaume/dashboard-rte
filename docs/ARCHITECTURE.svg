@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1250" width="1400" height="1250" font-family="Segoe UI, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1285" width="1400" height="1285" font-family="Segoe UI, Arial, sans-serif">
   <!-- Source of ARCHITECTURE.png: render with `npx electron scripts/render-diagram.mjs docs/ARCHITECTURE.svg docs/ARCHITECTURE.png` -->
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -17,12 +17,12 @@
       .arrow { stroke: #9aa39a; stroke-width: 2; fill: none; }
     </style>
   </defs>
-  <rect width="1400" height="1250" fill="#ffffff"/>
+  <rect width="1400" height="1285" fill="#ffffff"/>
 
   <text x="40" y="52" font-size="26" font-weight="600" fill="#111">Dashboard RTE : tout tourne sur le poste ; seul l'assistant appelle un service extérieur</text>
 
   <!-- Workstation -->
-  <rect x="40" y="85" width="1320" height="955" rx="18" fill="none" stroke="#c4c4c4" stroke-width="2" stroke-dasharray="8 6"/>
+  <rect x="40" y="85" width="1320" height="990" rx="18" fill="none" stroke="#c4c4c4" stroke-width="2" stroke-dasharray="8 6"/>
   <text x="68" y="122" class="zl" fill="#555">Poste Windows : application Electron 45.5</text>
   <text x="485" y="122" class="zt">(Chromium 156 + Node.js 24), livrée en dossier zippé</text>
 
@@ -35,7 +35,7 @@
   <text x="122" y="226" class="h">Onglets et blocs</text>
   <text x="122" y="256" class="k">&lt;perspective-viewer&gt; 5.9.3</text>
   <text x="122" y="282" class="t">Datagrid, viewer-charts, textes Markdown</text>
-  <text x="122" y="308" class="t">Client Perspective (WebAssembly)</text>
+  <text x="122" y="308" class="t">Annuler / rétablir, menu Session</text>
 
   <rect x="505" y="192" width="390" height="148" rx="10" class="card"/>
   <text x="527" y="226" class="h">Sources</text>
@@ -45,8 +45,8 @@
 
   <rect x="910" y="192" width="390" height="148" rx="10" class="card"/>
   <text x="932" y="226" class="h">Discussion</text>
-  <text x="932" y="256" class="t">Demandes à l'assistant</text>
-  <text x="932" y="282" class="t">Actions affichées en direct, Stop</text>
+  <text x="932" y="256" class="t">Demandes à l'assistant, rapport joint</text>
+  <text x="932" y="282" class="t">Aperçu Validate / Reject, tokens</text>
   <text x="932" y="308" class="t">Réglages du fournisseur LLM</text>
 
   <!-- Local transport -->
@@ -61,60 +61,70 @@
   <text x="314" y="427" class="l">HTTP et WebSocket (ws 8) sur 127.0.0.1 uniquement, en-têtes Origin et Host contrôlés</text>
 
   <!-- Main process -->
-  <rect x="70" y="440" width="1260" height="420" rx="12" class="zone"/>
+  <rect x="70" y="440" width="1260" height="455" rx="12" class="zone"/>
   <text x="98" y="474" class="zl">Processus principal (Node.js 24) : moteur</text>
   <text x="525" y="474" class="zt">TypeScript, lançable seul en développement</text>
 
-  <rect x="100" y="490" width="390" height="150" rx="10" class="card"/>
+  <rect x="100" y="490" width="390" height="185" rx="10" class="card"/>
   <text x="122" y="524" class="h">Serveur virtuel Perspective</text>
   <text x="122" y="554" class="k">VirtualServer (WebAssembly)</text>
   <text x="122" y="580" class="t">Handler hybride : vue SQL ou table temp.</text>
   <text x="122" y="606" class="t">Une connexion DuckDB par vue</text>
 
-  <rect x="505" y="490" width="390" height="150" rx="10" class="card"/>
+  <rect x="505" y="490" width="390" height="185" rx="10" class="card"/>
   <text x="527" y="524" class="h">État du tableau de bord</text>
   <text x="527" y="554" class="k">AppState : un objet JSON versionné</text>
   <text x="527" y="580" class="t">Onglets, rangées, graphes, textes</text>
   <text x="527" y="606" class="t">Actions typées, communes UI et assistant</text>
 
-  <rect x="910" y="490" width="390" height="150" rx="10" class="card"/>
+  <rect x="910" y="490" width="390" height="185" rx="10" class="card"/>
   <text x="932" y="524" class="h">Assistant</text>
   <text x="932" y="554" class="k">Boucle de tool calling, 17 outils</text>
   <text x="932" y="580" class="t">Contrôles : schéma, validate(), essai</text>
   <text x="932" y="606" class="t">à blanc, liste blanche pour le SQL</text>
+  <text x="932" y="632" class="t">Rapport HTML joint → plan Markdown</text>
+  <text x="932" y="658" class="t">sans valeurs (graphes, tableaux)</text>
 
-  <rect x="100" y="680" width="795" height="150" rx="10" class="card"/>
-  <text x="122" y="714" class="h">DuckDB 2.0.1 natif</text>
-  <text x="320" y="714" class="k">@duckdb/node-api (N-API) · Apache Arrow 21</text>
-  <text x="122" y="746" class="t">read_parquet / read_csv : une vue par fichier, vues combinées (UNION ALL BY NAME)</text>
-  <text x="122" y="772" class="t">Lecture sélective des colonnes et des blocs, calcul multicœur, mémoire bornée</text>
-  <text x="122" y="798" class="t">Confiné : allowed_directories = racine, enable_external_access = false</text>
+  <rect x="100" y="715" width="390" height="150" rx="10" class="card"/>
+  <text x="122" y="749" class="h">DuckDB 2.0.1 natif</text>
+  <text x="122" y="779" class="k">@duckdb/node-api (N-API) · Arrow 21</text>
+  <text x="122" y="805" class="t">Une vue par fichier, vues combinées</text>
+  <text x="122" y="831" class="t">Lecture sélective, calcul multicœur</text>
+  <text x="122" y="855" class="t">Confiné à la racine des données</text>
 
-  <rect x="910" y="680" width="390" height="150" rx="10" class="card"/>
-  <text x="932" y="714" class="h">Fournisseurs LLM</text>
-  <text x="932" y="744" class="k">@anthropic-ai/sdk 1.16 (Claude)</text>
-  <text x="932" y="770" class="k">fetch compatible OpenAI</text>
-  <text x="932" y="796" class="t">via net.fetch : proxy, certificats Windows</text>
-  <text x="932" y="820" class="t">Clé en mémoire seulement</text>
+  <rect x="505" y="715" width="390" height="150" rx="10" class="card"/>
+  <text x="527" y="749" class="h">Historique et sessions</text>
+  <text x="527" y="779" class="k">Annuler / rétablir : 100 états</text>
+  <text x="527" y="805" class="t">Aperçu des modifications de l'assistant</text>
+  <text x="527" y="831" class="t">Sessions .rtedash : JSON sans chemin</text>
+  <text x="527" y="855" class="t">local, ni clé, ni conversation</text>
+
+  <rect x="910" y="715" width="390" height="150" rx="10" class="card"/>
+  <text x="932" y="749" class="h">Fournisseurs LLM</text>
+  <text x="932" y="779" class="k">@anthropic-ai/sdk 1.16 (Claude)</text>
+  <text x="932" y="805" class="k">fetch compatible OpenAI</text>
+  <text x="932" y="831" class="t">via net.fetch : proxy, certificats Windows</text>
+  <text x="932" y="855" class="t">Clé en mémoire seulement</text>
 
   <!-- Internal arrows -->
-  <line x1="295" y1="642" x2="295" y2="676" class="arrow" marker-end="url(#a)"/>
-  <line x1="700" y1="642" x2="700" y2="676" class="arrow" marker-end="url(#a)"/>
+  <line x1="295" y1="677" x2="295" y2="711" class="arrow" marker-end="url(#a)"/>
+  <line x1="700" y1="677" x2="700" y2="711" class="arrow" marker-end="url(#a)"/>
   <line x1="908" y1="565" x2="899" y2="565" class="arrow" marker-end="url(#a)"/>
-  <line x1="1105" y1="642" x2="1105" y2="676" class="arrow" marker-end="url(#a)"/>
+  <line x1="1105" y1="677" x2="1105" y2="711" class="arrow" marker-end="url(#a)"/>
 
   <!-- Files -->
-  <line x1="497" y1="832" x2="497" y2="906" class="arrow" marker-end="url(#a)"/>
-  <rect x="100" y="910" width="795" height="100" rx="10" class="card"/>
-  <text x="122" y="944" class="h">Fichiers Parquet / CSV</text>
-  <text x="122" y="974" class="t">Racine choisie par l'utilisateur, un sous-dossier par simulation</text>
-  <text x="122" y="998" class="t">Lus sur place : ni import, ni copie, ni chargement complet en mémoire</text>
+  <line x1="295" y1="867" x2="295" y2="941" class="arrow" marker-end="url(#a)"/>
+  <line x1="700" y1="867" x2="700" y2="941" class="arrow" marker-start="url(#a)" marker-end="url(#a)"/>
+  <rect x="100" y="945" width="795" height="100" rx="10" class="card"/>
+  <text x="122" y="979" class="h">Fichiers Parquet / CSV et sessions</text>
+  <text x="122" y="1009" class="t">Racine choisie par l'utilisateur : un sous-dossier par simulation</text>
+  <text x="122" y="1033" class="t">Lus sur place, sans import ni copie ; sessions .rtedash à côté des simulations</text>
 
   <!-- External LLM -->
-  <line x1="1105" y1="834" x2="1105" y2="1096" class="arrow" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="1092" y="1068" class="l" text-anchor="end">HTTPS : schémas et valeurs de dimension, jamais les mesures</text>
-  <rect x="910" y="1100" width="390" height="115" rx="12" class="ext"/>
-  <text x="932" y="1136" class="h">Service du modèle (LLM)</text>
-  <text x="932" y="1166" class="t">API Claude (Anthropic)</text>
-  <text x="932" y="1192" class="t">ou serveur compatible OpenAI (vLLM…)</text>
+  <line x1="1105" y1="869" x2="1105" y2="1131" class="arrow" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="1092" y="1103" class="l" text-anchor="end">HTTPS : schémas, valeurs de dimension, plan du rapport ; jamais les mesures</text>
+  <rect x="910" y="1135" width="390" height="115" rx="12" class="ext"/>
+  <text x="932" y="1171" class="h">Service du modèle (LLM)</text>
+  <text x="932" y="1201" class="t">API Claude (Anthropic)</text>
+  <text x="932" y="1227" class="t">ou serveur compatible OpenAI (vLLM…)</text>
 </svg>
