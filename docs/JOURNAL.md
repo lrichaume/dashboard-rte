@@ -944,7 +944,7 @@ te-volume-test`, script hors dépôt, avant → après) :
 
 ## 0.4.0 : section du rapport avec Claude (10/12)
 - **But** : savoir si la variabilité de la reproduction du rapport vient de Qwen ou de la consigne et des outils. Même script, même consigne (après la refonte), fournisseur Claude (`.env.claude`, `claude-opus-5-5`), un seul essai.
-- **Résultat** : 48 s, 13 appels au modèle, 355k tokens d'entrée, 5,5k de sortie, aucun refus. Coût réel : à relever dans la console Anthropic pour la table de conversion (part de tokens en cache non relevée par le script).
+- **Résultat** : 48 s, 13 appels au modèle, 355k tokens d'entrée, 5,5k de sortie, aucun refus. Coût réel (console Anthropic, relevé par l'utilisatrice le 10/12) : **0,33 $**, avec 91 % des tokens d'entrée lus depuis le cache, 9 % écrits en cache et 28 tokens hors cache : environ 0,9 $ par million de tokens d'entrée affichés pour une demande longue (le cache rend le coût bien inférieur au tarif plein).
   - capacités installées (tableau 1, graphiques 1 et 2) non faites, avec la raison (production et consommation ne sont pas des capacités) ;
   - tableau 2 « Synthèse de simulation » : un Datagrid, une ligne par filière (préfixes « 1 Conso - » et « 2 Prod - » pour garder les deux blocs dans l'ordre), une colonne par pays (suffixe `_node` retiré), `DEMAND_BY_TECHNOLOGY` et `GENERATION_BY_TECHNOLOGY`, `group_rollup_mode` « flat » ;
   - graphiques 3 à 6 : barres par pays et par filière, côte à côte deux à deux, filières extraites par `regexp_extract` ;
