@@ -345,13 +345,15 @@ Il faut un rapport d'étude en HTML (par exemple un rapport R Markdown avec des 
 1. Cliquer sur **📎** (à gauche du champ de saisie) et choisir le rapport, ou le glisser sur le panneau de l'assistant.
 2. Cliquer sur **View**, parcourir le texte, puis **Close**. Cocher **Include the paragraphs (numbers masked)** et cliquer de nouveau sur **View**.
 3. Demander : « Voici notre rapport. Refais la première section sur nos données, dans un nouvel onglet. » (ou une section précise du rapport).
-4. Joindre un autre fichier, puis cliquer sur **✕**.
+4. Lire le plan proposé, puis répondre, par exemple : « Ok, fais ce qui est faisable comme tu le proposes, et ignore le reste. » (ou corriger une ligne du plan).
+5. Joindre un autre fichier, puis cliquer sur **✕**.
 
 **Attendu** :
 1. Le fichier apparaît au-dessus du champ de saisie avec le nombre de graphes et de tableaux trouvés et une estimation des tokens (avec Claude, un avertissement orange : le contenu part chez un fournisseur externe).
 2. On voit le plan du rapport : les titres, puis pour chaque graphe son titre, ses axes, son type et les noms de ses séries, et pour chaque tableau ses colonnes ; **aucune valeur**. Avec la case cochée, le texte des paragraphes s'ajoute, chaque nombre remplacé par `#`.
-3. Le message porte 📎 et le nom du fichier. L'assistant crée un graphe pour chaque graphe du rapport qu'il peut refaire, annonce les correspondances retenues (noms du rapport → valeurs des données) et dit ce qu'il ne peut pas faire. Avec Qwen, compter quelques minutes pour une section.
-4. Le fichier joint disparaît ; rien n'est envoyé.
+3. Le message porte 📎 et le nom du fichier. L'assistant lit les données mais **ne crée rien** : il répond par un plan, une ligne par graphe du rapport (table, mesure ou « ne peut pas être fait » avec la raison, calcul, filtres et axes), et finit par une question.
+4. L'assistant crée les graphes du plan, avec les corrections demandées, annonce les correspondances retenues (noms du rapport → valeurs des données) et rappelle ce qu'il n'a pas fait. Avec Qwen, compter quelques minutes pour une section.
+5. Le fichier joint disparaît ; rien n'est envoyé.
 
 - [ ] Fait
 - Remarques :

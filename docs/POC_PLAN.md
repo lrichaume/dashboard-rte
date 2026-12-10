@@ -2,7 +2,7 @@
 
 État, décisions en vigueur et reste à faire, en bref. Le détail de chaque fonctionnalité (essais, mesures, vérifications, défauts corrigés) est dans `docs/JOURNAL.md`.
 
-## État (09/12)
+## État (10/12)
 - **0.2.1 livrée** au client le 04/12 (zip avec le dossier `Documentation` : mode d'emploi, visite guidée, architecture, comparatif des LLM).
 - **0.3.0 : sessions enregistrées**, testée et approuvée par l'utilisatrice, fusionnée dans `main`. Zip non reconstruit.
 - **0.4.0 sur `poc`** : annuler / rétablir, aperçu de l'assistant, compteur de tokens et chat agrandissable, **testés et approuvés** par l'utilisatrice le 09/12 (visite, étapes 20 à 23), avec les corrections du jour (graphe vide après un déplacement de rangée, barre d'onglets, largeur du panneau et taille de la fenêtre gardées). Fusion dans `main` : par l'utilisatrice. **Fichier joint** (10/12) fait sur `poc`, vérifié avec Qwen, **à tester par l'utilisatrice** (visite, étape 24).
@@ -13,6 +13,7 @@
   - mercredi 09 : fait (fonctionnalités avancées au 07/12, testées le 09/12) ;
   - jeudi 10 : fichier joint fait (pas d'image : décision de l'utilisatrice) ; reste l'exe 0.4.0 et la répétition complète.
   - Après la démo : bibliothèque de graphes (« skills » tirés des rapports et du Bilan prévisionnel) ; comparaison avant/après de l'aperçu.
+- **Graphes du rapport refaits un par un** (09-10/12, Qwen, `C:te-volume`, 41 graphes faisables × 2 essais, banc hors dépôt) : **20 sur 82 avant les corrections, 56 sur 82 après** ; démo et suites de non-régression inchangées. Restent : LOAD au lieu de DEMAND_BY_TECHNOLOGY, courbes au lieu de barres pour les échanges, un emballement (57 appels refusés).
 - **Rapport d'exemple** (59 graphes Plotly, 11 tableaux) : environ 45 graphes faisables (barres par pays ou filière, profils mois/heure, saisons, heatmaps, séries). Impossibles aujourd'hui : monotones, épisodes par durée, quantiles (fonctions de fenêtre) ; absents des sorties (non reproduits, accord de la cliente) : capacités installées, modulation nucléaire ; besoin d'une jointure entre vues : les 3 graphes d'échanges en défaillance (voir « Tables croisées »).
 - **Correspondances (cliente, 07/12)** : `FLOW_LIN` de `xx_yy_link` positif de xx vers yy. H2 : `p2g` = électrolyse, `gas` = imports bateau (d'autres imports seraient d'autres `fe_type`, clusters thermiques), `long_term_storage` = stockage long terme, `echanges` = importations (production) ou exportations (consommation), `consoelec` = consommation des centrales à H2, `load` = usages propres, `UNSP_ENRG` = énergie non distribuée, `SPIL_ENRG` = énergie non évacuée ; zones court terme traitées comme les long terme.
 - **Essais du 07/12** (Qwen, jeu d'essai `C:\rte-volume-test`, config de lancement `dev-volume-test`) : production mensuelle par filière et défaillance (profil mensuel, heatmap mois × heure) réussies. Qwen confond puissance et énergie (moyenne de MW au lieu de somme / nombre de scénarios) : consigne complétée le 10/12 (section « Scenarios »). **Le serveur Qwen refuse les images** (« At most 0 image(s) ») : images seulement avec Claude, sauf réglage du serveur.
@@ -49,7 +50,8 @@
 
 ## Décisions en vigueur
 **Produit**
-- Pas de règle métier codée en dur. L'assistant déduit (par exemple un pays à partir d'un lieu), agit, et **annonce la correspondance retenue** (titres d'onglets « Pays (code) ») ; il ne pose une question que s'il est vraiment bloqué. Forme des graphes selon la formulation de l'utilisateur.
+- Pas de règle métier codée en dur. L'assistant déduit (par exemple un pays à partir d'un lieu), agit, et **annonce la correspondance retenue** (titres d'onglets « Pays (code) ») ; il ne pose une question que s'il est vraiment bloqué. Forme des graphes selon la formulation de l'utilisateur. **Exception : un rapport joint** → plan à valider d'abord (une ligne par graphe : table, mesure ou « impossible », calcul, filtres et axes), construction après la réponse (idée de l'utilisatrice, 09/12).
+- Corrections de l'assistant **génériques** (avertissements des outils, principes), jamais propres à un rapport ou à un jeu de données : avertissements de mélange caché par une moyenne, de mois triés comme du texte, de moyenne sur plusieurs pas de temps ; graphe en double refusé ; période de chaque table affichée.
 - Exe livré en **dossier zippé** (pas d'installateur), documents dans `Documentation`. Versions `0.x` : correction = `0.x.y`, fonctionnalité = `0.(x+1).0`.
 - Données factices en Parquet (`npm run gen:data`) : ordre des colonnes variable, `scenario_id` BIGINT ou VARCHAR selon le fichier, valeurs différentes par simu et par scénario.
 - L'application démarre sans onglet ; un clic sur une table crée l'onglet s'il n'y en a pas. `create_tab` de l'assistant réutilise un onglet vide au titre par défaut.
@@ -88,7 +90,7 @@
 - Un viewer est aussi recréé quand son bloc est rattaché à la page (rangées réordonnées) : un graphe de `viewer-charts` détaché perd son rendu et resterait vide (`reattach-watch`).
 - **Dates** : horodatages sans fuseau envoyés en millisecondes UTC ; dans Electron, la page tourne en UTC (`Emulation.setTimezoneOverride`). En dev dans un navigateur, elles restent en heure locale.
 - Supprimer une vue pendant une de ses lectures fait planter le WASM du serveur virtuel ; non reproduit avec le vrai viewer.
-- Qwen : raisonnement dans un champ `reasoning`, `max_tokens` = 4 096 (réponse coupée : relance une fois). Claude : renvoyer les blocs de raisonnement tels quels (`providerData`), clé vide refusée (le SDK irait sinon chercher des identifiants dans l'environnement).
+- Qwen : raisonnement dans un champ `reasoning`, `max_tokens` = 8 192 (réponse coupée : relance une fois). Claude : renvoyer les blocs de raisonnement tels quels (`providerData`), clé vide refusée (le SDK irait sinon chercher des identifiants dans l'environnement).
 
 ## Problèmes connus (ouverts)
 - Colonnes calculées de l'assistant exécutées sur 100 lignes seulement : une erreur qui dépend d'une valeur plus loin dans le fichier n'est pas vue (le graphe affiche alors l'erreur, l'assistant ne la connaît pas).
@@ -99,6 +101,7 @@
 - Heatmap : infobulles absentes avec un axe vertical numérique (l'assistant écrit l'axe en texte ; limite notée dans le mode d'emploi pour les heatmaps faites à la main).
 - Couleur réglable par colonne, pas par série d'un `split_by` (contourné par une colonne calculée par simu).
 - Qwen confond parfois puissance et énergie, et peut deviner une valeur de filtre (graphe vide, désormais signalé par un avertissement) ; moyenne sur les scénarios vérifiée sur deux demandes seulement.
+- Graphes d'un rapport avec Qwen : 68 % justes (banc du 10/12). Défauts restants : mesure voisine (LOAD pour DEMAND_BY_TECHNOLOGY), courbes au lieu de barres, réponse vide, emballement jusqu'à la pause des 60 appels (cher avec Claude).
 - Reproduction d'une section de rapport avec Qwen **variable d'un essai à l'autre** : capacités bien refusées, mais libellés parfois bruts (`{(fe_type,…)}`), tableaux choisis différemment, titres en « TWh » alors que l'unité est inconnue. **Avec Claude** (10/12, un essai) : section propre du premier coup (voir le journal) ; la limite vient surtout du modèle.
 - Qwen se trompe plus souvent que Claude au premier appel, mais se corrige après le refus ; temps par tour croissant avec la longueur de la conversation (pas d'élagage).
 - Une colonne calculée faite à la main avec une fonction hors liste blanche est retirée à la réouverture de la session.
