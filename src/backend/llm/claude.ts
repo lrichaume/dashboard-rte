@@ -3,6 +3,7 @@
 //   unchanged: the raw content of each answer is kept in `providerData` and replayed as is.
 // - Prompt caching on the whole prefix (system prompt, tools, history): each tool turn resends the conversation.
 // - Server-side fallback when the model declines for policy reasons.
+// - Thinking blocks made invalid by the shortened tool results of earlier requests are dropped, not refused.
 import Anthropic from "@anthropic-ai/sdk";
 import type { BetaContentBlock, BetaContentBlockParam, BetaMessageParam, BetaToolResultBlockParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { ProviderError, type ChatMessage, type ChatRequest, type ChatResponse, type FetchFn, type LlmProvider, type ProviderCheck, type ToolCall } from "./types.ts";
@@ -15,6 +16,13 @@ const CHECK_TIMEOUT_MS = 15_000;
 /** Thinking counts in max_tokens: the cap used for the OpenAI-compatible server is too low here. */
 const MIN_OUTPUT_TOKENS = 16_000;
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+/**
+ * Thinking blocks are bound to the conversation as it was when they were produced. The loop shortens the tool
+ * results of earlier requests (fewer tokens), which changes that history: without this, the next request after
+ * a long tool turn fails with "Invalid signature in thinking block". With "drop_block", the API drops the
+ * thinking blocks written before the change (earlier requests only) and the request goes on.
+ */
+const THINKING_BINDING_BETA = "thinking-binding-controls-2026-08-01";
 
 export type ClaudeSettings = { baseUrl: string; model: string; apiKey: string };
 
@@ -141,9 +149,10 @@ export class ClaudeProvider implements LlmProvider {
           ...(request.tools.length > 0
             ? { tools: request.tools.map((t) => ({ name: t.name, description: t.description, input_schema: { ...t.parameters, type: "object" as const } })) }
             : {}),
+          thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } },
           output_config: { effort: "medium" },
           cache_control: { type: "ephemeral" },
-          betas: [FALLBACK_BETA],
+          betas: [FALLBACK_BETA, THINKING_BINDING_BETA],
           fallbacks: "default",
         },
         { signal: request.signal, timeout: CHAT_TIMEOUT_MS },

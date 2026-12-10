@@ -92,6 +92,7 @@
 - **Dates** : horodatages sans fuseau envoyés en millisecondes UTC ; dans Electron, la page tourne en UTC (`Emulation.setTimezoneOverride`). En dev dans un navigateur, elles restent en heure locale.
 - Supprimer une vue pendant une de ses lectures fait planter le WASM du serveur virtuel ; non reproduit avec le vrai viewer.
 - Qwen : raisonnement dans un champ `reasoning`, `max_tokens` = 8 192 (réponse coupée : relance une fois). Claude : renvoyer les blocs de raisonnement tels quels (`providerData`), clé vide refusée (le SDK irait sinon chercher des identifiants dans l'environnement).
+- Claude : les blocs de raisonnement sont liés à l'historique tel qu'il était ; raccourcir les résultats d'outils des demandes précédentes le change (erreur 400 « Invalid signature… bound to a different conversation » à la demande suivante). Corrigé par `block_binding: drop_block` (beta `thinking-binding-controls-2026-08-01`) : raisonnements des demandes précédentes écartés.
 
 ## Problèmes connus (ouverts)
 - Colonnes calculées de l'assistant exécutées sur 100 lignes seulement : une erreur qui dépend d'une valeur plus loin dans le fichier n'est pas vue (le graphe affiche alors l'erreur, l'assistant ne la connaît pas).
