@@ -47,6 +47,26 @@ async function withDateFilters<C extends { filter?: unknown }>(
   return { ...config, filter };
 }
 
+type SortableConfig = { group_by?: string[]; split_by?: string[]; columns?: (string | null)[]; sort?: unknown[][]; aggregates?: Record<string, unknown> };
+
+/**
+ * Sort on a group_by column that is not displayed (e.g. a sort by `view_date` kept from the flat grid, then
+ * `group_by view_date`). The SQL builder sorts the groups by the column's aggregate: `count` by default for a
+ * date, equal for every group, so the groups came back in any order (zigzag curve). Without an aggregate it
+ * sorts by the group value itself (`any_value`). With a `split_by` it would compute `sum(any_value(date))`,
+ * which DuckDB refuses: the sort is then dropped, and the groups stay in ascending order.
+ */
+function withGroupSort<C extends SortableConfig>(config: C): C {
+  const shown = new Set(config.columns ?? []);
+  const groupSorted = (s: unknown[]) => config.group_by?.includes(String(s[0])) && !shown.has(String(s[0]));
+  const sort = config.sort ?? [];
+  if (!config.group_by?.length || !sort.some(groupSorted)) return config;
+  if (config.split_by?.length) return { ...config, sort: sort.filter((s) => !groupSorted(s)) };
+  const aggregates = { ...config.aggregates };
+  for (const s of sort) if (groupSorted(s)) delete aggregates[String(s[0])];
+  return { ...config, aggregates };
+}
+
 function makeStockHandler(conn: SqlConnection): H {
   // DuckDBHandler is typed for duckdb-wasm (not installed, so `any`); NodeApiConnection mimics what it uses.
   return new DuckDBHandler(conn, wasmModule as unknown as ConstructorParameters<typeof DuckDBHandler>[1]);
@@ -179,7 +199,7 @@ export class HybridHandler implements VirtualServerHandler {
     const handler = flat ? makeViewHandler(conn) : windows || splitOnly ? makeUnorderedHandler(conn) : makeStockHandler(conn);
     this.views.set(viewId, { conn, handler, pending: new Set(), deleting: false });
     try {
-      await this.run(viewId, (h) => h.tableMakeView(tableId, viewId, config));
+      await this.run(viewId, (h) => h.tableMakeView(tableId, viewId, withGroupSort(config)));
     } catch (e) {
       await this.release(viewId);
       throw e;
