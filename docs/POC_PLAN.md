@@ -5,7 +5,7 @@
 ## État (10/12)
 - **0.2.1 livrée** au client le 04/12 (zip avec le dossier `Documentation` : mode d'emploi, visite guidée, architecture, comparatif des LLM).
 - **0.3.0 : sessions enregistrées**, testée et approuvée par l'utilisatrice, fusionnée dans `main`. Zip non reconstruit.
-- **0.4.0 sur `poc`** : annuler / rétablir, aperçu de l'assistant, compteur de tokens et chat agrandissable, **testés et approuvés** par l'utilisatrice le 09/12 (visite, étapes 20 à 23), avec les corrections du jour (graphe vide après un déplacement de rangée, barre d'onglets, largeur du panneau et taille de la fenêtre gardées). Fusion dans `main` : par l'utilisatrice. **Fichier joint** (10/12) fait sur `poc`, vérifié avec Qwen, **à tester par l'utilisatrice** (visite, étape 24).
+- **0.4.0 sur `poc`** : annuler / rétablir, aperçu de l'assistant, compteur de tokens et chat agrandissable, **testés et approuvés** par l'utilisatrice le 09/12, avec les corrections du jour (graphe vide après un déplacement de rangée, barre d'onglets, largeur du panneau et taille de la fenêtre gardées). Fusion dans `main` : par l'utilisatrice. **Fichier joint** (10/12) fait sur `poc`, vérifié avec Qwen, **à tester par l'utilisatrice** (visite, partie D).
 - **Prochaine échéance : démo le vendredi 11/12 à 10 h 30**, devant la branche DIA² de RTE (déploiement de l'IA), qui décide de la suite du projet. Pilotée par l'utilisatrice, avec Qwen 3.6 (Claude possible : environ 15 $ de crédit), sur le **jeu de volume** (`C:\rte-volume`). Livraison ensuite en **0.4.0**.
 - **Déroulé final de la démo** (répétition du 10/12) : `docs/DEMO_11_12.md`.
 - **Retours de la cliente (10/12)** : exe 0.2.1 lancé sur son poste (SmartScreen sans conséquence), branché sans difficulté sur leur LLM ; surprise par les données factices sur une semaine (crues un défaut de l'outil). Démo à distance ; qui présente les slides : à décider.
@@ -31,7 +31,7 @@
 - **0.4.0** (en cours ; ces fonctionnalités testées) : annuler / rétablir (`↶` `↷`, Ctrl+Z, Ctrl+Y) ; aperçu des modifications de l'assistant (bandeau Validate / Reject) ; compteur de tokens (par demande et par conversation) ; panneau de l'assistant redimensionnable, élargi (`⤢`) ou replié (`»`). Non encore testé par l'utilisatrice : fichier joint (📎 ou glisser-déposer), plan à valider, réponses de l'assistant en Markdown (tableaux compris, aussi dans les blocs de texte).
 
 ## Reste à faire
-- **Visite guidée à reprendre en entier** une fois les fonctionnalités de la démo finies : les nouveautés ont été ajoutées à la fin à chaque fois (parties D et E), ordre peu naturel pour le client (exemple : 23.4).
+- **Visite guidée réordonnée** (11/12, 26 étapes : main, assistant avec aperçu dès la démo, panneau, rapport joint, sessions et partage en dernier) : à rejouer en entier avant la livraison du zip.
 - Zip à livrer après la démo en 0.4.0 (sessions comprises) ; mettre sa date dans la section « Versions » du mode d'emploi.
 - `docs/PLAN_TEST.md` : plan de test interne de l'exe du 03/12, non mis à jour (il dit encore que rien n'est sauvegardé). À refaire si l'exe est retesté avant la démo.
 - **CSV : deux défauts non corrigés** (voir « Problèmes connus »). Il faut aussi connaître le format exact des CSV du client.

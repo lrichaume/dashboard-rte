@@ -990,3 +990,17 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - **Correction** (`claude.ts`) : `thinking: {type: "adaptive", block_binding: {prefix_mismatch_behavior: "drop_block"}}` avec la beta `thinking-binding-controls-2026-08-01` : l'API écarte les raisonnements des demandes précédentes au lieu de refuser ; ceux de la demande en cours restent (l'historique n'est pas modifié entre deux tours d'une même demande). Alternative écartée pour la démo : ne plus raccourcir avec Claude (plus de tokens, changement de la boucle commune).
 - **Vérification** (backend `cli.ts`, `.env.claude`, données factices, script hors dépôt) : « ouvre Simu 1 et liste les valeurs de metric_id et metric_location » (4 appels) puis « crée un onglet France avec la consommation de Simu 1 » (5 appels, onglet et courbe justes) : aucune erreur ; 111k tokens d'entrée dont 96k lus depuis le cache, 1,8k de sortie. L'échec n'a pas été reproduit sans la correction (coût) : cause établie par le message de l'API.
 - **Essai dans l'exe reconstruit** (utilisatrice, répétition, `C:\rte-volume`, Claude) : plan de toute la première section, puis « construis uniquement le tableau 2 et les graphes 3 et 4 » : sans erreur, **369k tokens** au total (ordre de grandeur d'après le repère du 10/12 : environ 0,35 $).
+
+## Visite guidée réordonnée (11/12)
+- **Besoin** (utilisatrice) : les étapes avaient été ajoutées à la fin à chaque fonctionnalité (parties C à E), ordre peu naturel pour le client.
+- **Nouvel ordre** (26 étapes) : A à la main (1-9, avec annuler et une première session « Visite A ») ; B avec l'assistant (10-21) ; C panneau de l'assistant (22-23) ; D rapport joint (24) ; E retrouver et partager (25-26).
+- **Changements** :
+  - annuler / rétablir passe dans la partie A (étape 8) ; l'enregistrement de session aussi (étape 9), le partage à la fin (étape 26) : avant, le partage (copie de `Simu 1` seule, nouvelle racine) précédait les parties D et E, qui se jouaient alors sans `Simu 2`.
+  - l'aperçu est présenté dès la demande de démonstration (étape 10, sans valider) et essayé à l'étape 11 avec « Ne garde que le scénario 0 » (affiner, Reject, Ctrl+Z, Validate), au lieu d'une demande à part dans l'ancienne partie D.
+  - étape 10 : moyenne sur les scénarios annoncée (comportement actuel), ligne de tokens ; bandeau « 7 tabs added, 7 blocks added » (7 lieux dans les données d'exemple).
+  - nouvelle étape 12 : question sur les données avec réponse en tableau Markdown, sans modification du tableau de bord.
+  - étape 7 : tableau Markdown dans l'exemple de texte.
+  - étape 25 : enregistrement de la partie B, alerte à la fermeture (bouton **Cancel**), relance (fenêtre et largeur du panneau gardées, réglages du LLM à ressaisir). Ancienne étape 23.5 fusionnée ici.
+  - étape 26 : copie de `Simu 2` seule, pour que la heatmap faite sur `Simu 1` (étape 15) montre « Unknown table ».
+- `COMPARATIF_LLM.md` : numéros d'étapes à jour (ils étaient déjà décalés : 7, 9 et 11 au lieu de 8, 10 et 12), et la partie D ajoutée aux points à regarder.
+- Non rejouée en entier après le réordonnancement : à faire par l'utilisatrice (ou avant la livraison du zip 0.4.0).

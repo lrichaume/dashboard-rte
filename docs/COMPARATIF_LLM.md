@@ -68,8 +68,9 @@ La différence tient à l'endroit où ces informations vont : avec un **serveur 
 ### Vérifier rapidement le modèle
 
 Nous conseillons de jouer la **partie B de la visite guidée** (environ 30 minutes) avec votre serveur avant un usage régulier, et de nous faire part de vos remarques. Points à regarder en priorité :
-- la démo de l'étape 7 : les titres d'onglets (pays et code) doivent correspondre aux filtres des graphes ;
-- les étapes 9 et 11 (cumul, moyenne glissante, colonnes calculées), les plus exigeantes pour le modèle ;
+- la demande de démonstration (étape 10) : les titres d'onglets (pays et code) doivent correspondre aux filtres des graphes ;
+- les étapes 13 et 15 (cumul, moyenne glissante, colonnes calculées), les plus exigeantes pour le modèle ;
+- la reproduction d'une section de rapport (partie D, étape 24), la plus variable avec Qwen ;
 - la durée des demandes, qui dépend de la puissance et de la charge de votre serveur.
 
 ## 5. En résumé
