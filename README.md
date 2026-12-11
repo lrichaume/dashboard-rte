@@ -1,26 +1,56 @@
-Projet dashboard pour RTE qui veulent pouvoir générer des graphes notamment via un agent IA.
+# Dashboard RTE (POC)
 
-## Installation
+Desktop application (Electron, Windows) that builds dashboards on simulation output files (Parquet or CSV, up to tens of gigabytes), by hand or in natural language through an LLM assistant. Data stays on the machine: DuckDB in the backend, Perspective as the visualization layer (virtual server).
+
+Documents:
+- delivered to the client (`Documentation` folder of the zip): `docs/MODE_EMPLOI.md` (user guide), `docs/VISITE_GUIDEE.md` (guided tour), `docs/ARCHITECTURE.md`, `docs/COMPARATIF_LLM.md`, `docs/RAPPORT_EXEMPLE.html` (sample report for the tour);
+- project tracking (French): `docs/POC_PLAN.md` (status and decisions), `docs/JOURNAL.md` (detailed history), `docs/archives/` (documents of past milestones);
+- Perspective API notes: `docs/perspective/`.
+
+## Install
 
 ```
 npm ci
 npm run gen:data
 ```
 
-`gen:data` génère les dossiers factices `data/fake/Simu 1` et `data/fake/Simu 2` (Parquet), à partir des CSV de `public/data/`.
+`gen:data` generates the fake simulations `data/fake/Simu 1` and `data/fake/Simu 2` (Parquet) from the CSV files of `public/data/`.
 
-Test de volume : `npm run gen:volume -- --out=C:\rte-volume` crée, hors du dépôt, `Simu 1` et `Simu 2` avec les petits fichiers, un Parquet de 20 Go et trois de 0,5 / 1 / 1,5 Go chacun (environ 46 Go, plusieurs heures ; reprise possible, options `--big-gb`, `--medium`, `--simus`).
+Volume dataset, outside the repository (about 1 hour per simulation):
 
-## Lancement
+```
+npm run gen:volume -- --out=C:\rte-volume
+npm run gen:year -- --out=C:\rte-volume
+```
 
-- `npm run dev` : backend (DuckDB, http://127.0.0.1:3001) et interface Vite (http://127.0.0.1:5173) ; ouvrir l'interface dans un navigateur.
-- `npm run dev:electron` : construit puis lance l'application Electron (backend dans le processus principal).
-- `node src/backend/cli.ts --static [dossier]` : backend seul servant l'interface construite (`npm run build` avant), sur un autre dossier de données si besoin.
+`gen:volume` writes the hourly views (one large Parquet per simulation, resumable, options `--big-gb`, `--simus`); `gen:year` computes the yearly views from them.
 
-## Empaquetage Windows
+## Run
 
-`npm run package` produit `release/Dashboard RTE-<version>-win.zip` : le décompresser et lancer `Dashboard RTE.exe`. Les données factices de `Simu 1` sont embarquées dans `resources/sample-data`.
+- `npm run dev`: backend (DuckDB, http://127.0.0.1:3001, WebSocket only) and Vite UI (http://127.0.0.1:5173); open the UI in a browser. The backend does not reload on change: restart it after editing `src/backend`.
+- `npm run dev:electron`: builds, then runs the Electron app (backend in the main process).
+- Second backend serving the built UI (`npm run build` first) on other data: `DASHBOARD_PORT=<port> node src/backend/cli.ts <data root> --static`.
+- Launch configurations (`.claude/launch.json`): `dev` (fake data), `dev-volume-test` (`C:\rte-volume-test`), `dev-volume` (`C:\rte-volume`), and static backends on ports 3101 and 3102.
 
-## Vérifications
+LLM provider in development: `.env.local` (`LLM_KIND`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`), or `.env.claude` for Claude. Both are ignored by git; never commit a key.
 
-`npm run typecheck` et `npm run lint`.
+## Package
+
+`npm run package` produces `release/Dashboard RTE-<version>-win.zip`: unzip it and run `Dashboard RTE.exe`. The zip embeds the fake `Simu 1` and `Simu 2` (`resources/sample-data`) and the client documents (`Documentation`).
+
+Environment variables of the exe:
+- `DASHBOARD_DATA_ROOT`: data root at startup;
+- `DASHBOARD_DUCKDB_MEMORY`, `DASHBOARD_DUCKDB_THREADS`: DuckDB limits;
+- `DASHBOARD_LLM_PROFILES`: local JSON file of preconfigured LLM providers, keys included (demo aid; never shipped, never committed; also read by `cli.ts`);
+- `DASHBOARD_SCREENSHOT` (`<file.png>`), `DASHBOARD_SCREENSHOT_DELAY`: take a screenshot, then quit.
+
+## Scripts
+
+- `scripts/probe-llm.mjs`: probes an LLM server (protocol, tool calling).
+- `scripts/check-exe-assistant.mjs`: drives the running exe through `/api` (`--demo`, `--prompts`).
+- `scripts/measure-volume.mjs`: volume test.
+- `scripts/render-diagram.mjs`: architecture diagram to PNG.
+
+## Checks
+
+`npm run typecheck` and `npm run lint`. There are no automated tests in the repository: feature tests are one-off Node scripts, described in `docs/JOURNAL.md`. A Perspective client under Node sends no `Origin` header: such scripts add `""` to the backend's `extraOrigins`.

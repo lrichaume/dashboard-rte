@@ -25,7 +25,7 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
   - Générer un gros Parquet avec `npm run gen:data -- --big-rows=N` (quelques centaines de millions de lignes, selon le disque disponible) et l'ajouter aux deux simus.
   - Mesurer le temps d'ouverture du dossier, l'affichage à plat et le défilement, un graphe groupé (`group_by`) sur la vue combinée Simu 1 + Simu 2, et plusieurs graphes dans un onglet.
   - Relever la mémoire du processus (`memory_limit` de DuckDB) et la taille du dossier temporaire.
-  - Consigner les résultats dans « Fait / décisions » (J2) et les comparer à `docs/etape3_resultats.md`.
+  - Consigner les résultats dans « Fait / décisions » (J2) et les comparer à `docs/archives/etape3_resultats.md`.
 
 ### J3-J4. Assistant (fait du 30/11 au 03/12, avec Qwen et Claude)
 - Panneau de discussion ; boucle de tool calling dans le backend ; écran de réglage du fournisseur (URL, modèle, clé ; jamais dans le code).
@@ -38,7 +38,7 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - Livré en plus : visite guidée, comparatif des LLM et document d'architecture, dans le dossier `Documentation` du zip.
 
 ## Reste à faire (état au 07/12)
-- **Version 0.3.0 (sessions enregistrées)** : testée par l'utilisatrice dans Electron le 07/12, retours corrigés, fusionnée dans `main`. Zip non reconstruit (à faire avant de la livrer). Document client `docs/PLAN_TEST.md` : plan de test de l'exe du 03/12, non mis à jour (historique).
+- **Version 0.3.0 (sessions enregistrées)** : testée par l'utilisatrice dans Electron le 07/12, retours corrigés, fusionnée dans `main`. Zip non reconstruit (à faire avant de la livrer). Document client `docs/archives/PLAN_TEST.md` : plan de test de l'exe du 03/12, non mis à jour (historique).
 - **Branches** (07/12) : on travaille sur `poc` ; `main` reçoit une fonctionnalité par avance rapide une fois testée et approuvée par l'utilisatrice ; `apprentissage` garde l'ancien `main` (apprentissage à la main).
 - **Lecture des fichiers CSV** : testée le 04/12 (voir « Test des fichiers CSV » en fin de document). Les CSV au format de `public/data` fonctionnent comme le Parquet. **Deux défauts à corriger** : CSV à virgule décimale (format Excel français), et type de `metric_value` déduit d'un échantillon (décimales arrondies sans erreur). Dans les deux cas, les valeurs de `metric_value` deviennent envoyables au LLM. Il faut aussi connaître le format exact des CSV du client.
 - Chez le client : vérifier son serveur Qwen 3.8 (appels d'outils, certificat), et la réaction de sa politique informatique à l'exe non signé (voir « Questions ouvertes »).
@@ -430,7 +430,7 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - LOAD `fr_node` sur la semaine : Simu 1 = 3,16 M (scénario 0) et 3,38 M (scénario 1) ; Simu 2 = 3,57 M et 3,83 M. Graphe vérifié dans le navigateur : 4 courbes distinctes.
 - Tests toujours verts sur ces données : écriture 38, lecture 31, expressions 52, plan B 61, onglets 14. L'exe embarque ces données (`resources/sample-data`) une fois reconstruit.
 
-**Test manuel de l'exe sur un PC personnel (03/12)** (plan : `docs/PLAN_TEST.md`)
+**Test manuel de l'exe sur un PC personnel (03/12)** (plan : `docs/archives/PLAN_TEST.md`)
 - Sans Node ni outils de développement. Alerte SmartScreen attendue, rien de l'antivirus. Démarrage instantané. Dates, filtre de date et mode hors ligne OK. Mémoire : 160 Mo au démarrage, 250 Mo avec un graphe, stable après la démo.
 - Assistant avec Claude : **toutes les demandes du plan réussies, aucun refus**. Démo en 31 s (22 actions, scénario 0 choisi et annoncé), suites de 4 à 30 s. « Belgique » : réponse sans graphe (lieu absent). « Les prix » : choix de `MGR_PRICE` annoncé. Modification manuelle conservée, et signalée par l'assistant. Onglet vide réutilisé. Stop propre. Coût : **environ 1,16 $** pour ces tests à la main (1,70 $ sur la journée, avec les essais du matin).
 - « All simus » visible dès qu'une seule simu est ouverte : **voulu** (un graphe sur une table combinée reste valable quand on ferme l'autre simu). Le plan de test était faux sur ce point et a été corrigé.
@@ -1024,3 +1024,20 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 - **Correction** (`hybridHandler.ts`, vues à plat seulement) : `viewSize` compte au plus `FLAT_ROW_CAP + 1` lignes (`SELECT COUNT(*) FROM (SELECT 1 FROM vue LIMIT …)`) et renvoie au plus `FLAT_ROW_CAP` = 100 millions. Le comptage s'arrête au plafond : il ne parcourt plus tout le fichier. Vues groupées, filtres et graphes inchangés ; une vue filtrée sous le plafond garde son vrai nombre de lignes. L'essai du 30/11 (plafond du compte à 2 milliards, sans effet) portait sur un plafond trop haut.
 - **Vérifié** dans le navigateur (backend `--static` sur `C:\rte-volume`, config de lancement `static-3102-volume`, à côté d'un autre serveur de dev) : `view_hour_big` de Simu 1 (7 milliards de lignes) affiche ses premières lignes ; compteur « 100 000 000 (4 294 967 295) ». Typecheck et lint passent.
 - **Non vérifié** : table combinée, exe (non reconstruit le matin de la démo, pour ne pas écraser `release\win-unpacked` utilisé par le lanceur). Visite guidée inchangée : elle utilise les petites données factices.
+
+## Tri sur une colonne de `group_by` : courbe en zigzag (11/12)
+- **Défaut** (visite guidée, étapes 3 et 4) : tri par `view_date` dans la grille à plat, puis `group_by view_date` en courbe : les points sortent dans le désordre (83 inversions sur 168). Contourné jusqu'ici dans la visite par un 3ᵉ clic qui retire le tri.
+- **Cause** (configuration reçue par le backend, puis SQL rejoué dans DuckDB) : dans la grille, le viewer donne à `view_date` l'agrégat `count` (défaut d'une date). Avec `group_by view_date`, le générateur SQL trie les groupes par `count("view_date")`, identique pour chaque heure ; en `group_rollup_mode: "flat"` (celui de nos courbes), rien ne départage les égalités. Sans agrégat, il trie par `any_value("view_date")`, c'est-à-dire par la date. Avec un `split_by`, même défaut (87 inversions), et sans agrégat le générateur écrit `sum(any_value(date))`, refusé par DuckDB.
+- **Correction** (`hybridHandler.ts`, `withGroupSort`) : pour un tri sur une colonne de `group_by` non affichée, le handler retire l'agrégat de cette colonne de la configuration qu'il passe au générateur ; avec un `split_by`, il retire ce tri (groupes en ordre croissant). La configuration du viewer n'est pas modifiée.
+- **Vérifié** dans le navigateur (données factices, Simu 1, étapes 3 et 4 rejouées par `restore()`, ordre lu par `view.to_columns()`) : croissant 0 inversion, décroissant entièrement décroissant, `count` imposé en `flat` 0 inversion, `split_by` croissant, `rollup` croissant ; tri par `metric_value` inchangé. Typecheck et lint. **Non vérifié** : exe (à reconstruire), jeu de volume. Visite inchangée (le 3ᵉ clic reste sans effet gênant).
+
+## Rangement des documents (11/12)
+- **Besoin** (utilisatrice) : trop de documents, on s'y perd.
+- **Archivés** dans `docs/archives/` : `DEMO_11_12.md` (démo passée), `PLAN_TEST.md` (test de l'exe du 03/12, périmé), `etape3_resultats.md` (mesures du 27/11 qui ont décidé l'architecture, reprises dans `ARCHITECTURE.md`). Liens mis à jour (CLAUDE.md, journal).
+- **`POC_PLAN.md` raccourci** : état au 11/12, reste à faire avant et après la livraison ; outils de développement déplacés dans le `README.md`, réécrit en anglais (règle de CLAUDE.md) avec la liste des documents.
+- **Retiré du plan, gardé ici** :
+  - préparation de la démo du 11/12 : plan de la semaine (07 : données de volume réalistes ; 09 : fonctionnalités avancées testées ; 10 : fichier joint, exe 0.4.0, profils LLM de démo) ; fil de la démo (volume, rapport joint dont l'assistant refait une section, aperçu, annulation, tokens, session, feuille de route ; arguments pour DIA² : LLM interne, garde-fous, coût mesuré, outil général) ;
+  - retours de la cliente (10/12) : exe 0.2.1 lancé sur son poste (SmartScreen sans conséquence), branché sans difficulté sur leur LLM ; données factices sur une semaine prises pour un défaut de l'outil ;
+  - essais du 07/12 (Qwen, `C:\rte-volume-test`) : production mensuelle par filière et défaillance réussies ; puissance et énergie confondues (consigne complétée le 10/12) ;
+  - banc des graphes du rapport (09-10/12) : 20 sur 82 avant les corrections, 56 sur 82 après ; première section entière variable avec Qwen, d'où la décision du 10/12 de ne plus ajuster l'assistant à Qwen.
+- **Démo du 11/12** : bien passée, DIA² intéressée, le projet continue ; débriefing avec la cliente le même jour (nouveaux points, à traiter après la livraison de la 0.4.0).

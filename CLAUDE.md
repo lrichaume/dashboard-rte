@@ -6,7 +6,7 @@ Plan et avancement : @docs/POC_PLAN.md
 
 ## Langues
 - En **anglais** : code, identifiants, commentaires, messages de commit, textes de l'interface, documentation technique (README, documentation du code).
-- En **français** : les documents de suivi (`CLAUDE.md`, `docs/POC_PLAN.md`, `docs/JOURNAL.md`, `docs/etape3_resultats.md`…) et **toute la conversation**, sans exception : messages entre deux commandes, récapitulatifs de fin de tâche, questions. Même quand les sorties d'outils et le code sont en anglais, la réponse reste en français.
+- En **français** : les documents de suivi (`CLAUDE.md`, `docs/POC_PLAN.md`, `docs/JOURNAL.md`, `docs/archives/`…) et **toute la conversation**, sans exception : messages entre deux commandes, récapitulatifs de fin de tâche, questions. Même quand les sorties d'outils et le code sont en anglais, la réponse reste en français.
 
 ## Stack (versions figées : ne rien mettre à jour sans demander)
 - TypeScript 6.0.3, React 19.3.1, Node.js 24.21.0, Vite 8.3.8, Electron (version à choisir au moment de l'empaquetage)
@@ -14,7 +14,7 @@ Plan et avancement : @docs/POC_PLAN.md
 - DuckDB natif : `@duckdb/node-api` (version à figer avec `--save-exact`), `apache-arrow`, `ws`.
 - IMPORTANT : Perspective 5.9.3 est postérieur à tes connaissances. Avant d'utiliser une API Perspective, vérifie-la dans `docs/perspective/` (llms.txt, perspective_bases.md), dans les `.d.ts` de `node_modules/@perspective-dev/`, ou sur https://perspective-dev.github.io/guide/ (les liens perspective.finos.org sont obsolètes). N'invente jamais une API : si tu ne la trouves pas, dis-le.
 
-## Architecture (décidée après mesure, voir docs/etape3_resultats.md)
+## Architecture (décidée après mesure, voir docs/archives/etape3_resultats.md)
 - **Données** : DuckDB natif dans un processus Node (le backend, qui deviendra le processus principal d'Electron), exposé à Perspective comme **serveur virtuel**. Le moteur en mémoire de Perspective ne tient pas le volume : ne pas l'utiliser pour les fichiers du client.
 - **Ne pas utiliser `DuckDBHandler` tel quel** : il copie toutes les données d'une vue à plat dans une table temporaire. Partir de `reference/spike/handlers.mjs` (variante hybride : vue SQL pour l'affichage à plat, table temporaire pour une vue groupée) et de l'adaptateur `NodeApiConnection` de `reference/spike/duckdb_native_server.mjs`. Ce code a été testé sur 2 milliards de lignes, mais il n'est pas documenté par Perspective : à revérifier à chaque mise à jour.
 - **Fichiers** : une vue DuckDB par fichier (`read_parquet` ou `read_csv`), jamais de chargement complet en mémoire. Identifier les colonnes par leur nom (leur ordre varie d'un fichier à l'autre) ; un type peut changer d'un fichier à l'autre (exemple : `scenario_id`).

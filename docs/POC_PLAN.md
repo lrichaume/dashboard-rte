@@ -2,24 +2,14 @@
 
 État, décisions en vigueur et reste à faire, en bref. Le détail de chaque fonctionnalité (essais, mesures, vérifications, défauts corrigés) est dans `docs/JOURNAL.md`.
 
-## État (10/12)
+## État (11/12)
 - **0.2.1 livrée** au client le 04/12 (zip avec le dossier `Documentation` : mode d'emploi, visite guidée, architecture, comparatif des LLM).
-- **0.3.0 : sessions enregistrées**, testée et approuvée par l'utilisatrice, fusionnée dans `main`. Zip non reconstruit.
-- **0.4.0 sur `poc`** : annuler / rétablir, aperçu de l'assistant, compteur de tokens et chat agrandissable, **testés et approuvés** par l'utilisatrice le 09/12, avec les corrections du jour (graphe vide après un déplacement de rangée, barre d'onglets, largeur du panneau et taille de la fenêtre gardées). Fusion dans `main` : par l'utilisatrice. **Fichier joint** (10/12) fait sur `poc`, vérifié avec Qwen, **à tester par l'utilisatrice** (visite, partie D).
-- **Prochaine échéance : démo le vendredi 11/12 à 10 h 30**, devant la branche DIA² de RTE (déploiement de l'IA), qui décide de la suite du projet. Pilotée par l'utilisatrice, avec Qwen 3.6 (Claude possible : environ 15 $ de crédit), sur le **jeu de volume** (`C:\rte-volume`). Livraison ensuite en **0.4.0**.
-- **Déroulé final de la démo** (répétition du 10/12) : `docs/DEMO_11_12.md`.
-- **Retours de la cliente (10/12)** : exe 0.2.1 lancé sur son poste (SmartScreen sans conséquence), branché sans difficulté sur leur LLM ; surprise par les données factices sur une semaine (crues un défaut de l'outil). Démo à distance ; qui présente les slides : à décider.
-- **Fil de la démo** : volume rapide ; « voici notre rapport » (HTML R Markdown d'exemple, hors dépôt : `..\..\RapportHTML\RapportHTML\Rapport analyse MonEtude.html`) joint, l'assistant en refait une section sur nos données ; aperçu, correction, validation ; annulation ; compteur de tokens ; session ; feuille de route. Arguments pour DIA² : LLM interne, garde-fous, coût mesuré, outil général.
-- **Plan de la semaine** (une session par fonctionnalité, l'une après l'autre) :
-  - lundi 07 : données de volume réalistes (saisons, profils, prix, défaillance rare) et régénération ; essai de graphes du rapport avec Qwen ; Qwen 3.6 et les images ;
-  - mercredi 09 : fait (fonctionnalités avancées au 07/12, testées le 09/12) ;
-  - jeudi 10 : fichier joint fait (pas d'image : décision de l'utilisatrice) ; exe 0.4.0 reconstruit (contrôle `/api` : démo d'origine en 22 s avec Qwen) ; **profils LLM de démo** faits ; reste la répétition complète.
-  - Après la démo : bibliothèque de graphes (« skills » tirés des rapports et du Bilan prévisionnel) ; comparaison avant/après de l'aperçu.
-- **Graphes du rapport refaits un par un** (09-10/12, Qwen, `C:\rte-volume`, 41 graphes faisables × 2 essais, banc hors dépôt) : **20 sur 82 avant les corrections, 56 sur 82 après** ; démo et suites de non-régression inchangées. Restent : LOAD au lieu de DEMAND_BY_TECHNOLOGY, courbes au lieu de barres pour les échanges, un emballement (57 appels refusés). **Première section entière** (essai de l'utilisatrice et 2 rejeux, 10/12) : variable avec Qwen (table d'une semaine, `view_hour_big` sans filtre ni division, ou `view_year_area` juste ; graphe vide ou en double laissé, libellés bruts, réponse vide) : décision de l'utilisatrice (10/12) : **on arrête d'ajuster l'assistant à Qwen** ; cette partie de la démo se fera avec Claude si besoin.
-- **Rapport d'exemple** (59 graphes Plotly, 11 tableaux) : environ 45 graphes faisables (barres par pays ou filière, profils mois/heure, saisons, heatmaps, séries). Impossibles aujourd'hui : monotones, épisodes par durée, quantiles (fonctions de fenêtre) ; absents des sorties (non reproduits, accord de la cliente) : capacités installées, modulation nucléaire ; besoin d'une jointure entre vues : les 3 graphes d'échanges en défaillance (voir « Tables croisées »).
+- **0.4.0 en préparation sur `poc`**, livraison visée le **lundi 14/12**. Elle comprend la 0.3.0 (sessions), jamais livrée seule. Fonctionnalités testées par l'utilisatrice ; corrections du 11/12 : premières lignes d'une très grande table, tri sur une colonne de `group_by`. Fusion dans `main` par l'utilisatrice quand la 0.4.0 est prête.
+- **Démo du 11/12 devant DIA²** (RTE, déploiement de l'IA) : bien passée, **le projet continue**. Débriefing avec la cliente le 11/12 : nouveaux points, à traiter après la livraison. Préparation de la démo : `docs/archives/DEMO_11_12.md`.
+- **Rapport d'exemple de la cliente** (HTML R Markdown, hors dépôt : `..\..\RapportHTML\RapportHTML\Rapport analyse MonEtude.html` ; 59 graphes Plotly, 11 tableaux) : environ 45 graphes faisables. Impossibles : jointure entre deux tables (3 graphes d'échanges en défaillance), monotones, épisodes par durée, quantiles (cause et piste : `ARCHITECTURE.md`, section 4.2) ; absents des sorties : capacités installées, modulation nucléaire.
 - **Correspondances (cliente, 07/12)** : `FLOW_LIN` de `xx_yy_link` positif de xx vers yy. H2 : `p2g` = électrolyse, `gas` = imports bateau (d'autres imports seraient d'autres `fe_type`, clusters thermiques), `long_term_storage` = stockage long terme, `echanges` = importations (production) ou exportations (consommation), `consoelec` = consommation des centrales à H2, `load` = usages propres, `UNSP_ENRG` = énergie non distribuée, `SPIL_ENRG` = énergie non évacuée ; zones court terme traitées comme les long terme.
-- **Essais du 07/12** (Qwen, jeu d'essai `C:\rte-volume-test`, config de lancement `dev-volume-test`) : production mensuelle par filière et défaillance (profil mensuel, heatmap mois × heure) réussies. Qwen confond puissance et énergie (moyenne de MW au lieu de somme / nombre de scénarios) : consigne complétée le 10/12 (section « Scenarios »). **Le serveur Qwen refuse les images** (« At most 0 image(s) ») : images seulement avec Claude, sauf réglage du serveur. Contexte du serveur Qwen : **100k tokens** (collègue qui l'a installé, 10/12) ; jamais d'erreur de dépassement vue (12 à 15k tokens par appel en usage courant).
-- Jeu de volume réaliste généré et vérifié, en place dans `C:\rte-volume` (7,05 milliards de lignes et 1 220 scénarios par simu, 18 Go par simu, environ 1 h par simu ; l'ancien est supprimé). Vues `view_hour_link` (4 liens) et `view_hour_area_h2` (3 zones LT) sur un an avec les mêmes scénarios ; la France importe pendant ses heures de défaillance. Vues `view_year_area`, `view_year_link` et `view_year_area_h2` **calculées depuis les vues horaires** (10/12, `npm run gen:year`) : somme sur l'année (moyenne pour MRG_PRICE et H_LEV) puis exp/std/min/max sur les scénarios. Autres vues (`view_day_area`, `view_hour_area`, `*_thermal`, `view_year_multiple_breakdown`) : copies des petites données factices, sans lien avec le volume.
+- **Jeu de volume** dans `C:\rte-volume` (7,05 milliards de lignes et 1 220 scénarios par simu, 18 Go par simu). Vues horaires sur un an (`view_hour_big`, `view_hour_link`, `view_hour_area_h2`) ; vues annuelles calculées depuis elles (`npm run gen:year`) ; autres vues : copies des petites données factices.
+- **Serveur Qwen interne** : contexte de 100k tokens, refuse les images (« At most 0 image(s) »). Décision du 10/12 : on n'ajuste plus l'assistant à Qwen.
 - Scénario de démo d'origine (réussi avec Qwen et Claude, dans l'exe) :
   > « Charge-moi le dossier Simu 1 et le dossier Simu 2, et crée-moi un onglet par pays avec, dans chaque onglet, la consommation (metric_id = load) pour les deux simus. »
 
@@ -28,16 +18,19 @@
 - **0.2.0** : blocs de texte (Markdown restreint) ; placement au-dessus et en dessous d'un bloc par l'assistant.
 - **0.2.1** : hauteur automatique des textes ; « Fit to window height » et « Fit to content » ; axe vertical des heatmaps en texte ; correction d'une fuite indirecte (avertissement de mélange).
 - **0.3.0** : sessions `.rtedash` (menu Session, Ctrl+S, description modifiable), partagées avec les dossiers de simulation.
-- **0.4.0** (en cours ; ces fonctionnalités testées) : annuler / rétablir (`↶` `↷`, Ctrl+Z, Ctrl+Y) ; aperçu des modifications de l'assistant (bandeau Validate / Reject) ; compteur de tokens (par demande et par conversation) ; panneau de l'assistant redimensionnable, élargi (`⤢`) ou replié (`»`). Non encore testé par l'utilisatrice : fichier joint (📎 ou glisser-déposer), plan à valider, réponses de l'assistant en Markdown (tableaux compris, aussi dans les blocs de texte).
+- **0.4.0** : annuler / rétablir (`↶` `↷`, Ctrl+Z, Ctrl+Y) ; aperçu des modifications de l'assistant (bandeau Validate / Reject) ; compteur de tokens ; panneau de l'assistant redimensionnable, élargi (`⤢`) ou replié (`»`) ; fichier joint (📎 ou glisser-déposer) avec plan à valider pour un rapport ; réponses en Markdown ; premières lignes d'une très grande table.
 
 ## Reste à faire
-- **Visite guidée réordonnée** (11/12, 26 étapes) et rejouée avec Qwen dans le navigateur (parties A à D ; sessions, étapes 9, 25 et 26, non rejouées : Electron seulement) ; rapport fictif `docs/RAPPORT_EXEMPLE.html` (2 graphes) pour l'étape 24, copié dans `Documentation`. À faire par l'utilisatrice dans l'exe.
-- **Tri sur une colonne de `group_by`** (exemple : tri par `view_date` resté de l'étape 3, puis `group_by view_date`) : courbe en zigzag. Contourné dans la visite (3ᵉ clic qui retire le tri) ; cause probable : ordre des groupes à égalité non garanti par le SQL du générateur standard. À corriger.
-- **Exe à reconstruire** avec les premières lignes d'une grande table (11/12, essayé dans le navigateur seulement) : vérifier dans l'exe, table combinée comprise.
-- Zip à livrer après la démo en 0.4.0 (sessions comprises) ; mettre sa date dans la section « Versions » du mode d'emploi.
-- `docs/PLAN_TEST.md` : plan de test interne de l'exe du 03/12, non mis à jour (il dit encore que rien n'est sauvegardé). À refaire si l'exe est retesté avant la démo.
-- **CSV : deux défauts non corrigés** (voir « Problèmes connus »). Il faut aussi connaître le format exact des CSV du client.
-- Chez le client : exe et connexion au LLM vérifiés par la cliente (10/12) ; reste à voir la qualité des appels d'outils de leur modèle sur une vraie demande.
+**Avant la livraison de la 0.4.0**
+- Reconstruire l'exe, puis y vérifier les corrections du 11/12 : premières lignes d'une très grande table (table combinée comprise), tri sur une colonne de `group_by`.
+- Visite guidée complète rejouée par l'utilisatrice dans l'exe (lundi 14/12 au matin), sessions comprises (étapes 9, 25 et 26, jamais rejouées).
+- Mode d'emploi, section « Versions » : date de livraison de la 0.4.0, et ligne 0.3.0 fondue dans la 0.4.0. Puis le zip.
+- Fusion de `poc` dans `main` (utilisatrice).
+
+**Après la livraison**
+- Points du débriefing de la cliente (11/12).
+- **CSV : deux défauts non corrigés** (voir « Problèmes connus ») ; connaître le format exact des CSV du client.
+- Qualité des appels d'outils du modèle du client sur une vraie demande (exe et connexion déjà vérifiés par la cliente le 10/12).
 
 ### Évolutions possibles
 - Session utilisée comme modèle : correspondance de dossiers à l'ouverture (« Simu 1 → Simu 3 »).
@@ -87,6 +80,7 @@
 - **Filtres de date** : le viewer envoie des millisecondes ; le handler les convertit en texte UTC.
 - **Min/max des barres d'un Datagrid avec `split_by`** : calculé par le handler sur les colonnes scindées (`viewGetMinMax`).
 - **Fenêtres** : Perspective les calcule avant les filtres ; le backend ajoute à `partition_by` les colonnes filtrées par `==` et celles de `group_by`/`split_by`.
+- **Tri sur une colonne de `group_by` non affichée** : le générateur trie les groupes par l'agrégat de la colonne (`count` par défaut pour une date : ordre arbitraire). Le handler retire cet agrégat ; avec un `split_by`, il retire le tri (`withGroupSort`).
 - `filter_op: "or"` est ignoré par le générateur SQL (il fait un ET) ; `group_rollup_mode: "total"` échoue avec un `group_by`. L'agrégat par défaut d'un `group_by` n'est pas une somme : toujours le préciser.
 - Format de nombre : `notation: "compact"` exige `compactDisplay`, et une seule borne de décimales peut donner une paire invalide (le backend complète).
 - **Viewer** : il émet sa configuration complétée par ses défauts après `restore()`. `ChartBlock` ignore les événements pendant `restore()`, puis l'envoie en `update_chart` avec `baseline: true`, qui ne compte pas comme une modification de session. Une modification venant du viewer porte sa révision : refusée si le graphe a changé depuis. Événements d'un viewer démonté ignorés.
@@ -132,12 +126,7 @@ Depuis la connexion par vue, une série lancée pendant un gros `group_by` répo
 **Assistant** : démo en 30 à 56 s (Qwen, selon la charge du serveur) et 31 à 35 s (Claude), environ 0,20 $ la démo avec Claude ; suites de 4 à 30 s.
 
 ## Outils de développement et de test
-- Configurations de lancement `dev` (données factices), `dev-volume-test` (`C:\rte-volume-test`) et `dev-volume` (`C:\rte-volume`).
-- `npm run dev` (navigateur, backend sans rechargement automatique : le relancer après une modification du backend), `npm run dev:electron`, `npm run package`, `npm run gen:data`, `npm run gen:volume -- --out=<racine>`, puis `npm run gen:year -- --out=<racine>`.
-- Fournisseur en dev : `.env.local` (`LLM_KIND`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`) ; `.env.claude` pour Claude. Ignorés par git.
-- Variables de l'exe : `DASHBOARD_DATA_ROOT`, `DASHBOARD_LLM_PROFILES` (aussi pour `cli.ts`), `DASHBOARD_DUCKDB_MEMORY`, `DASHBOARD_DUCKDB_THREADS`, `DASHBOARD_SCREENSHOT` (capture puis fermeture ; échoue parfois avec `UnknownVizError`, problème de session Windows réglé par un redémarrage), `DASHBOARD_SCREENSHOT_DELAY`. Backend de dev : `DASHBOARD_PORT=<port> node src/backend/cli.ts <racine> --static` pour un second backend.
-- Scripts : `scripts/probe-llm.mjs` (sonde d'un serveur LLM), `scripts/check-exe-assistant.mjs` (pilote l'exe par `/api`, avec `--demo` et `--prompts`), `scripts/measure-volume.mjs` (test de volume), `scripts/render-diagram.mjs` (schéma d'architecture en PNG).
-- Les tests Node des fonctionnalités sont des scripts **hors dépôt** (non conservés) : leur contenu est décrit dans le journal. Pas de tests automatisés dans le dépôt.
-- Le client Perspective sous Node n'envoie pas d'en-tête `Origin` : les tests ajoutent `""` à `extraOrigins`.
-- Session d'exemple : `data/fake/Démo sessions.rtedash` (hors dépôt).
+- Commandes, configurations de lancement, variables de l'exe et scripts : `README.md`.
+- **Pas de tests automatisés dans le dépôt** : les tests de chaque fonctionnalité sont des scripts Node hors dépôt, décrits dans le journal ; la non-régression de l'assistant se vérifie par `scripts/check-exe-assistant.mjs` (démo et suites de demandes).
+- Session d'exemple : `data/fake/Démo sessions.rtedash` (hors dépôt). Démo : `C:\rte-demo\Lancer la démo.cmd` et `llm-profiles.json`.
 - Git : sur ce poste, `-c http.sslBackend=schannel` pour joindre GitHub.
