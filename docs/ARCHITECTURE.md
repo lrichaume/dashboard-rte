@@ -268,7 +268,7 @@ Les valeurs des simulations ne quittent jamais le poste : le LLM ne voit que la 
 ## 9. Points d'attention techniques
 
 - **Interfaces non documentées de Perspective** : l'adaptateur entre `@duckdb/node-api` et le handler DuckDB de Perspective, et le handler hybride, s'appuient sur des éléments internes (générateur SQL, `VirtualServer` du module WebAssembly). Ils sont à revérifier à chaque mise à jour de Perspective : d'où les versions figées.
-- **Limites héritées de Perspective** : nombre de lignes plafonné à 2³²−1 dans la grille à plat (un fichier de plusieurs milliards de lignes ne s'affiche à plat qu'une fois filtré) ; défilement lointain lent (`LIMIT/OFFSET`) ; filtre « OU » ignoré par le générateur SQL ; infobulles de la heatmap absentes avec un axe vertical numérique (contourné par l'assistant).
+- **Limites héritées de Perspective** : la grille à plat ne s'affiche pas au-delà de quelques milliards de lignes : le backend annonce au plus 100 millions de lignes, et la grille montre les premières ; défilement lointain lent (`LIMIT/OFFSET`) ; filtre « OU » ignoré par le générateur SQL ; infobulles de la heatmap absentes avec un axe vertical numérique (contourné par l'assistant).
 - **Non fait dans le POC** : signature de l'exécutable, tests automatisés intégrés à la construction (les vérifications sont des scripts Node lancés à la main).
 - **Développement** : `npm run dev` (moteur et interface dans un navigateur), `npm run dev:electron`, `npm run package` (zip Windows), `npm run typecheck`, `npm run lint`, `npm run gen:data` (données factices).
 

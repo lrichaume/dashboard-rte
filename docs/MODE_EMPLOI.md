@@ -167,7 +167,7 @@ Le LLM reçoit la structure des données (noms des tables et des colonnes, codes
 - Une session ne garde ni les réglages de l'assistant, ni la conversation. Les sessions ne peuvent pas être ouvertes par l'assistant.
 - Une colonne calculée créée à la main avec une fonction hors de la liste autorisée est retirée quand la session est rouverte (le message le signale).
 - Les dates et heures sont affichées telles qu'elles sont stockées dans les fichiers, sans conversion de fuseau horaire.
-- Une table de plus de 4 milliards de lignes reste vide en affichage « tableau » à plat : la filtrer (ou utiliser un graphe) avant de l'afficher. Le défilement loin dans une très grande table est lent.
+- En affichage « tableau » à plat, une très grande table ne montre que ses **100 premiers millions de lignes**, assez pour voir sa structure. Le compteur en haut du graphe affiche alors « 100 000 000 », suivi entre parenthèses de la taille de la table, elle-même plafonnée à 4 294 967 295 par Perspective. Les filtres, regroupements et graphes portent toujours sur toutes les lignes. Le défilement loin dans une très grande table est lent.
 - Les regroupements sur des milliards de lignes prennent de quelques secondes à environ une minute ; les autres graphes restent utilisables pendant ce temps.
 - Un filtre « A ou B » sur deux colonnes différentes n'est pas possible dans la configuration des graphes (utiliser une liste de valeurs `in` sur une colonne, ou une colonne calculée).
 - Une couleur se règle par colonne, pas par courbe : pour une couleur par simulation, l'assistant réorganise le graphe (une colonne calculée par simulation).

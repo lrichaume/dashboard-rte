@@ -33,6 +33,7 @@
 ## Reste à faire
 - **Visite guidée réordonnée** (11/12, 26 étapes) et rejouée avec Qwen dans le navigateur (parties A à D ; sessions, étapes 9, 25 et 26, non rejouées : Electron seulement) ; rapport fictif `docs/RAPPORT_EXEMPLE.html` (2 graphes) pour l'étape 24, copié dans `Documentation`. À faire par l'utilisatrice dans l'exe.
 - **Tri sur une colonne de `group_by`** (exemple : tri par `view_date` resté de l'étape 3, puis `group_by view_date`) : courbe en zigzag. Contourné dans la visite (3ᵉ clic qui retire le tri) ; cause probable : ordre des groupes à égalité non garanti par le SQL du générateur standard. À corriger.
+- **Exe à reconstruire** avec les premières lignes d'une grande table (11/12, essayé dans le navigateur seulement) : vérifier dans l'exe, table combinée comprise.
 - Zip à livrer après la démo en 0.4.0 (sessions comprises) ; mettre sa date dans la section « Versions » du mode d'emploi.
 - `docs/PLAN_TEST.md` : plan de test interne de l'exe du 03/12, non mis à jour (il dit encore que rien n'est sauvegardé). À refaire si l'exe est retesté avant la démo.
 - **CSV : deux défauts non corrigés** (voir « Problèmes connus »). Il faut aussi connaître le format exact des CSV du client.
@@ -81,7 +82,7 @@
 
 ## Pièges techniques (à relire avant de toucher au code concerné)
 - **Une connexion DuckDB par vue Perspective** (`hybridHandler.ts`) : une connexion exécute ses requêtes une par une, et une seule connexion bloquait tous les graphes. Fermer une connexion qui a encore une requête en file provoque des `bad_weak_ptr` : les appels en cours sont suivis vue par vue.
-- Le handler hybride et l'adaptateur `NodeApiConnection` s'appuient sur des **interfaces non documentées** de Perspective : à revérifier à chaque mise à jour. Vues à plat en `TEMPORARY VIEW`.
+- Le handler hybride et l'adaptateur `NodeApiConnection` s'appuient sur des **interfaces non documentées** de Perspective : à revérifier à chaque mise à jour. Vues à plat en `TEMPORARY VIEW`, `viewSize` plafonné à 100 millions (`FLAT_ROW_CAP`).
 - Nos tables n'ont pas de `rowid` : le générateur SQL « unordered » sert aux vues avec fenêtre, aux vues avec `split_by` sans `group_by` et aux essais à blanc (`tableDescribe`) ; le générateur standard seulement aux vues groupées sans fenêtre.
 - **Filtres de date** : le viewer envoie des millisecondes ; le handler les convertit en texte UTC.
 - **Min/max des barres d'un Datagrid avec `split_by`** : calculé par le handler sur les colonnes scindées (`viewGetMinMax`).
@@ -102,7 +103,7 @@
 - **CSV à virgule décimale** (format Excel français) : `metric_value` lue comme du texte, pour toutes les simus de la table combinée, et alors envoyable au LLM par `distinct_values`.
 - **CSV dont le type est déduit d'un échantillon** : entiers au début puis décimales → BIGINT, décimales arrondies sans erreur, colonne traitée comme une dimension.
 - Gros CSV : relu en entier à chaque requête (Parquet conseillé).
-- Grille à plat vide au-delà de 2³² lignes, taille plafonnée à 2³²−1 ; défilement lointain lent (`LIMIT/OFFSET`). Filtrer avant d'afficher à plat.
+- Grille à plat : seulement les 100 premiers millions de lignes (plafond du backend, 11/12 : au-delà de quelques milliards, la grille restait vide) ; taille de table affichée plafonnée à 2³²−1 ; défilement lointain lent (`LIMIT/OFFSET`).
 - Heatmap : infobulles absentes avec un axe vertical numérique (l'assistant écrit l'axe en texte ; limite notée dans le mode d'emploi pour les heatmaps faites à la main).
 - Couleur réglable par colonne, pas par série d'un `split_by` (contourné par une colonne calculée par simu).
 - Qwen confond parfois puissance et énergie, et peut deviner une valeur de filtre (graphe vide, désormais signalé par un avertissement) ; moyenne sur les scénarios vérifiée sur deux demandes seulement.

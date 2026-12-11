@@ -73,6 +73,9 @@ function makeUnorderedHandler(conn: SqlConnection): H {
   return h;
 }
 
+/** Largest row count reported for a flat view (a 154-million-row file displays fine, 6.75 billion does not). */
+const FLAT_ROW_CAP = 100_000_000;
+
 function makeViewHandler(conn: SqlConnection): H {
   const h = makeStockHandler(conn);
   const internals = h as unknown as Internals;
@@ -92,6 +95,12 @@ function makeViewHandler(conn: SqlConnection): H {
   h.viewColumnSize = async (viewId: string) => {
     const t = await conn.query(`SELECT * FROM ${internals.sqlBuilder.quoteEntity(viewId)} LIMIT 0`);
     return t.schema.fields.filter((f) => !f.name.startsWith("__")).length;
+  };
+  // The Datagrid stays empty for a flat view of several billion rows (it counts them but never asks for data):
+  // the reported size is capped, so the grid shows the first rows. Filters and groupings still see every row.
+  h.viewSize = async (viewId: string) => {
+    const t = await conn.query(`SELECT COUNT(*) AS n FROM (SELECT 1 FROM ${internals.sqlBuilder.quoteEntity(viewId)} LIMIT ${FLAT_ROW_CAP + 1})`);
+    return Math.min(Number(t.getChildAt(0)?.get(0) ?? 0), FLAT_ROW_CAP);
   };
   // the SQL builder emits DROP TABLE, invalid for a view
   h.viewDelete = async (viewId: string) => {
