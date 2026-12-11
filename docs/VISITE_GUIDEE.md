@@ -41,9 +41,9 @@ Cliquer sur **Open** devant `Simu 1`, puis devant `Simu 2`.
 
 Cliquer sur la table `view_hour_area` de `Simu 1`.
 
-Cliquer ensuite sur l'en-tête de la colonne `view_date` pour trier le tableau par date (du plus récent au plus ancien), puis une seconde fois (du plus ancien au plus récent).
+Cliquer ensuite sur l'en-tête de la colonne `view_date` pour trier le tableau par date (du plus récent au plus ancien), puis une deuxième fois (du plus ancien au plus récent), puis une troisième fois pour retirer le tri.
 
-**Attendu** : un onglet « Tab 1 » est créé, avec un tableau des données. Après le premier clic, la première ligne affiche la date **07/01/2026 23:00:00** ; après le second, **01/01/2026 00:00:00**.
+**Attendu** : un onglet « Tab 1 » est créé, avec un tableau des données. Après le premier clic, la première ligne affiche la date **07/01/2026 23:00:00** ; après le deuxième, **01/01/2026 00:00:00** ; après le troisième, la flèche de tri disparaît de l'en-tête.
 
 - [ ] Fait
 - Remarques :
@@ -149,6 +149,11 @@ Configurer le fournisseur LLM (lien **Settings** du panneau Assistant, voir le m
 
 Pendant une demande, chaque action de l'assistant s'affiche dans la discussion (✓ réussie, ✗ refusée, avec la raison), et les onglets et graphes apparaissent au fur et à mesure. Le bouton **Stop** interrompt la demande en cours ; le lien **New** démarre une nouvelle conversation (les onglets restent). Une demande très longue s'interrompt d'elle-même tous les 30 échanges avec le modèle pour vous demander **Continue** ou **Stop**.
 
+Quelques conseils pour cette partie :
+- **Vérifier chaque résultat** avant de le valider : l'assistant peut se tromper (par exemple garder une valeur par heure alors qu'on a demandé une valeur par jour). Il suffit alors de lui dire ce qui ne va pas (« l'axe X est encore par heure ») ou de cliquer sur **Reject** et de reformuler.
+- Les demandes nomment l'onglet visé (« dans l'onglet de la France (fr_node) ») : au fil de la visite, plusieurs graphes parlent de la France, et « le graphe de la France » deviendrait ambigu.
+- La conversation s'allonge à chaque demande, et chaque appel au modèle la renvoie en entier : les demandes deviennent plus lentes (et plus chères avec Claude). Cliquer sur **New** au début des étapes 13, 16 et 20 : les étapes suivantes ne dépendent pas de la conversation.
+
 ### 10. La demande de démonstration
 
 > Charge-moi le dossier Simu 1 et le dossier Simu 2, et crée-moi un onglet par pays avec, dans chaque onglet, la consommation (metric_id = load) pour les deux simus.
@@ -173,7 +178,7 @@ Vérifier sur un ou deux onglets que le code du titre correspond bien au filtre 
 4. Cliquer sur **Validate**.
 
 **Attendu** :
-1. Les graphes changent ; le bandeau reste et cumule les deux demandes.
+1. Les graphes changent ; le bandeau reste ouvert (il compte toujours « 7 tabs added » : des onglets ajoutés puis modifiés restent des ajouts).
 2. Le tableau de bord redevient celui d'avant la première demande (vide), et la discussion note le rejet.
 3. Le rejet est annulé : les modifications des deux demandes reviennent d'un coup, avec le bandeau.
 4. Le bandeau disparaît et la discussion note « Changes validated. ». Les modifications restent annulables avec **Ctrl+Z**, comme les vôtres.
@@ -185,9 +190,9 @@ Dans la suite, cliquer sur **Validate** quand le résultat convient (ou **Reject
 
 ### 12. Questions sur les données
 
-> Combien y a-t-il de scénarios dans chacune des simus, et quels pays ? Réponds par un tableau.
+> Sans rien créer : combien y a-t-il de scénarios dans chacune des simus, et quels pays ? Réponds ici, dans la discussion.
 
-**Attendu** : une réponse sous forme de tableau, sans rien modifier au tableau de bord. L'assistant compte les valeurs distinctes des colonnes : il ne lit jamais les valeurs de mesure (`metric_value`).
+**Attendu** : une réponse mise en forme (liste ou tableau) dans la discussion, sans rien modifier au tableau de bord. L'assistant compte les valeurs distinctes des colonnes : il ne lit jamais les valeurs de mesure (`metric_value`). Sans « sans rien créer », il peut comprendre « tableau » comme un tableau à ajouter au tableau de bord.
 
 - [ ] Fait
 - Remarques :
@@ -209,7 +214,7 @@ puis :
 
 > Fais un tableau du total de LOAD par lieu et par simu pour le scénario 0, trié du plus grand au plus petit, avec des barres dans les cellules.
 
-**Attendu** : une ligne par lieu, une colonne par simulation, avec une barre et la valeur dans chaque cellule.
+**Attendu** : un tableau avec une ligne par lieu, une colonne par simulation et une barre dans chaque cellule (avec ou sans la valeur, selon le modèle : on peut demander ensuite d'afficher les valeurs).
 
 - [ ] Fait
 - Remarques :
@@ -220,9 +225,11 @@ puis :
 
 puis :
 
-> Sépare la consommation de la France en heures pleines (8 h - 20 h) et heures creuses, en GWh, pour les deux simus.
+> Fais un graphe en barres de la consommation de la France par jour, séparée en heures pleines (8 h - 20 h) et heures creuses, en GWh, pour les deux simus.
 
-**Attendu** : l'assistant crée lui-même les colonnes dont il a besoin (date, heure, catégorie heures pleines / creuses, conversion d'unité) et l'explique dans sa réponse. La heatmap utilise la table de `Simu 1` (et non celle de **All simus**).
+**Attendu** : l'assistant crée lui-même les colonnes dont il a besoin (jour, heure, catégorie heures pleines / creuses, conversion d'unité) et l'explique dans sa réponse. La heatmap a 7 colonnes (une par jour) et 24 lignes ; le graphe en barres, 7 groupes de barres.
+
+**À vérifier** : il arrive que l'assistant crée la colonne du jour mais garde la date et l'heure sur l'axe X (heatmap en bandes diagonales, ou 168 barres au lieu de 7), tout en annonçant un regroupement par jour. Le lui dire, par exemple « En X, mets seulement le jour (la date sans l'heure) » : il corrige en général du premier coup.
 
 Astuce : pour l'axe des X, « la date » et « le jour de la semaine » donnent deux graphes différents ; « le jour » seul est ambigu.
 
@@ -231,20 +238,16 @@ Astuce : pour l'axe des X, « la date » et « le jour de la semaine » donnent 
 
 ### 16. Mise en forme
 
-> Sur le graphe de la France, mets la légende en haut à gauche et affiche les nombres en format compact.
+> Dans l'onglet de la France (fr_node), mets la légende du graphe en haut à gauche et affiche les nombres en format compact.
 
-puis :
-
-> Mets la courbe de Simu 1 en bleu et celle de Simu 2 en rouge.
-
-**Attendu** : la mise en forme est appliquée. Pour les couleurs, l'assistant peut expliquer qu'il a dû réorganiser le graphe, car une couleur ne se règle que par colonne et non par courbe.
+**Attendu** : la légende passe en haut à gauche et l'axe affiche « 20.0K » au lieu de « 20 000 ». L'assistant modifie l'onglet nommé même s'il n'est pas affiché : cliquer sur son titre (marqué d'un point orange) pour voir le résultat.
 
 - [ ] Fait
 - Remarques :
 
 ### 17. Agencement par l'assistant
 
-> Dans l'onglet de la France, ajoute à côté du graphe un tableau du total de LOAD de la France par simu.
+> Dans l'onglet de la France (fr_node), ajoute à côté du graphe un tableau du total de LOAD de la France par simu.
 
 puis :
 
@@ -261,7 +264,7 @@ puis :
 
 ### 18. Textes par l'assistant
 
-> Dans l'onglet de la France, ajoute au-dessus du graphe un titre « Consommation de la France » et une phrase qui explique ce que montre le graphe.
+> Dans l'onglet de la France (fr_node), ajoute au-dessus du graphe un titre « Consommation de la France » et une phrase qui explique ce que montre le graphe.
 
 puis :
 
@@ -280,7 +283,7 @@ puis :
 
 Changer à la main le type d'un graphe (par exemple passer en **Y Bar**), puis demander à l'assistant une modification de ce même graphe en nommant son onglet, par exemple :
 
-> Dans l'onglet du Royaume-Uni, ajoute un filtre sur le scénario 1.
+> Dans l'onglet du Royaume-Uni, affiche le scénario 1 au lieu du scénario 0.
 
 **Attendu** : la modification est faite et votre changement manuel est conservé (l'assistant est prévenu que le tableau de bord a changé et le relit).
 
@@ -293,7 +296,7 @@ Changer à la main le type d'un graphe (par exemple passer en **Y Bar**), puis d
 
 > Montre-moi les prix.
 
-**Attendu** : pour la Belgique, absente des données d'exemple, l'assistant le dit au lieu de créer un graphe vide. Pour les prix, il choisit une métrique et l'annonce, ou demande une précision.
+**Attendu** : pour la Belgique, absente des données d'exemple, l'assistant dit qu'elle n'y est pas et liste les lieux disponibles. Il lui arrive d'essayer d'abord un code (`be_node`) et de laisser un onglet avec un graphe vide : **Reject** le retire. Pour les prix, il choisit une métrique et un lieu, et annonce ses hypothèses, ou demande une précision.
 
 - [ ] Fait
 - Remarques :
@@ -317,7 +320,7 @@ Essayer les graphes et les questions qui vous seraient utiles au quotidien.
 **Attendu** :
 1. La ligne indique le nombre d'appels au modèle et les tokens envoyés et produits (par exemple « 3 calls · 25k in · 600 out ») ; l'infobulle donne les nombres exacts.
 2. **Σ** donne le total de la conversation, plus grand que celui d'une seule demande.
-3. **New** vide la discussion et retire **Σ** (les onglets restent) ; après la nouvelle demande, **Σ** revient avec le seul total de cette demande : une dizaine de milliers de tokens pour une question simple, car la consigne et la description des outils sont envoyées à chaque appel. D'où l'intérêt de **New** quand on change de sujet.
+3. **New** vide la discussion et retire **Σ** (les onglets restent) ; après la nouvelle demande, **Σ** revient avec le seul total de cette demande : environ 18k tokens en 2 appels pour une question simple, car la consigne et la description des outils sont envoyées à chaque appel. Une conversation de toute la partie B sans **New** dépasse le million de tokens.
 
 - [ ] Fait
 - Remarques :
@@ -342,24 +345,29 @@ Essayer les graphes et les questions qui vous seraient utiles au quotidien.
 
 ## D. Joindre un rapport
 
-### 24. Refaire une section d'un rapport
+### 24. Refaire les graphes d'un rapport
 
-Il faut un rapport d'étude en HTML (par exemple un rapport R Markdown avec des graphes Plotly) ; à défaut, un fichier `.txt` avec quelques consignes. Cliquer d'abord sur **New** dans la discussion.
+Le dossier `Documentation` contient un petit rapport fictif, `RAPPORT_EXEMPLE.html` (deux graphes : consommation par pays, prix journalier en France), fait pour les données d'exemple. On peut l'ouvrir dans un navigateur pour le voir. Cliquer d'abord sur **New** dans la discussion.
 
-1. Cliquer sur **📎** (à gauche du champ de saisie) et choisir le rapport, ou le glisser sur le panneau de l'assistant.
+1. Cliquer sur **📎** (à gauche du champ de saisie) et choisir `RAPPORT_EXEMPLE.html`, ou le glisser sur le panneau de l'assistant.
 2. Cliquer sur **View**, parcourir le texte, puis **Close**. Cocher **Include the paragraphs (numbers masked)** et cliquer de nouveau sur **View**.
-3. Demander : « Voici notre rapport. Refais la première section sur nos données, dans un nouvel onglet. » (ou une section précise du rapport).
-4. Lire le plan proposé, puis répondre, par exemple : « Ok, fais ce qui est faisable comme tu le proposes, et ignore le reste. » (ou corriger une ligne du plan).
-5. Joindre un autre fichier, puis cliquer sur **✕**.
+3. Demander :
+   > Voici notre rapport. Refais ses graphes sur nos données, pour Simu 1, dans un nouvel onglet.
+4. Lire le plan proposé, puis répondre pour le valider ou le corriger, par exemple : « Ok, vas-y, mais pour le graphe 1 fais la moyenne sur les scénarios, comme dans le rapport. »
+5. Vérifier les deux graphes, et demander une correction si besoin.
+6. Joindre un autre fichier, puis cliquer sur **✕**.
 
 **Attendu** :
-1. Le fichier apparaît au-dessus du champ de saisie avec le nombre de graphes et de tableaux trouvés et une estimation des tokens (avec Claude, un avertissement orange : le contenu part chez un fournisseur externe).
-2. On voit exactement ce qui sera envoyé : le plan du rapport, avec les titres, puis pour chaque graphe son titre, ses axes, son type et les noms de ses séries, et pour chaque tableau ses colonnes ; **aucune valeur**. Avec la case cochée, le texte des paragraphes s'ajoute, chaque nombre remplacé par `#`.
-3. Le message porte 📎 et le nom du fichier. L'assistant lit les données mais **ne crée rien** : il répond par un plan, une ligne par graphe du rapport (table, mesure ou « ne peut pas être fait » avec la raison, calcul, filtres et axes), et finit par une question.
-4. L'assistant crée les graphes du plan, avec les corrections demandées, annonce les correspondances retenues (noms du rapport → valeurs des données) et rappelle ce qu'il n'a pas fait. Le tout reste en aperçu jusqu'à **Validate**. Avec Qwen, compter quelques minutes pour une section.
-5. Le fichier joint disparaît ; rien n'est envoyé.
+1. Le fichier apparaît au-dessus du champ de saisie : « 2 charts, 0 tables », et une estimation des tokens (avec Claude, un avertissement orange : le contenu part chez un fournisseur externe).
+2. On voit exactement ce qui sera envoyé : les titres, puis pour chaque graphe son titre, ses axes, son type et ses séries ; **aucune valeur**. Avec la case cochée, le texte des paragraphes s'ajoute, chaque nombre remplacé par `#`.
+3. Le message porte 📎 et le nom du fichier. L'assistant lit les données mais **ne crée rien** : il répond par un plan, une ligne par graphe (table, mesure, calcul, filtres et axes ; pays du rapport → codes des données), et finit par une question.
+4. L'assistant crée un onglet avec les deux graphes, en tenant compte de la correction, et le tout reste en aperçu jusqu'à **Validate**.
+5. Le prix doit avoir **une valeur par jour** (7 points). S'il a une valeur par heure : « Le graphe des prix est encore heure par heure : une valeur par jour, s'il te plaît. »
+6. Le fichier joint disparaît ; rien n'est envoyé.
 
-Les données d'exemple ne couvrent qu'une semaine et quelques mesures : beaucoup de graphes d'un vrai rapport seront marqués « ne peut pas être fait ». Sur vos propres simulations, le plan est plus complet.
+Avec un vrai rapport d'étude (R Markdown avec des graphes Plotly), demander une section précise (« Refais la première section ») : l'assistant marque « ne peut pas être fait » ce que les données ne permettent pas, avec la raison. Les données d'exemple ne couvrent qu'une semaine et quelques mesures : sur vos propres simulations, le plan est plus complet. Avec Qwen, compter quelques minutes pour une section, et vérifier chaque graphe.
+
+La partie E ne dépend pas de cette étape.
 
 - [ ] Fait
 - Remarques :
@@ -379,7 +387,7 @@ Les données d'exemple ne couvrent qu'une semaine et quelques mesures : beaucoup
 1. Le nom « Visite » s'affiche à côté du menu **Session**.
 2. Une alerte prévient que le tableau de bord n'est pas enregistré.
 3. L'application se ferme sans alerte.
-4. La fenêtre rouvre à la même taille et à la même place, le panneau de l'assistant garde sa largeur. La session retrouve tous les onglets des parties B et D. La conversation avec l'assistant est vide, et ses réglages sont à ressaisir (ils ne sont jamais enregistrés).
+4. La fenêtre rouvre à la même taille et à la même place, le panneau de l'assistant garde sa largeur. La session retrouve tous les onglets de la partie B (et de la partie D si elle a été faite). La conversation avec l'assistant est vide, et ses réglages sont à ressaisir (ils ne sont jamais enregistrés).
 
 - [ ] Fait
 - Remarques :
@@ -389,7 +397,7 @@ Les données d'exemple ne couvrent qu'une semaine et quelques mesures : beaucoup
 1. Dans l'Explorateur Windows, créer un dossier (par exemple `Documents\Partage test`), et y copier `Visite.rtedash` et le dossier `Simu 2` seulement.
 2. Dans l'application, **Session**, **Open...**, et choisir la copie de `Visite.rtedash`.
 
-**Attendu** : la racine de données devient `Partage test`, `Simu 2` est rouvert, et un message signale que `Simu 1` est introuvable. Les graphes faits sur `Simu 1` seule (la heatmap de l'étape 15) affichent « Unknown table » ; ceux de **All simus** n'ont plus que `Simu 2`.
+**Attendu** : la racine de données devient `Partage test`, `Simu 2` est rouvert, et un message signale que `Simu 1` est introuvable. Les graphes de **All simus** n'ont plus que `Simu 2`. Ceux faits sur la table de `Simu 1` seule, s'il y en a (ceux de l'étape 24, par exemple), affichent « Unknown table ».
 
 En pratique, on transmet la session avec les dossiers de simulation qu'elle utilise (ou on indique où les trouver) : la session ne contient aucune donnée, seulement la description du tableau de bord.
 

@@ -31,7 +31,8 @@
 - **0.4.0** (en cours ; ces fonctionnalités testées) : annuler / rétablir (`↶` `↷`, Ctrl+Z, Ctrl+Y) ; aperçu des modifications de l'assistant (bandeau Validate / Reject) ; compteur de tokens (par demande et par conversation) ; panneau de l'assistant redimensionnable, élargi (`⤢`) ou replié (`»`). Non encore testé par l'utilisatrice : fichier joint (📎 ou glisser-déposer), plan à valider, réponses de l'assistant en Markdown (tableaux compris, aussi dans les blocs de texte).
 
 ## Reste à faire
-- **Visite guidée réordonnée** (11/12, 26 étapes : main, assistant avec aperçu dès la démo, panneau, rapport joint, sessions et partage en dernier) : à rejouer en entier avant la livraison du zip.
+- **Visite guidée réordonnée** (11/12, 26 étapes) et rejouée avec Qwen dans le navigateur (parties A à D ; sessions, étapes 9, 25 et 26, non rejouées : Electron seulement) ; rapport fictif `docs/RAPPORT_EXEMPLE.html` (2 graphes) pour l'étape 24, copié dans `Documentation`. À faire par l'utilisatrice dans l'exe.
+- **Tri sur une colonne de `group_by`** (exemple : tri par `view_date` resté de l'étape 3, puis `group_by view_date`) : courbe en zigzag. Contourné dans la visite (3ᵉ clic qui retire le tri) ; cause probable : ordre des groupes à égalité non garanti par le SQL du générateur standard. À corriger.
 - Zip à livrer après la démo en 0.4.0 (sessions comprises) ; mettre sa date dans la section « Versions » du mode d'emploi.
 - `docs/PLAN_TEST.md` : plan de test interne de l'exe du 03/12, non mis à jour (il dit encore que rien n'est sauvegardé). À refaire si l'exe est retesté avant la démo.
 - **CSV : deux défauts non corrigés** (voir « Problèmes connus »). Il faut aussi connaître le format exact des CSV du client.

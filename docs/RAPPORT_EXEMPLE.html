@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rapport d'exemple : étude fictive</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; max-width: 820px; margin: 2em auto; color: #222; line-height: 1.5; }
+  h1 { font-size: 1.6em; } h2 { font-size: 1.25em; margin-top: 1.6em; border-bottom: 1px solid #ccc; }
+  figure { margin: 1em 0; } figcaption { font-size: .9em; color: #555; }
+  .note { background: #f4f6f8; padding: .6em 1em; border-left: 4px solid #8aa; font-size: .92em; }
+</style>
+</head>
+<body>
+<!--
+  Fictitious report for the guided tour (part D). Same structure as an R Markdown report: each chart is a
+  Plotly htmlwidget, whose JSON (script type="application/json") is what the application reads. The drawings
+  are plain SVG pictures with made-up values; no real data.
+-->
+<h1>Rapport d'exemple : étude fictive</h1>
+
+<p class="note">Rapport fictif, fourni avec la visite guidée de Dashboard RTE. Il imite la structure d'un rapport d'étude (R Markdown avec des graphes Plotly) ; ses valeurs sont inventées. À joindre au message de l'assistant à l'étape 24.</p>
+
+<h2>1. Consommation</h2>
+
+<p>Ce graphe compare la consommation totale de chaque pays sur la semaine étudiée, moyenne sur les 2 scénarios.</p>
+
+<figure>
+<svg width="520" height="230" viewBox="0 0 520 230" role="img" aria-label="Consommation totale par pays">
+  <text x="260" y="18" text-anchor="middle" font-size="14" font-weight="600">Consommation totale par pays</text>
+  <line x1="60" y1="190" x2="500" y2="190" stroke="#888"/>
+  <g fill="#4a78b5">
+    <rect x="75" y="50" width="50" height="140"/><rect x="145" y="70" width="50" height="120"/>
+    <rect x="215" y="110" width="50" height="80"/><rect x="285" y="100" width="50" height="90"/>
+    <rect x="355" y="95" width="50" height="95"/><rect x="425" y="160" width="50" height="30"/>
+  </g>
+  <g font-size="11" text-anchor="middle">
+    <text x="100" y="206">France</text><text x="170" y="206">Allemagne</text><text x="240" y="206">Espagne</text>
+    <text x="310" y="206">Italie</text><text x="380" y="206">Royaume-Uni</text><text x="450" y="206">Suisse</text>
+  </g>
+  <text x="14" y="120" font-size="11" transform="rotate(-90 14 120)" text-anchor="middle">Consommation (GWh)</text>
+</svg>
+<figcaption>Figure 1 : consommation totale par pays.</figcaption>
+</figure>
+<script type="application/json" data-for="htmlwidget-conso">{"x":{"data":[{"type":"bar","name":"Consommation","x":["France","Allemagne","Espagne","Italie","Royaume-Uni","Suisse"],"y":[1,1,1,1,1,1]}],"layout":{"title":{"text":"Consommation totale par pays"},"xaxis":{"title":{"text":"Pays"}},"yaxis":{"title":{"text":"Consommation (GWh)"}}}}}</script>
+
+<h2>2. Prix</h2>
+
+<p>Le prix marginal de la France est présenté en moyenne journalière, moyenne sur les scénarios.</p>
+
+<figure>
+<svg width="520" height="230" viewBox="0 0 520 230" role="img" aria-label="Prix moyen journalier en France">
+  <text x="260" y="18" text-anchor="middle" font-size="14" font-weight="600">Prix moyen journalier en France</text>
+  <line x1="60" y1="190" x2="500" y2="190" stroke="#888"/>
+  <polyline fill="none" stroke="#c0504d" stroke-width="2.5" points="80,120 150,95 220,110 290,70 360,85 430,130 490,140"/>
+  <g font-size="11" text-anchor="middle">
+    <text x="80" y="206">01/01</text><text x="150" y="206">02/01</text><text x="220" y="206">03/01</text><text x="290" y="206">04/01</text>
+    <text x="360" y="206">05/01</text><text x="430" y="206">06/01</text><text x="490" y="206">07/01</text>
+  </g>
+  <text x="14" y="120" font-size="11" transform="rotate(-90 14 120)" text-anchor="middle">Prix (€/MWh)</text>
+</svg>
+<figcaption>Figure 2 : prix moyen journalier en France.</figcaption>
+</figure>
+<script type="application/json" data-for="htmlwidget-prix">{"x":{"data":[{"type":"scatter","mode":"lines","name":"France","x":["2026-01-01","2026-01-02","2026-01-03","2026-01-04","2026-01-05","2026-01-06","2026-01-07"],"y":[1,1,1,1,1,1,1]}],"layout":{"title":{"text":"Prix moyen journalier en France"},"xaxis":{"title":{"text":"Date"}},"yaxis":{"title":{"text":"Prix (€/MWh)"}}}}}</script>
+
+</body>
+</html>

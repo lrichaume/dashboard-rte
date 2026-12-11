@@ -5,6 +5,7 @@ Application de bureau Windows pour construire des tableaux de bord sur des fichi
 Les documents livrés sont dans le dossier `Documentation`, à côté de `Dashboard RTE.exe` :
 - `MODE_EMPLOI.md` : ce document ;
 - `VISITE_GUIDEE.md` : la visite guidée, avec une zone de remarques par étape ;
+- `RAPPORT_EXEMPLE.html` : un petit rapport fictif (deux graphes), à joindre à un message de l'assistant pendant la visite guidée ;
 - `ARCHITECTURE.md` (et son schéma `ARCHITECTURE.png`) : comment l'application est construite, et ce qui est envoyé ou non au LLM ;
 - `COMPARATIF_LLM.md` : les modèles de langage testés (Qwen et Claude) et leurs résultats.
 
@@ -141,7 +142,7 @@ On peut joindre un fichier au message suivant, par exemple un rapport d'étude d
 - **Texte ou Markdown** : envoyé tel quel. N'y mettre aucune valeur confidentielle.
 - Le fichier joint s'affiche au-dessus du champ de saisie, avec le nombre de graphes et de tableaux trouvés et une estimation des tokens. **View** montre exactement ce qui sera envoyé au LLM ; **✕** retire le fichier. Avec l'API Claude, un avertissement rappelle que le contenu part chez un fournisseur externe.
 - Le fichier part avec le message suivant (📎 au-dessus du message dans la discussion), puis reste dans la conversation jusqu'à **New**. Il n'est pas enregistré dans les sessions.
-- Exemple : « Voici notre rapport. Refais la partie « Synthèse France » de l'analyse de défaillance, sur la Simu 1, dans un nouvel onglet. »
+- Exemple : « Voici notre rapport. Refais la partie « Synthèse France » de l'analyse de défaillance, sur la Simu 1, dans un nouvel onglet. » Pour un premier essai sur les données d'exemple : `RAPPORT_EXEMPLE.html` du dossier `Documentation` (visite guidée, étape 24).
 - **Plan à valider** : pour un rapport, l'assistant ne construit rien tout de suite. Il lit les données, puis propose un plan pour la partie demandée (une section, un graphe), une ligne par graphe : la table utilisée (qui doit couvrir la période du graphe), la mesure (`metric_id`) ou « ne peut pas être fait » avec la raison (donnée absente, calcul impossible avec ses outils), le calcul (somme ou moyenne, et ce que représentent les valeurs), et les filtres et axes qui correspondent à chaque précision du titre (pays, saison, filière…). Il finit par une question. Répondre pour valider (« Ok, fais ce qui est faisable ») ou corriger (« pour le graphe 3, prends SPIL_ENRG », « ignore les capacités ») ; il construit seulement après la réponse. Pour une demande directe sans rapport, il agit sans demander et annonce ses choix.
 - Un plan de rapport pèse plusieurs milliers de tokens (environ 7 000 pour un rapport de 59 graphes), envoyés à chaque appel au modèle jusqu'à **New**. Refaire une section prend plusieurs minutes avec Qwen (un graphe par appel).
 
