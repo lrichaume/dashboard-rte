@@ -93,6 +93,14 @@ Les choix structurants ont été faits **après mesure** sur des données factic
 
 Le handler corrige aussi les filtres de date (millisecondes converties en littéraux SQL), le min et max des barres de la grille avec `split_by`, et le générateur SQL utilisé pour les fenêtres et pour un `split_by` sans `group_by` (`rowid` absent des vues sur fichiers).
 
+**Limite : un seul niveau de calcul par graphe.** Une vue Perspective lit **une seule table**, la regroupe (`group_by`, `split_by`) et applique **un agrégat** par colonne. Ses fenêtres (cumul, rang, `lag`, moyenne glissante) sont calculées ligne par ligne, et on ne peut pas regrouper ensuite sur leur résultat. Les calculs qui demandent deux tables ou plusieurs niveaux enchaînés sont donc hors de portée, à la main comme pour l'assistant (qui le dit au lieu de faire un autre graphe). Exemples tirés d'un rapport d'étude du client :
+- **combiner deux tables** : « Profil moyen horaire des échanges entre la France et les pays voisins, en situation de défaillance » (échanges d'une table, gardés aux heures et scénarios où la France est en défaillance, d'après une autre table) ;
+- **monotone** : « Monotone de LOAD » (valeurs triées puis échantillonnées : il faudrait regrouper par tranche de rang, donc sur une fenêtre) ;
+- **épisodes par durée** : « Nombre moyen d'épisodes de défaillance en fonction de leur durée » (repérer les heures consécutives, mesurer chaque épisode, puis compter par durée : trois niveaux) ;
+- **quantiles** : la médiane existe en fenêtre mais pas en agrégat, et aucun agrégat de quantile n'est déclaré par le handler.
+
+Piste (non commencée) : des **tables dérivées** construites par le backend à partir de paramètres validés (table, filtres, mesure, seuil, nombre de points), le SQL restant écrit par nous et jamais par le LLM ; elles apparaîtraient dans les sources comme les autres tables. Les quantiles seraient plutôt des agrégats supplémentaires déclarés par le handler. Estimation : 4 à 5 jours en tout, dont 1,5 à 2 jours pour l'infrastructure commune (état et sessions, panneau Sources, outil de l'assistant). Ces chiffres viennent d'une lecture du code, sans essai.
+
 **Alternatives écartées** : outils de BI (Superset, Grafana, Power BI) : serveur à déployer, ou pas de pilotage fin par un assistant ; bibliothèque de graphes seule : tout le panneau de configuration à écrire.
 
 ### 4.3 Application de bureau : Electron
