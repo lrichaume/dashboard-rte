@@ -405,6 +405,14 @@ button.add-text:hover {
   box-shadow: 0 4px 14px rgb(0 0 0 / 15%);
   font-size: 13px;
 }
+/* a block's menu: fixed to the window (blocks clip their content), placed by BlockMenu */
+.menu-popup.fixed {
+  position: fixed;
+  top: 0;
+  right: 0;
+  visibility: hidden;
+  z-index: 50;
+}
 .menu-popup label {
   display: flex;
   justify-content: space-between;
@@ -918,4 +926,19 @@ body.resizing-chat perspective-viewer {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
+}
+
+/* suggestion of a new conversation, above the message box */
+.chat-long {
+  margin: 0 8px 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
+}
+.chat-long button.link {
+  padding: 0;
+  font-size: inherit;
 }

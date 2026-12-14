@@ -18,7 +18,7 @@ type Props = {
 const MARK_TITLES = { added: "Added by the assistant (preview)", changed: "Changed by the assistant (preview)" };
 
 /**
- * Tabs: click to select, double-click to rename, × to remove, + to create; "+ Text" adds a text block to the active
+ * Tabs: click to select, double-click to rename, × or middle-click to remove, mouse wheel to scroll, + to create; "+ Text" adds a text block to the active
  * tab; ↶ ↷ undo and redo. A tab added or changed by the assistant's preview is marked.
  */
 export function TabBar({ state, history, busy, marks, run: runAction, onError, onAddText }: Props) {
@@ -42,14 +42,31 @@ export function TabBar({ state, history, busy, marks, run: runAction, onError, o
   return (
     <nav className="tabbar">
       {/* only the tabs scroll: +, + Text, undo and redo stay visible */}
-      <div className="tab-list" ref={listRef}>
+      {/* the mouse wheel scrolls the tabs sideways: up to the left, down to the right */}
+      <div
+        className="tab-list"
+        ref={listRef}
+        onWheel={(e) => {
+          if (e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+          e.currentTarget.scrollLeft += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+        }}
+      >
         {state.tabs.map((tab) => (
           <div
             key={tab.id}
             className={`tab${tab.id === state.activeTabId ? " active" : ""}`}
             onClick={() => tab.id !== state.activeTabId && run(dispatch({ type: "select_tab", tabId: tab.id }))}
             onDoubleClick={() => setEditing({ id: tab.id, title: tab.title })}
-            title="Double-click to rename"
+            // middle button: no autoscroll on press, close on release (like a browser tab)
+            onMouseDown={(e) => {
+              if (e.button === 1) e.preventDefault();
+            }}
+            onAuxClick={(e) => {
+              if (e.button !== 1 || editing?.id === tab.id) return;
+              e.preventDefault();
+              run(dispatch({ type: "remove_tab", tabId: tab.id }));
+            }}
+            title="Double-click to rename, middle-click to remove"
           >
             {editing?.id === tab.id ? (
               <input

@@ -146,8 +146,14 @@ export class ApiServer {
       getState: () => Promise.resolve(this.state.get()),
       dispatch: (p) => Promise.resolve(this.dispatch(p.action, typeof p.group === "string" && p.group.length <= 40 ? p.group : undefined)),
       getHistory: () => Promise.resolve(this.state.history()),
-      undo: () => this.history(() => this.state.undo()),
-      redo: () => this.history(() => this.state.undo(true)),
+      undo: () =>
+        this.history(() => {
+          if (this.state.undo()) this.assistant.notice("Changes brought back: they are in a preview again.");
+        }),
+      redo: () =>
+        this.history(() => {
+          if (this.state.undo(true)) this.assistant.notice("Changes rejected again: the dashboard is back to before them.");
+        }),
       validatePreview: () =>
         this.history(() => {
           this.state.validatePreview();

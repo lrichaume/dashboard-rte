@@ -233,8 +233,11 @@ export class AppStateStore {
     this.lastAt = now;
   }
 
-  /** Goes back one step (or forward with `redo`). Throws if there is none. */
-  undo(redo = false) {
+  /**
+   * Goes back one step (or forward with `redo`). Throws if there is none. Returns true if that step was the rejection
+   * of the assistant's changes (undone: they are back, in a preview again; redone: rejected again).
+   */
+  undo(redo = false): boolean {
     const from = redo ? this.redoSteps : this.undoSteps;
     const to = redo ? this.undoSteps : this.redoSteps;
     const step = from.pop();
@@ -247,6 +250,7 @@ export class AppStateStore {
     this.lastKey = undefined;
     this.outside++;
     this.onChange(this.state);
+    return step.preview !== undefined;
   }
 
   /** The assistant's changes are kept: the preview ends (they stay in the undo history). */

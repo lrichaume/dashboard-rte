@@ -5,7 +5,7 @@
 // - reorder by drag and drop (handle ⠿ of the block header): drop between rows (own row) or on the left /
 //   right half of a block (side by side, at most two blocks per row).
 // Sizes are applied locally while dragging, then sent once as `resize_row`.
-import { useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
 import type { Action } from "../shared/actions.ts";
 import { isTextRow, LAYOUT, type Row, type Tab } from "../shared/state.ts";
 import type { PreviewMarks } from "./App.tsx";
@@ -300,14 +300,43 @@ type MenuProps = {
 function BlockMenu({ size, pair, index, onResize, onFitWindow, onFitContent, minHeight, onBesidePrevious, onOwnRow }: MenuProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
+  const popupRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
     const close = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
+    // a fixed popup would no longer follow its button
+    const closeOnScroll = (e: Event) => {
+      if (!popupRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const closeNow = () => setOpen(false);
     document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
+    document.addEventListener("scroll", closeOnScroll, true);
+    window.addEventListener("resize", closeNow);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("scroll", closeOnScroll, true);
+      window.removeEventListener("resize", closeNow);
+    };
+  }, [open]);
+
+  // the popup is fixed to the window (a block clips its content: short text, narrow block), placed below the
+  // button, or above it when there is not enough room below; always inside the window
+  useLayoutEffect(() => {
+    const el = popupRef.current;
+    const button = ref.current?.getBoundingClientRect();
+    if (!open || el === null || button === undefined) return;
+    const popup = el.getBoundingClientRect();
+    const margin = 4;
+    const below = button.bottom + 2;
+    const top =
+      below + popup.height <= window.innerHeight - margin ? below : Math.max(margin, button.top - 2 - popup.height);
+    const right = clamp(window.innerWidth - button.right, margin, Math.max(margin, window.innerWidth - popup.width - margin));
+    el.style.top = `${top}px`;
+    el.style.right = `${right}px`;
+    el.style.visibility = "visible";
   }, [open]);
 
   // in a two-block row, the width of this block is the split (first block) or the rest (second block)
@@ -319,7 +348,10 @@ function BlockMenu({ size, pair, index, onResize, onFitWindow, onFitContent, min
         ⋯
       </button>
       {open && (
-        <div className="menu-popup">
+        <div
+          className="menu-popup fixed"
+          ref={popupRef}
+        >
           <label>
             Height (px)
             <NumberField value={size.height} min={minHeight} max={LAYOUT.maxHeight} onCommit={(height) => onResize({ height })} />

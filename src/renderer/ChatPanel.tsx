@@ -24,6 +24,23 @@ function details(usage: TokenUsage): string {
   return lines.join("\n");
 }
 
+/**
+ * Average input per model call above which the conversation counts as long: every call sends it all again (slower,
+ * dearer with a paid provider), and a new conversation is suggested. A short question costs about 9k per call.
+ */
+const LONG_CONVERSATION_TOKENS = 40_000;
+
+/** The last request's average input per model call is large (undefined: no counts yet). */
+function isLong(entries: ChatEntry[]): boolean {
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const e = entries[i];
+    if (e?.kind !== "usage") continue;
+    const counted = e.usage.calls - e.usage.missing;
+    return counted > 0 && e.usage.input / counted > LONG_CONVERSATION_TOKENS;
+  }
+  return false;
+}
+
 function UsageLine({ usage }: { usage: TokenUsage }) {
   const counted = usage.calls > usage.missing;
   return (
@@ -406,6 +423,16 @@ export function ChatPanel() {
           busy && <div className="chat-busy">Working...</div>
         )}
       </div>
+      {!busy && paused === null && isLong(entries) && (
+        <div className="chat-long">
+          Long conversation: each request sends it all again, so it gets slower
+          {provider?.kind === "claude" ? " and costs more" : ""}. If your next request does not need it,{" "}
+          <button className="link" onClick={() => run(api.request("assistantReset", {}))}>
+            start a new one
+          </button>{" "}
+          (the tabs stay).
+        </div>
+      )}
       {error !== undefined && (
         <div className="error" onClick={() => setError(undefined)} title="Click to dismiss">
           {error}

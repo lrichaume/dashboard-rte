@@ -89,7 +89,24 @@ export function rolesSummary(catalog: PluginCatalog): string {
     .join("\n");
 }
 
+/**
+ * Meaning of the settings whose name says little (the plugins' schemas have no descriptions). Perspective's own
+ * settings, the same for every data set.
+ */
+const FIELD_NOTES: Record<string, string> = {
+  band_inner_frac: "share of each category's width taken by its bars (lower: thinner bars, more space between categories)",
+  bar_inner_pad: "space between the bars side by side in one category, relative to a bar",
+  group_pad:
+    "extra space between the categories of different outer group_by values (e.g. group_by [month, simu]: gap between months, simus of a month kept together)",
+};
+
 function describeField(f: StyleField): string {
+  const text = describeKind(f);
+  const note = FIELD_NOTES[f.key];
+  return text === "" || note === undefined ? text : `${text} (${note})`;
+}
+
+function describeKind(f: StyleField): string {
   const d = f.default === undefined ? "" : `, default ${JSON.stringify(f.default)}`;
   switch (f.kind) {
     case "Enum":

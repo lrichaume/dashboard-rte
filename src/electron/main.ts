@@ -2,7 +2,7 @@
 // 127.0.0.1 port, then loads the UI it serves. No preload: the window only talks to the backend over WebSocket.
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { app, BrowserWindow, dialog, net, session, shell } from "electron";
+import { app, BrowserWindow, dialog, Menu, net, session, shell, type MenuItemConstructorOptions } from "electron";
 import { startBackend, type Backend } from "../backend/server.ts";
 import type { SessionDialogs } from "../backend/session.ts";
 import { SESSION_EXTENSION } from "../shared/session.ts";
@@ -86,9 +86,30 @@ async function createWindow() {
     if (url.startsWith("https://")) void shell.openExternal(url);
     return { action: "deny" };
   });
+  win.webContents.on("context-menu", (_event, params) => showEditMenu(win, params));
   await displayInUtc(win);
   await win.loadURL(origin);
   await screenshotForTests(win);
+}
+
+/**
+ * Right-click menu (Electron has none by default): cut, copy, paste and select all in a text field, copy on
+ * selected text. Nothing elsewhere (the charts' own right-click is left alone).
+ */
+function showEditMenu(win: BrowserWindow, params: Electron.ContextMenuParams) {
+  const flags = params.editFlags;
+  let items: MenuItemConstructorOptions[];
+  if (params.isEditable)
+    items = [
+      { role: "cut", enabled: flags.canCut },
+      { role: "copy", enabled: flags.canCopy },
+      { role: "paste", enabled: flags.canPaste },
+      { type: "separator" },
+      { role: "selectAll", enabled: flags.canSelectAll },
+    ];
+  else if (params.selectionText.trim() !== "") items = [{ role: "copy", enabled: flags.canCopy }];
+  else return;
+  Menu.buildFromTemplate(items).popup({ window: win });
 }
 
 /** New data root chosen by the user in a native dialog (the UI only asks for it, it never sends a path). */

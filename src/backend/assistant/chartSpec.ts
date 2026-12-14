@@ -163,7 +163,7 @@ export const SPEC_PROPERTIES: Record<string, unknown> = {
     description: 'Datagrid with group_by: "rollup" (default) shows total rows for each group level, "flat" only the most detailed rows.',
   },
   split_rollup_mode: { type: "string", enum: ["flat", "rollup"], description: 'Datagrid with split_by: "rollup" adds total columns.' },
-  plugin_config: { type: "object", description: "Styling of the chart (legend, axes, line width, fonts...): call get_style_schema(plugin) first." },
+  plugin_config: { type: "object", description: "Styling of the chart (legend, axes, line width, bar widths and spacing, fonts...): call get_style_schema(plugin) first." },
   columns_config: {
     type: "object",
     description: 'Styling per shown column, {"<column>": {setting: value}} (number format, colors, bars in a Datagrid, chart type of a series...): call get_style_schema(plugin) first.',
