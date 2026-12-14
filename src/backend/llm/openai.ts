@@ -1,6 +1,8 @@
 // Provider for OpenAI-compatible servers (POST /chat/completions with `tools`, GET /models).
 // Checked against the internal Qwen server (scripts/probe-llm.mjs): several tool calls per response,
 // reasoning in a separate `reasoning` field (dropped here), content starting with blank lines (trimmed).
+// Qwen sometimes ends with its whole answer in `reasoning` and no content (seen in a long conversation, 14/12):
+// that reasoning is then taken as the answer, rather than an empty one.
 import { ProviderError, type ChatMessage, type ChatRequest, type ChatResponse, type FetchFn, type LlmProvider, type ProviderCheck, type ToolCall } from "./types.ts";
 
 const CHAT_TIMEOUT_MS = 180_000;
@@ -9,7 +11,7 @@ const CHECK_TIMEOUT_MS = 15_000;
 export type OpenAiSettings = { baseUrl: string; model: string; apiKey: string };
 
 type WireToolCall = { id?: unknown; type?: unknown; function?: { name?: unknown; arguments?: unknown } };
-type WireMessage = { content?: unknown; tool_calls?: WireToolCall[] };
+type WireMessage = { content?: unknown; reasoning?: unknown; reasoning_content?: unknown; tool_calls?: WireToolCall[] };
 type WireResponse = {
   choices?: { message?: WireMessage; finish_reason?: unknown }[];
   usage?: { prompt_tokens?: unknown; completion_tokens?: unknown; prompt_tokens_details?: { cached_tokens?: unknown } | null };
@@ -82,10 +84,16 @@ export class OpenAiProvider implements LlmProvider {
       };
     });
     const usage = json.usage;
+    const finishReason = typeof choice.finish_reason === "string" ? choice.finish_reason : "";
+    let text = typeof message.content === "string" ? message.content.trim() : "";
+    if (text === "" && toolCalls.length === 0 && finishReason === "stop") {
+      const reasoning = typeof message.reasoning === "string" ? message.reasoning : message.reasoning_content;
+      if (typeof reasoning === "string") text = reasoning.trim();
+    }
     return {
-      text: typeof message.content === "string" ? message.content.trim() : "",
+      text,
       toolCalls,
-      finishReason: typeof choice.finish_reason === "string" ? choice.finish_reason : "",
+      finishReason,
       ...(typeof usage?.prompt_tokens === "number" && typeof usage.completion_tokens === "number"
         ? {
             usage: {

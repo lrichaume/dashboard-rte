@@ -34,7 +34,10 @@ export type ChatRequest = {
 };
 
 export type ChatResponse = {
-  /** Text answer, trimmed ("" when the model only calls tools). The model's reasoning is dropped. */
+  /**
+   * Text answer, trimmed ("" when the model only calls tools). The model's reasoning is dropped, except when it holds
+   * the whole answer (OpenAI-compatible servers: no content, no tool call).
+   */
   text: string;
   toolCalls: ToolCall[];
   /** Why the model stopped ("stop", "tool_calls", "length"...), as reported by the server. */
