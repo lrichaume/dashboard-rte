@@ -4,7 +4,7 @@
 
 ## État (11/12)
 - **0.2.1 livrée** au client le 04/12 (zip avec le dossier `Documentation` : mode d'emploi, visite guidée, architecture, comparatif des LLM).
-- **0.4.0 en préparation sur `poc`**, livraison visée le **lundi 14/12**. Elle comprend la 0.3.0 (sessions), jamais livrée seule. Fonctionnalités testées par l'utilisatrice ; corrections du 11/12 : premières lignes d'une très grande table, tri sur une colonne de `group_by`. Fusion dans `main` par l'utilisatrice quand la 0.4.0 est prête.
+- **0.4.0 en préparation sur `poc`**, livraison repoussée de un ou deux jours (données d'exemple sur un an, 14/12). Elle comprend la 0.3.0 (sessions), jamais livrée seule. Fonctionnalités testées par l'utilisatrice ; corrections du 11/12 : premières lignes d'une très grande table, tri sur une colonne de `group_by`. Fusion dans `main` par l'utilisatrice quand la 0.4.0 est prête.
 - **Démo du 11/12 devant DIA²** (RTE, déploiement de l'IA) : bien passée, **le projet continue**. Débriefing avec la cliente le 11/12 : nouveaux points, à traiter après la livraison. Préparation de la démo : `docs/archives/DEMO_11_12.md`.
 - **Rapport d'exemple de la cliente** (HTML R Markdown, hors dépôt : `..\..\RapportHTML\RapportHTML\Rapport analyse MonEtude.html` ; 59 graphes Plotly, 11 tableaux) : environ 45 graphes faisables. Impossibles : jointure entre deux tables (3 graphes d'échanges en défaillance), monotones, épisodes par durée, quantiles (cause et piste : `ARCHITECTURE.md`, section 4.2) ; absents des sorties : capacités installées, modulation nucléaire.
 - **Correspondances (cliente, 07/12)** : `FLOW_LIN` de `xx_yy_link` positif de xx vers yy. H2 : `p2g` = électrolyse, `gas` = imports bateau (d'autres imports seraient d'autres `fe_type`, clusters thermiques), `long_term_storage` = stockage long terme, `echanges` = importations (production) ou exportations (consommation), `consoelec` = consommation des centrales à H2, `load` = usages propres, `UNSP_ENRG` = énergie non distribuée, `SPIL_ENRG` = énergie non évacuée ; zones court terme traitées comme les long terme.
@@ -22,9 +22,8 @@
 
 ## Reste à faire
 **Avant la livraison de la 0.4.0**
-- Exe reconstruit le 14/12 (`release/Dashboard RTE-0.4.0-win.zip`) ; corrections du 11/12 vérifiées dedans.
-- Visite guidée complète rejouée par l'utilisatrice dans l'exe (lundi 14/12 au matin), sessions comprises (étapes 9, 25 et 26, jamais rejouées).
-- Mode d'emploi daté (0.4.0 du 14/12, 0.3.0 fondue dedans) : **zip à reconstruire** pour l'y inclure, après la visite (ses corrections éventuelles iraient aussi dans le zip).
+- Zip reconstruit le 14/12 après le passage à l'année (217 Mo) : données sur un an, mode d'emploi daté, visite et rapport d'exemple mis à jour. À reconstruire seulement si la visite amène des corrections.
+- Visite guidée complète rejouée par l'utilisatrice dans l'exe, sessions comprises (étapes 9, 25 et 26, jamais rejouées). Attendus des étapes 3, 4, 13, 15 et 24 changés pour l'année (rejoués avec Qwen en dev).
 - Fusion de `poc` dans `main` (utilisatrice).
 
 **Après la livraison**
@@ -50,7 +49,7 @@
 - Pas de règle métier codée en dur. L'assistant déduit (par exemple un pays à partir d'un lieu), agit, et **annonce la correspondance retenue** (titres d'onglets « Pays (code) ») ; il ne pose une question que s'il est vraiment bloqué. Forme des graphes selon la formulation de l'utilisateur. **Exception : un rapport joint** → plan à valider d'abord (une ligne par graphe : table, mesure ou « impossible », calcul, filtres et axes), construction après la réponse (idée de l'utilisatrice, 09/12).
 - Corrections de l'assistant **génériques** (avertissements des outils, principes), jamais propres à un rapport ou à un jeu de données : avertissements de mélange caché par une moyenne, de mois triés comme du texte, de moyenne sur plusieurs pas de temps ; graphe en double refusé ; période de chaque table affichée.
 - Exe livré en **dossier zippé** (pas d'installateur), documents dans `Documentation`. Versions `0.x` : correction = `0.x.y`, fonctionnalité = `0.(x+1).0`.
-- Données factices en Parquet (`npm run gen:data`) : ordre des colonnes variable, `scenario_id` BIGINT ou VARCHAR selon le fichier, valeurs différentes par simu et par scénario.
+- Données factices en Parquet (`npm run gen:data`, 14 Mo par simu dans l'exe) : **année 2026 heure par heure**, 2 scénarios, 7 lieux, même modèle que le jeu de volume (`scripts/sim-model.ts`) ; vues journalière et annuelles calculées depuis les horaires ; ordre des colonnes variable, `scenario_id` BIGINT ou VARCHAR selon le fichier. Demande de l'utilisatrice (14/12) : la cliente avait pris la semaine pour une limite de l'outil.
 - L'application démarre sans onglet ; un clic sur une table crée l'onglet s'il n'y en a pas. `create_tab` de l'assistant réutilise un onglet vide au titre par défaut.
 - **Annuler / aperçu** : historique d'états entiers dans le backend (100 étapes, vidé par une session), une étape par tour de l'assistant et par passage dans le panneau de configuration d'un viewer (de l'ouverture à la fermeture ; hors panneau, réglages à moins de 1,5 s). `settings` (panneau ouvert) n'est jamais stocké. Aperçu ouvert par la première modification de l'assistant ; les modifications à la main en font partie ; Reject = une étape (Ctrl+Z rend tout et rouvre l'aperçu) ; Ctrl+S enregistre l'aperçu tel quel. L'assistant reçoit une note quand le tableau a changé hors de lui.
 - **Scénarios** : sans indication de l'utilisateur, l'assistant fait la **moyenne sur les scénarios** (`avg` si une ligne par scénario et par point, sinon somme de `metric_value / N`) et l'annonce. Demande de l'utilisatrice (10/12) : c'est l'usage habituel du client.

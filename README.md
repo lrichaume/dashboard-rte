@@ -14,7 +14,7 @@ npm ci
 npm run gen:data
 ```
 
-`gen:data` generates the fake simulations `data/fake/Simu 1` and `data/fake/Simu 2` (Parquet) from the CSV files of `public/data/`.
+`gen:data` generates the fake simulations `data/fake/Simu 1` and `data/fake/Simu 2` (Parquet, about 14 MB each, shipped with the exe): a year of hours (2026), 2 scenarios, 7 locations, with the daily and yearly views computed from the hourly ones. Sessions (`.rtedash`) stored in `data/fake` are kept. The values come from the model shared with the volume dataset, `scripts/sim-model.ts`.
 
 Volume dataset, outside the repository (about 1 hour per simulation):
 
