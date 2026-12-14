@@ -1041,3 +1041,8 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
   - essais du 07/12 (Qwen, `C:\rte-volume-test`) : production mensuelle par filière et défaillance réussies ; puissance et énergie confondues (consigne complétée le 10/12) ;
   - banc des graphes du rapport (09-10/12) : 20 sur 82 avant les corrections, 56 sur 82 après ; première section entière variable avec Qwen, d'où la décision du 10/12 de ne plus ajuster l'assistant à Qwen.
 - **Démo du 11/12** : bien passée, DIA² intéressée, le projet continue ; débriefing avec la cliente le même jour (nouveaux points, à traiter après la livraison de la 0.4.0).
+
+## Exe 0.4.0 reconstruit et vérifié (14/12)
+- `npm run package` → `release/Dashboard RTE-0.4.0-win.zip` (190 Mo), depuis `9c904c0`. Documents de `Documentation` identiques à `docs/` ; données d'exemple Simu 1 et Simu 2 ; ni profil LLM, ni `.env`, ni session dans le zip. Recherche de `thoth` et `sk-ant-` dans `app.asar` : seulement deux commentaires de type du SDK Anthropic (« Format: `sk-ant-req-...` »), aucune clé ni URL interne.
+- **Vérifié dans l'exe** (lancé avec `DASHBOARD_DATA_ROOT=C:\rte-volume`, sans variable LLM ; interface ouverte dans un navigateur sur l'adresse de son backend) : démarrage sans fournisseur ni liste « Preconfigured » ; `view_hour_big` de Simu 1 et de la table combinée (Simu 1 et Simu 2) affichent leurs premières lignes, taille « 100 000 000 (4 294 967 295) » ; étapes 3 et 4 de la visite sur `view_hour_area` avec l'agrégat `count` sur `view_date` en mode `flat` : 168 points dans l'ordre, décroissant dans l'ordre inverse, `split_by scenario_id` dans l'ordre.
+- Mode d'emploi non encore daté pour la 0.4.0 : zip à reconstruire après.
