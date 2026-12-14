@@ -22,9 +22,9 @@
 
 ## Reste à faire
 **Avant la livraison de la 0.4.0**
-- Exe reconstruit le 14/12 (`release/Dashboard RTE-0.4.0-win.zip`) ; corrections du 11/12 vérifiées dedans. À reconstruire une dernière fois après la mise à jour du mode d'emploi (le zip contient les documents).
+- Exe reconstruit le 14/12 (`release/Dashboard RTE-0.4.0-win.zip`) ; corrections du 11/12 vérifiées dedans.
 - Visite guidée complète rejouée par l'utilisatrice dans l'exe (lundi 14/12 au matin), sessions comprises (étapes 9, 25 et 26, jamais rejouées).
-- Mode d'emploi, section « Versions » : date de livraison de la 0.4.0, et ligne 0.3.0 fondue dans la 0.4.0. Puis le zip.
+- Mode d'emploi daté (0.4.0 du 14/12, 0.3.0 fondue dedans) : **zip à reconstruire** pour l'y inclure, après la visite (ses corrections éventuelles iraient aussi dans le zip).
 - Fusion de `poc` dans `main` (utilisatrice).
 
 **Après la livraison**
