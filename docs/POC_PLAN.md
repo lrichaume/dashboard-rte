@@ -18,7 +18,7 @@
 - **0.2.0** : blocs de texte (Markdown restreint) ; placement au-dessus et en dessous d'un bloc par l'assistant.
 - **0.2.1** : hauteur automatique des textes ; « Fit to window height » et « Fit to content » ; axe vertical des heatmaps en texte ; correction d'une fuite indirecte (avertissement de mélange).
 - **0.3.0** : sessions `.rtedash` (menu Session, Ctrl+S, description modifiable), partagées avec les dossiers de simulation.
-- **0.4.0** : annuler / rétablir (`↶` `↷`, Ctrl+Z, Ctrl+Y) ; aperçu des modifications de l'assistant (bandeau Validate / Reject) ; compteur de tokens ; panneau de l'assistant redimensionnable, élargi (`⤢`) ou replié (`»`) ; fichier joint (📎 ou glisser-déposer) avec plan à valider pour un rapport ; réponses en Markdown ; premières lignes d'une très grande table.
+- **0.4.0** : annuler / rétablir (`↶` `↷`, Ctrl+Z, Ctrl+Y) ; aperçu des modifications de l'assistant (bandeau Validate / Reject) ; compteur de tokens ; panneau de l'assistant redimensionnable, élargi (`⤢`) ou replié (`»`) ; fichier joint (📎 ou glisser-déposer) avec plan à valider pour un rapport ; réponses en Markdown ; premières lignes d'une très grande table ; retours de la visite (14/12) : menu ⋯ fixé à la fenêtre, clic droit dans l'exe, onglets (clic molette, molette), ligne visible à l'annulation d'un rejet, espacement des barres expliqué à l'assistant, rappel de New au-delà de 40k tokens par appel.
 
 ## Reste à faire
 **Avant la livraison de la 0.4.0**
@@ -105,7 +105,7 @@
 - Qwen se trompe plus souvent que Claude au premier appel, mais se corrige après le refus ; temps par tour croissant avec la longueur de la conversation (pas d'élagage).
 - Une colonne calculée faite à la main avec une fonction hors liste blanche est retirée à la réouverture de la session.
 - Ctrl+S (ou Ctrl+Z) dans les 300 ms qui suivent une modification dans un viewer enregistre (ou annule) l'état d'avant ; le réglage est perdu avec Ctrl+Z.
-- Menu ⋯ rogné pour un bloc très étroit ; un texte vide s'ouvre en modification à chaque affichage.
+- Un texte vide s'ouvre en modification à chaque affichage.
 - Exe non signé, sans icône ni version dans ses propriétés. 14 vulnérabilités « modérées » de `npm audit` dans l'outillage ESLint (développement seulement).
 
 ## Mesures de référence

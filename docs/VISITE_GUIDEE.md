@@ -50,15 +50,15 @@ Cliquer ensuite sur l'en-tête de la colonne `view_date` pour trier le tableau p
 
 ### 4. Régler le graphe
 
-Ouvrir le panneau de configuration du graphe (bouton de configuration en haut à gauche du graphe), puis :
-- type **Y Line** ;
-- `view_date` dans **Group By** ;
-- `metric_value` dans les colonnes, avec l'agrégat **sum** ;
+Ouvrir le panneau de configuration du graphe (bouton de configuration en haut à droite du graphe), puis :
+- type **Y Line** (cliquer sur Datagrid pour ouvrir la liste des types de graphes) ;
+- `view_date` dans **X Axis (Group By)** ;
+- `metric_value` dans **Y Axis**, avec l'agrégat **sum** ;
 - filtres `metric_id == LOAD` et `metric_location == fr_node`.
 
 **Attendu** : la consommation horaire de la France sur l'année, tous scénarios additionnés : plus forte en hiver, plus faible en été, avec une oscillation chaque jour.
 
-Essayer ensuite `scenario_id` dans **Split By** : une courbe par scénario.
+Essayer ensuite `scenario_id` dans **Series (Split By)** : une courbe par scénario.
 
 - [ ] Fait
 - Remarques :
@@ -76,10 +76,10 @@ Fermer ensuite `Simu 2` (bouton **Close**) : la courbe de Simu 2 disparaît. La 
 
 ### 6. Onglets et agencement
 
-- **+** pour créer un onglet, double-clic sur son titre pour le renommer, **×** pour le fermer.
+- **+** pour créer un onglet, double-clic sur son titre pour le renommer, **×** ou un clic avec la molette pour le fermer. Avec beaucoup d'onglets, la molette au-dessus de la barre d'onglets les fait défiler (vers le haut : vers la gauche ; vers le bas : vers la droite).
 - Poignée **⠿** d'un graphe : le glisser à côté d'un autre graphe, ou entre deux rangées.
 - Bord bas d'un graphe : changer sa hauteur. En tirant contre le bas de la zone des onglets, le graphe continue de grandir et la page défile ; en tirant contre le haut, il continue de rétrécir et la page remonte. Bord droit : changer sa largeur. Séparateur entre deux graphes : changer leur partage.
-- Menu **⋯** d'un graphe : tailles précises, **Fit to window height** (hauteur de la fenêtre), et placement.
+- Menu **⋯** d'un graphe : tailles précises, **Fit to window height** (hauteur de la fenêtre), et placement. Il s'affiche en entier même pour un bloc petit ou étroit.
 
 **Attendu** : les graphes gardent leurs réglages quand on les déplace, et quand on change d'onglet puis qu'on revient.
 
@@ -152,7 +152,7 @@ Pendant une demande, chaque action de l'assistant s'affiche dans la discussion (
 Quelques conseils pour cette partie :
 - **Vérifier chaque résultat** avant de le valider : l'assistant peut se tromper (par exemple garder une valeur par heure alors qu'on a demandé une valeur par jour). Il suffit alors de lui dire ce qui ne va pas (« l'axe X est encore par heure ») ou de cliquer sur **Reject** et de reformuler.
 - Les demandes nomment l'onglet visé (« dans l'onglet de la France (fr_node) ») : au fil de la visite, plusieurs graphes parlent de la France, et « le graphe de la France » deviendrait ambigu.
-- La conversation s'allonge à chaque demande, et chaque appel au modèle la renvoie en entier : les demandes deviennent plus lentes (et plus chères avec Claude). Cliquer sur **New** au début des étapes 13, 16 et 20 : les étapes suivantes ne dépendent pas de la conversation.
+- La conversation s'allonge à chaque demande, et chaque appel au modèle la renvoie en entier : les demandes deviennent plus lentes (et plus chères avec Claude). Quand elle devient longue, un rappel au-dessus de la zone de saisie propose d'en commencer une nouvelle. Dans cette visite, les étapes 13, 16 et 20 le rappellent aussi : elles ne dépendent pas de la conversation.
 
 ### 10. La demande de démonstration
 
@@ -180,7 +180,7 @@ Vérifier sur un ou deux onglets que le code du titre correspond bien au filtre 
 **Attendu** :
 1. Les graphes changent ; le bandeau reste ouvert (il compte toujours « 7 tabs added » : des onglets ajoutés puis modifiés restent des ajouts).
 2. Le tableau de bord redevient celui d'avant la première demande (vide), et la discussion note le rejet.
-3. Le rejet est annulé : les modifications des deux demandes reviennent d'un coup, avec le bandeau.
+3. Le rejet est annulé : les modifications des deux demandes reviennent d'un coup, avec le bandeau, et la discussion le note (« Changes brought back »). L'assistant est prévenu à la demande suivante que le tableau de bord a changé sans lui (rejet, annulation ou modification à la main).
 4. Le bandeau disparaît et la discussion note « Changes validated. ». Les modifications restent annulables avec **Ctrl+Z**, comme les vôtres.
 
 Dans la suite, cliquer sur **Validate** quand le résultat convient (ou **Reject**, puis reformuler la demande).
@@ -198,6 +198,8 @@ Dans la suite, cliquer sur **Validate** quand le résultat convient (ou **Reject
 - Remarques :
 
 ### 13. Calculs sur les séries
+
+Avant de commencer : cliquer sur **New** dans la discussion (les onglets restent).
 
 > Dans un nouvel onglet « Cumul », montre le cumul de la consommation de la France sur la période, une courbe par simu, pour le scénario 0.
 
@@ -221,26 +223,28 @@ puis :
 
 ### 15. Colonnes calculées
 
-> Fais une heatmap de la consommation de la France pour Simu 1 : la date en X, l'heure de la journée en Y.
+> Fais une heatmap de la consommation de la France pour Simu 1 : le mois en X, l'heure de la journée en Y.
 
 puis :
 
 > Fais un graphe en barres de la consommation de la France par mois, séparée en heures pleines (8 h - 20 h) et heures creuses, en GWh, pour les deux simus.
 
-**Attendu** : l'assistant crée lui-même les colonnes dont il a besoin (jour, mois, heure, catégorie heures pleines / creuses, conversion d'unité) et l'explique dans sa réponse. La heatmap a 365 colonnes (une par jour) et 24 lignes : la pointe du soir et l'hiver ressortent ; le graphe en barres, 12 groupes de barres (un par mois), séparés par simulation. Ordre de grandeur : en janvier, environ 40 000 GWh pour la France (heures pleines et creuses réunies).
+**Attendu** : l'assistant crée lui-même les colonnes dont il a besoin (mois, heure, catégorie heures pleines / creuses, conversion d'unité) et l'explique dans sa réponse. La heatmap a 12 colonnes (une par mois) et 24 lignes : la pointe du soir et l'hiver ressortent ; le graphe en barres, 12 groupes de barres (un par mois), séparés par simulation. Ordre de grandeur : en janvier, environ 40 000 GWh pour la France (heures pleines et creuses réunies).
 
-**À vérifier** : il arrive que l'assistant crée la colonne du jour mais garde la date et l'heure sur l'axe X (heatmap en bandes diagonales, ou des milliers de barres au lieu de 12), tout en annonçant un regroupement. Ou qu'il réunisse les deux simulations dans les mêmes barres. Le lui dire, par exemple « En X, mets seulement le jour (la date sans l'heure) » ou « Les deux simus sont mélangées : il faut des barres séparées pour Simu 1 et Simu 2 » ou « Les valeurs sont mille fois trop grandes : la conversion en GWh manque » : il corrige en général du premier coup.
+**À vérifier** : il arrive que l'assistant crée la colonne du mois mais garde la date et l'heure sur l'axe X (heatmap en bandes diagonales, ou des milliers de barres au lieu de 12), tout en annonçant un regroupement. Ou qu'il réunisse les deux simulations dans les mêmes barres. Le lui dire, par exemple « En X, mets seulement le mois » ou « Les deux simus sont mélangées : il faut des barres séparées pour Simu 1 et Simu 2 » ou « Les valeurs sont mille fois trop grandes : la conversion en GWh manque » : il corrige en général du premier coup.
 
-Astuce : pour l'axe des X, « la date » et « le jour de la semaine » donnent deux graphes différents ; « le jour » seul est ambigu.
+Pour finir, demander par exemple « Rapproche les barres Simu 1 et Simu 2 d'un même mois et écarte les mois entre eux » : l'assistant règle l'espacement des groupes de barres (réglage `group_pad`, aussi dans l'onglet Style du graphe).
 
 - [ ] Fait
 - Remarques :
 
 ### 16. Mise en forme
 
-> Dans l'onglet de la France (fr_node), mets la légende du graphe en haut à gauche et affiche les nombres en format compact.
+Avant de commencer : cliquer sur **New** dans la discussion (les onglets restent).
 
-**Attendu** : la légende passe en haut à gauche et l'axe affiche « 20.0K » au lieu de « 20 000 ». L'assistant modifie l'onglet nommé même s'il n'est pas affiché : cliquer sur son titre (marqué d'un point orange) pour voir le résultat.
+> Dans l'onglet de la France (fr_node), mets la légende du graphe en haut à gauche et affiche les nombres entiers, sans abréviation.
+
+**Attendu** : la légende passe en haut à gauche et l'axe affiche « 60 000 » au lieu de « 60.0K » (le séparateur des milliers suit la langue de Windows). L'assistant modifie l'onglet nommé même s'il n'est pas affiché : cliquer sur son titre (marqué d'un point orange) pour voir le résultat.
 
 - [ ] Fait
 - Remarques :
@@ -291,6 +295,8 @@ Changer à la main le type d'un graphe (par exemple passer en **Y Bar**), puis d
 - Remarques :
 
 ### 20. Demandes imprécises ou impossibles
+
+Avant de commencer : cliquer sur **New** dans la discussion (les onglets restent).
 
 > Montre la consommation de la Belgique.
 
