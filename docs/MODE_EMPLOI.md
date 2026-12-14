@@ -14,7 +14,7 @@ Les documents livrés sont dans le dossier `Documentation`, à côté de `Dashbo
 1. Décompresser le fichier `Dashboard RTE-<version>-win.zip` dans un dossier de votre choix (par exemple `C:\Outils\Dashboard RTE`). Aucune installation, aucun droit administrateur.
 2. Lancer `Dashboard RTE.exe`.
    - L'exécutable n'est pas signé : Windows peut afficher « Windows a protégé votre ordinateur ». Cliquer sur « Informations complémentaires », puis « Exécuter quand même ». Si la politique informatique de votre poste bloque l'exécution, voir avec votre service informatique.
-3. Au premier lancement, l'application s'ouvre sur des **données d'exemple** (dossiers `Simu 1` et `Simu 2`, valeurs factices).
+3. Au premier lancement, l'application s'ouvre sur des **données d'exemple** (dossiers `Simu 1` et `Simu 2`, valeurs factices heure par heure sur l'année 2026, 2 scénarios, 7 pays).
 4. La fenêtre rouvre avec la taille, la position et l'état (agrandie, plein écran avec **F11**) qu'elle avait à la fermeture. Si elle était sur un écran qui n'est plus branché, elle s'ouvre au centre de l'écran principal.
 
 ## 2. Choisir ses données
@@ -181,7 +181,7 @@ Le LLM reçoit la structure des données (noms des tables et des colonnes, codes
 
 ## 6. Versions
 
-- **0.4.0** (14 décembre 2026, comprend la 0.3.0, qui n'a pas été livrée seule) : enregistrement et ouverture des sessions (menu **Session**), pour reprendre un tableau de bord ou le partager avec ses collègues ; annuler et rétablir toutes les modifications (`↶` `↷`, **Ctrl+Z**, **Ctrl+Y**) ; aperçu des modifications de l'assistant, à valider ou rejeter ; tokens consommés par chaque demande et par la conversation ; panneau de l'assistant redimensionnable et repliable ; fichier joint à un message (plan d'un rapport HTML sans ses valeurs, ou texte) ; réponses de l'assistant mises en forme (listes, tableaux) ; premières lignes d'une très grande table affichées en tableau ; correction : un tri sur la colonne d'un regroupement ne mélange plus les points d'une courbe.
+- **0.4.0** (14 décembre 2026, comprend la 0.3.0, qui n'a pas été livrée seule) : enregistrement et ouverture des sessions (menu **Session**), pour reprendre un tableau de bord ou le partager avec ses collègues ; annuler et rétablir toutes les modifications (`↶` `↷`, **Ctrl+Z**, **Ctrl+Y**) ; aperçu des modifications de l'assistant, à valider ou rejeter ; tokens consommés par chaque demande et par la conversation ; panneau de l'assistant redimensionnable et repliable ; fichier joint à un message (plan d'un rapport HTML sans ses valeurs, ou texte) ; réponses de l'assistant mises en forme (listes, tableaux) ; premières lignes d'une très grande table affichées en tableau ; données d'exemple sur une année au lieu d'une semaine ; correction : un tri sur la colonne d'un regroupement ne mélange plus les points d'une courbe.
 - **0.2.1** (4 décembre 2026) : hauteur automatique des textes ; l'assistant écrit l'axe vertical d'une heatmap en texte (infobulles sur toutes les cases) ; « Fit to window height » et « Fit to content » dans le menu `⋯` ; un bloc très haut se réduit en tirant son bord bas vers le haut de la zone des onglets ; correction de confidentialité (voir `ARCHITECTURE.md`).
 - **0.2.0** (4 décembre 2026) : blocs de texte (bouton **+ Text**, et à la demande par l'assistant) ; l'assistant place un graphe ou un texte au-dessus ou en dessous d'un bloc donné.
 - **0.1.0** (4 décembre 2026) : première version livrée.

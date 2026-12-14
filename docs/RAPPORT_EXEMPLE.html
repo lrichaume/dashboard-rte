@@ -22,7 +22,7 @@
 
 <h2>1. Consommation</h2>
 
-<p>Ce graphe compare la consommation totale de chaque pays sur la semaine étudiée, moyenne sur les 2 scénarios.</p>
+<p>Ce graphe compare la consommation totale de chaque pays sur l'année étudiée, moyenne sur les 2 scénarios.</p>
 
 <figure>
 <svg width="520" height="230" viewBox="0 0 520 230" role="img" aria-label="Consommation totale par pays">
@@ -45,22 +45,21 @@
 
 <h2>2. Prix</h2>
 
-<p>Le prix marginal de la France est présenté en moyenne journalière, moyenne sur les scénarios.</p>
+<p>Le prix marginal de la France est présenté en moyenne mensuelle, moyenne sur les scénarios.</p>
 
 <figure>
-<svg width="520" height="230" viewBox="0 0 520 230" role="img" aria-label="Prix moyen journalier en France">
-  <text x="260" y="18" text-anchor="middle" font-size="14" font-weight="600">Prix moyen journalier en France</text>
+<svg width="520" height="230" viewBox="0 0 520 230" role="img" aria-label="Prix moyen mensuel en France">
+  <text x="260" y="18" text-anchor="middle" font-size="14" font-weight="600">Prix moyen mensuel en France</text>
   <line x1="60" y1="190" x2="500" y2="190" stroke="#888"/>
-  <polyline fill="none" stroke="#c0504d" stroke-width="2.5" points="80,120 150,95 220,110 290,70 360,85 430,130 490,140"/>
-  <g font-size="11" text-anchor="middle">
-    <text x="80" y="206">01/01</text><text x="150" y="206">02/01</text><text x="220" y="206">03/01</text><text x="290" y="206">04/01</text>
-    <text x="360" y="206">05/01</text><text x="430" y="206">06/01</text><text x="490" y="206">07/01</text>
+  <polyline fill="none" stroke="#c0504d" stroke-width="2.5" points="80,95 117,105 154,115 191,130 228,145 265,150 302,152 339,148 376,135 413,120 450,105 487,92"/>
+  <g font-size="10" text-anchor="middle">
+    <text x="80" y="206">janv.</text><text x="117" y="206">févr.</text><text x="154" y="206">mars</text><text x="191" y="206">avr.</text><text x="228" y="206">mai</text><text x="265" y="206">juin</text><text x="302" y="206">juil.</text><text x="339" y="206">août</text><text x="376" y="206">sept.</text><text x="413" y="206">oct.</text><text x="450" y="206">nov.</text><text x="487" y="206">déc.</text>
   </g>
   <text x="14" y="120" font-size="11" transform="rotate(-90 14 120)" text-anchor="middle">Prix (€/MWh)</text>
 </svg>
-<figcaption>Figure 2 : prix moyen journalier en France.</figcaption>
+<figcaption>Figure 2 : prix moyen mensuel en France.</figcaption>
 </figure>
-<script type="application/json" data-for="htmlwidget-prix">{"x":{"data":[{"type":"scatter","mode":"lines","name":"France","x":["2026-01-01","2026-01-02","2026-01-03","2026-01-04","2026-01-05","2026-01-06","2026-01-07"],"y":[1,1,1,1,1,1,1]}],"layout":{"title":{"text":"Prix moyen journalier en France"},"xaxis":{"title":{"text":"Date"}},"yaxis":{"title":{"text":"Prix (€/MWh)"}}}}}</script>
+<script type="application/json" data-for="htmlwidget-prix">{"x":{"data":[{"type":"scatter","mode":"lines","name":"France","x":["2026-01-01","2026-02-01","2026-03-01","2026-04-01","2026-05-01","2026-06-01","2026-07-01","2026-08-01","2026-09-01","2026-10-01","2026-11-01","2026-12-01"],"y":[1,1,1,1,1,1,1,1,1,1,1,1]}],"layout":{"title":{"text":"Prix moyen mensuel en France"},"xaxis":{"title":{"text":"Mois"}},"yaxis":{"title":{"text":"Prix (€/MWh)"}}}}}</script>
 
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Dashboard RTE : visite guidée
 
-Ce parcours fait le tour des fonctionnalités de l'application en une heure et demie environ, sur les **données d'exemple** livrées avec elle (dossiers `Simu 1` et `Simu 2`, valeurs factices sur une semaine). L'installation, la configuration et les limites de cette version sont décrites dans le mode d'emploi (`MODE_EMPLOI.md`).
+Ce parcours fait le tour des fonctionnalités de l'application en une heure et demie environ, sur les **données d'exemple** livrées avec elle (dossiers `Simu 1` et `Simu 2`, valeurs factices heure par heure sur l'année 2026, 2 scénarios). L'installation, la configuration et les limites de cette version sont décrites dans le mode d'emploi (`MODE_EMPLOI.md`).
 
 Le parcours suit l'usage habituel de l'outil :
 - **A. À la main** : ouvrir des simulations, construire un tableau de bord, annuler, l'enregistrer ;
@@ -13,7 +13,7 @@ Pour chaque étape : ce qu'il faut faire, ce qu'on doit voir, une case à cocher
 
 Les demandes à l'assistant sont données à titre d'exemple : vous pouvez les reformuler à votre façon, c'est même l'intérêt.
 
-**Coût** : avec l'API Claude, les parties B à D coûtent environ 1 à 2 $ (de quelques centimes à 0,30 $ par demande). Le reste de l'application n'utilise pas le LLM et ne coûte rien.
+**Coût** : avec l'API Claude, les parties B à D coûtent environ 1 à 2 \$ (de quelques centimes à 0,30 \$ par demande). Le reste de l'application n'utilise pas le LLM et ne coûte rien.
 
 ---
 
@@ -43,7 +43,7 @@ Cliquer sur la table `view_hour_area` de `Simu 1`.
 
 Cliquer ensuite sur l'en-tête de la colonne `view_date` pour trier le tableau par date (du plus récent au plus ancien), puis une deuxième fois (du plus ancien au plus récent), puis une troisième fois pour retirer le tri.
 
-**Attendu** : un onglet « Tab 1 » est créé, avec un tableau des données. Après le premier clic, la première ligne affiche la date **07/01/2026 23:00:00** ; après le deuxième, **01/01/2026 00:00:00** ; après le troisième, la flèche de tri disparaît de l'en-tête.
+**Attendu** : un onglet « Tab 1 » est créé, avec un tableau des données. Après le premier clic, la première ligne affiche la date **31/12/2026 23:00:00** ; après le deuxième, **01/01/2026 00:00:00** ; après le troisième, la flèche de tri disparaît de l'en-tête.
 
 - [ ] Fait
 - Remarques :
@@ -56,7 +56,7 @@ Ouvrir le panneau de configuration du graphe (bouton de configuration en haut à
 - `metric_value` dans les colonnes, avec l'agrégat **sum** ;
 - filtres `metric_id == LOAD` et `metric_location == fr_node`.
 
-**Attendu** : la consommation horaire de la France sur la semaine, tous scénarios additionnés.
+**Attendu** : la consommation horaire de la France sur l'année, tous scénarios additionnés : plus forte en hiver, plus faible en été, avec une oscillation chaque jour.
 
 Essayer ensuite `scenario_id` dans **Split By** : une courbe par scénario.
 
@@ -205,7 +205,7 @@ puis :
 
 > Ajoute à côté la moyenne glissante sur 24 heures.
 
-**Attendu** : des courbes croissantes pour le cumul, et des courbes lissées pour la moyenne glissante, côte à côte.
+**Attendu** : des courbes croissantes pour le cumul, et des courbes lissées pour la moyenne glissante (l'oscillation de chaque jour disparaît, il reste les saisons et les semaines), côte à côte.
 
 - [ ] Fait
 - Remarques :
@@ -225,11 +225,11 @@ puis :
 
 puis :
 
-> Fais un graphe en barres de la consommation de la France par jour, séparée en heures pleines (8 h - 20 h) et heures creuses, en GWh, pour les deux simus.
+> Fais un graphe en barres de la consommation de la France par mois, séparée en heures pleines (8 h - 20 h) et heures creuses, en GWh, pour les deux simus.
 
-**Attendu** : l'assistant crée lui-même les colonnes dont il a besoin (jour, heure, catégorie heures pleines / creuses, conversion d'unité) et l'explique dans sa réponse. La heatmap a 7 colonnes (une par jour) et 24 lignes ; le graphe en barres, 7 groupes de barres.
+**Attendu** : l'assistant crée lui-même les colonnes dont il a besoin (jour, mois, heure, catégorie heures pleines / creuses, conversion d'unité) et l'explique dans sa réponse. La heatmap a 365 colonnes (une par jour) et 24 lignes : la pointe du soir et l'hiver ressortent ; le graphe en barres, 12 groupes de barres (un par mois), séparés par simulation. Ordre de grandeur : en janvier, environ 40 000 GWh pour la France (heures pleines et creuses réunies).
 
-**À vérifier** : il arrive que l'assistant crée la colonne du jour mais garde la date et l'heure sur l'axe X (heatmap en bandes diagonales, ou 168 barres au lieu de 7), tout en annonçant un regroupement par jour. Le lui dire, par exemple « En X, mets seulement le jour (la date sans l'heure) » : il corrige en général du premier coup.
+**À vérifier** : il arrive que l'assistant crée la colonne du jour mais garde la date et l'heure sur l'axe X (heatmap en bandes diagonales, ou des milliers de barres au lieu de 12), tout en annonçant un regroupement. Ou qu'il réunisse les deux simulations dans les mêmes barres. Le lui dire, par exemple « En X, mets seulement le jour (la date sans l'heure) » ou « Les deux simus sont mélangées : il faut des barres séparées pour Simu 1 et Simu 2 » ou « Les valeurs sont mille fois trop grandes : la conversion en GWh manque » : il corrige en général du premier coup.
 
 Astuce : pour l'axe des X, « la date » et « le jour de la semaine » donnent deux graphes différents ; « le jour » seul est ambigu.
 
@@ -347,13 +347,13 @@ Essayer les graphes et les questions qui vous seraient utiles au quotidien.
 
 ### 24. Refaire les graphes d'un rapport
 
-Le dossier `Documentation` contient un petit rapport fictif, `RAPPORT_EXEMPLE.html` (deux graphes : consommation par pays, prix journalier en France), fait pour les données d'exemple. On peut l'ouvrir dans un navigateur pour le voir. Cliquer d'abord sur **New** dans la discussion.
+Le dossier `Documentation` contient un petit rapport fictif, `RAPPORT_EXEMPLE.html` (deux graphes : consommation annuelle par pays, prix mensuel en France), fait pour les données d'exemple. On peut l'ouvrir dans un navigateur pour le voir. Cliquer d'abord sur **New** dans la discussion.
 
 1. Cliquer sur **📎** (à gauche du champ de saisie) et choisir `RAPPORT_EXEMPLE.html`, ou le glisser sur le panneau de l'assistant.
 2. Cliquer sur **View**, parcourir le texte, puis **Close**. Cocher **Include the paragraphs (numbers masked)** et cliquer de nouveau sur **View**.
 3. Demander :
    > Voici notre rapport. Refais ses graphes sur nos données, pour Simu 1, dans un nouvel onglet.
-4. Lire le plan proposé, puis répondre pour le valider ou le corriger, par exemple : « Ok, vas-y, mais pour le graphe 1 fais la moyenne sur les scénarios, comme dans le rapport. »
+4. Lire le plan proposé, puis répondre pour le valider ou le corriger, par exemple : « Ok, vas-y, mais pour le graphe 1 fais des barres comme dans le rapport, en GWh. »
 5. Vérifier les deux graphes, et demander une correction si besoin.
 6. Joindre un autre fichier, puis cliquer sur **✕**.
 
@@ -362,10 +362,10 @@ Le dossier `Documentation` contient un petit rapport fictif, `RAPPORT_EXEMPLE.ht
 2. On voit exactement ce qui sera envoyé : les titres, puis pour chaque graphe son titre, ses axes, son type et ses séries ; **aucune valeur**. Avec la case cochée, le texte des paragraphes s'ajoute, chaque nombre remplacé par `#`.
 3. Le message porte 📎 et le nom du fichier. L'assistant lit les données mais **ne crée rien** : il répond par un plan, une ligne par graphe (table, mesure, calcul, filtres et axes ; pays du rapport → codes des données), et finit par une question.
 4. L'assistant crée un onglet avec les deux graphes, en tenant compte de la correction, et le tout reste en aperçu jusqu'à **Validate**.
-5. Le prix doit avoir **une valeur par jour** (7 points). S'il a une valeur par heure : « Le graphe des prix est encore heure par heure : une valeur par jour, s'il te plaît. »
+5. Le prix doit avoir **une valeur par mois** (12 points), plus élevée en hiver (janvier, avec ses heures de défaillance, autour de 160 €/MWh). S'il a une valeur par heure ou par jour : « Le graphe des prix doit avoir une valeur par mois, s'il te plaît. » Consommation : environ 410 000 GWh par an pour la France ; le double indique une somme sur les deux scénarios au lieu de leur moyenne (« Fais la moyenne sur les scénarios, comme dans le rapport »).
 6. Le fichier joint disparaît ; rien n'est envoyé.
 
-Avec un vrai rapport d'étude (R Markdown avec des graphes Plotly), demander une section précise (« Refais la première section ») : l'assistant marque « ne peut pas être fait » ce que les données ne permettent pas, avec la raison. Les données d'exemple ne couvrent qu'une semaine et quelques mesures : sur vos propres simulations, le plan est plus complet. Avec Qwen, compter quelques minutes pour une section, et vérifier chaque graphe.
+Avec un vrai rapport d'étude (R Markdown avec des graphes Plotly), demander une section précise (« Refais la première section ») : l'assistant marque « ne peut pas être fait » ce que les données ne permettent pas, avec la raison. Les données d'exemple n'ont que quelques pays et quelques mesures : sur vos propres simulations, le plan est plus complet. Avec Qwen, compter quelques minutes pour une section, et vérifier chaque graphe.
 
 La partie E ne dépend pas de cette étape.
 
