@@ -12,6 +12,7 @@
 import { existsSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
 import { DuckDBInstance } from "@duckdb/node-api";
+import { lit, yearSelect } from "./sim-model.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 function arg(name: string): string | undefined {
@@ -24,9 +25,6 @@ if (outDir === root || outDir.startsWith(root + path.sep)) throw new Error("--ou
 const simuIndexes = (arg("simus") ?? "1,2").split(",").map(Number);
 if (simuIndexes.some((n) => !Number.isInteger(n) || n < 1)) throw new Error("invalid --simus");
 
-const lit = (s: string) => `'${s.replaceAll("\\", "/").replaceAll("'", "''")}'`;
-/** Metrics averaged over the hours of a year; every other metric is summed. */
-const MEAN_METRICS = ["MRG_PRICE", "H_LEV"];
 const DEFAULT_COLUMNS = ["scenario_aggregation", "metric_location", "metric_id", "breakdown_properties", "metric_value", "view_date", "scenario_id", "scenario_stat"];
 const VIEWS = [
   { hour: "view_hour_big", year: "view_year_area" },
@@ -49,24 +47,7 @@ for (const s of simuIndexes) {
     const columns = existsSync(yearFile)
       ? (await conn.runAndReadAll(`SELECT column_name FROM (DESCRIBE SELECT * FROM read_parquet(${lit(yearFile)}))`)).getRowObjectsJson().map((r) => String(r.column_name as string))
       : DEFAULT_COLUMNS;
-    const mean = MEAN_METRICS.map(lit).join(", ");
-    const select = `
-      WITH per_scenario AS (
-        SELECT metric_id, metric_location, breakdown_properties, date_trunc('year', view_date) AS view_date, scenario_id,
-               CASE WHEN metric_id IN (${mean}) THEN avg(metric_value) ELSE sum(metric_value) END AS v
-        FROM read_parquet(${lit(hourFile)})
-        GROUP BY 1, 2, 3, 4, 5
-      ), stats AS (
-        SELECT metric_id, metric_location, breakdown_properties, view_date,
-               avg(v) AS exp, coalesce(stddev_samp(v), 0) AS std, min(v) AS min, max(v) AS max
-        FROM per_scenario
-        GROUP BY ALL
-      ), long AS (
-        UNPIVOT stats ON exp, std, min, max INTO NAME scenario_stat VALUE metric_value
-      )
-      SELECT ${columns.map((c) => (c === "scenario_aggregation" ? "true AS scenario_aggregation" : c === "scenario_id" ? "NULL::VARCHAR AS scenario_id" : c)).join(", ")}
-      FROM long
-      ORDER BY metric_id, metric_location, breakdown_properties, view_date, scenario_stat`;
+    const select = yearSelect(`read_parquet(${lit(hourFile)})`, columns);
     const tmp = `${yearFile}.tmp`;
     rmSync(tmp, { force: true });
     const t0 = performance.now();
