@@ -2,10 +2,9 @@
 
 État, décisions en vigueur et reste à faire, en bref. Le détail de chaque fonctionnalité (essais, mesures, vérifications, défauts corrigés) est dans `docs/JOURNAL.md`.
 
-## État (11/12)
-- **0.2.1 livrée** au client le 04/12 (zip avec le dossier `Documentation` : mode d'emploi, visite guidée, architecture, comparatif des LLM).
-- **0.4.0 en préparation sur `poc`**, livraison repoussée de un ou deux jours (données d'exemple sur un an, 14/12). Elle comprend la 0.3.0 (sessions), jamais livrée seule. Fonctionnalités testées par l'utilisatrice ; corrections du 11/12 : premières lignes d'une très grande table, tri sur une colonne de `group_by`. Fusion dans `main` par l'utilisatrice quand la 0.4.0 est prête.
-- **Démo du 11/12 devant DIA²** (RTE, déploiement de l'IA) : bien passée, **le projet continue**. Débriefing avec la cliente le 11/12 : nouveaux points, à traiter après la livraison. Préparation de la démo : `docs/archives/DEMO_11_12.md`.
+## État (16/12)
+- **0.4.0 livrée** au client (zip du 14/12, 18 h 05, avec le dossier `Documentation`) ; elle comprend la 0.3.0 (sessions), jamais livrée seule. Visite guidée entièrement rejouée par l'utilisatrice dans l'exe. `main` = `poc` (fusionné le 14/12).
+- **Démo du 11/12 devant DIA²** (RTE, déploiement de l'IA) : bien passée, **le projet continue**. Débriefing avec la cliente le 11/12 : nouveaux points, prochaine étape à planifier. Préparation de la démo : `docs/archives/DEMO_11_12.md`.
 - **Rapport d'exemple de la cliente** (HTML R Markdown, hors dépôt : `..\..\RapportHTML\RapportHTML\Rapport analyse MonEtude.html` ; 59 graphes Plotly, 11 tableaux) : environ 45 graphes faisables. Impossibles : jointure entre deux tables (3 graphes d'échanges en défaillance), monotones, épisodes par durée, quantiles (cause et piste : `ARCHITECTURE.md`, section 4.2) ; absents des sorties : capacités installées, modulation nucléaire.
 - **Correspondances (cliente, 07/12)** : `FLOW_LIN` de `xx_yy_link` positif de xx vers yy. H2 : `p2g` = électrolyse, `gas` = imports bateau (d'autres imports seraient d'autres `fe_type`, clusters thermiques), `long_term_storage` = stockage long terme, `echanges` = importations (production) ou exportations (consommation), `consoelec` = consommation des centrales à H2, `load` = usages propres, `UNSP_ENRG` = énergie non distribuée, `SPIL_ENRG` = énergie non évacuée ; zones court terme traitées comme les long terme.
 - **Jeu de volume** dans `C:\rte-volume` (7,05 milliards de lignes et 1 220 scénarios par simu, 18 Go par simu). Vues horaires sur un an (`view_hour_big`, `view_hour_link`, `view_hour_area_h2`) ; vues annuelles calculées depuis elles (`npm run gen:year`) ; autres vues : copies des petites données factices.
@@ -21,13 +20,8 @@
 - **0.4.0** : annuler / rétablir (`↶` `↷`, Ctrl+Z, Ctrl+Y) ; aperçu des modifications de l'assistant (bandeau Validate / Reject) ; compteur de tokens ; panneau de l'assistant redimensionnable, élargi (`⤢`) ou replié (`»`) ; fichier joint (📎 ou glisser-déposer) avec plan à valider pour un rapport ; réponses en Markdown ; premières lignes d'une très grande table ; retours de la visite (14/12) : menu ⋯ fixé à la fenêtre, clic droit dans l'exe, onglets (clic molette, molette), ligne visible à l'annulation d'un rejet, espacement des barres expliqué à l'assistant, rappel de New au-delà de 40k tokens par appel.
 
 ## Reste à faire
-**Avant la livraison de la 0.4.0**
-- Zip reconstruit le 14/12 après le passage à l'année (217 Mo) : données sur un an, mode d'emploi daté, visite et rapport d'exemple mis à jour. À reconstruire seulement si la visite amène des corrections.
-- Visite guidée complète rejouée par l'utilisatrice dans l'exe, sessions comprises (étapes 9, 25 et 26, jamais rejouées). Attendus des étapes 3, 4, 13, 15 et 24 changés pour l'année (rejoués avec Qwen en dev).
-- Fusion de `poc` dans `main` (utilisatrice).
-
-**Après la livraison**
-- Points du débriefing de la cliente (11/12).
+- Points du débriefing de la cliente (11/12), à planifier.
+- Vues journalières : la cliente a-t-elle des moyennes ou des sommes ? Avec nos données d'exemple (moyennes), Qwen a sommé `view_day_area` pour une énergie annuelle (24 fois trop petite, voir le journal du 14/12).
 - **CSV : deux défauts non corrigés** (voir « Problèmes connus ») ; connaître le format exact des CSV du client.
 - Qualité des appels d'outils du modèle du client sur une vraie demande (exe et connexion déjà vérifiés par la cliente le 10/12).
 
