@@ -4,7 +4,7 @@ Document préparé le 16/12/2026, à la demande de RTE (débriefing du 11/12), p
 
 Il repose d'abord sur la **documentation publique** de Lumen (site, dépôt GitHub, notes de version), sur une **lecture du code** de la version installée (1.4.1) et sur **quelques mesures** faites sur nos données factices. La section 9 est réservée aux résultats d'un essai complet avec le modèle Qwen d'un serveur interne, sur les mêmes demandes que pour Dashboard RTE.
 
-Conventions : **[doc]** = écrit dans la documentation ou les notes de version de Lumen ; **[code]** = constaté dans le code installé ; **[mesure]** = mesuré par nous ; **[supposition]** = notre interprétation, non vérifiée. Sources en fin de document.
+Conventions : **[doc]** = écrit dans la documentation ou les notes de version de Lumen ; **[code]** = constaté dans le code installé ; **[mesure]** = mesuré par nous ; **[essai]** = constaté pendant l'essai avec Qwen (section 9) ; **[supposition]** = notre interprétation, non vérifiée. Sources en fin de document.
 
 ## 1. En bref
 
@@ -35,7 +35,7 @@ Fonctionnement [doc] : un **planificateur** découpe la demande et la confie à 
 | **Usage visé** | Tableaux de bord sur des fichiers de simulation : onglets, graphes réglables, agencement, sessions ; assistant qui construit et modifie le tableau de bord | Questions en langage naturel sur des données ; réponses sous forme de SQL, graphes, tableaux et texte ; rapports exportables |
 | **Moteur de données** | DuckDB natif, une vue SQL par fichier, fichiers lus sur place | DuckDB (1.5.6 installé), une vue SQL par fichier, fichiers lus sur place [code] ; aussi bases SQL (PostgreSQL, Snowflake, BigQuery…) et NetCDF/Zarr |
 | **20 Go de Parquet** | Testé : 6,75 à 7 milliards de lignes par simu, 13,5 milliards en table combinée ; série filtrée 0,6 s ; mémoire 1,1 à 1,9 Gio | Moteur capable du même volume : série filtrée 0,9 s, 1,6 s sur deux simus, 0,7 Gio [mesure, hors interface]. Pas de limite ni de conseil de taille dans la documentation. Statistiques des tables avant la première réponse : environ 4 min par table de 7 milliards de lignes [mesure], gardées ensuite en cache |
-| **Plusieurs simus** | Une table par fichier et par simu, tables combinées « All simus » avec une colonne `simu` | Une table par fichier ; une table combinée se fait par un petit script (fait pour l'essai) [supposition : le LLM peut aussi écrire un `UNION`] |
+| **Plusieurs simus** | Une table par fichier et par simu, tables combinées « All simus » avec une colonne `simu` ; la consigne de l'assistant explique quand utiliser l'une ou l'autre et la moyenne sur les scénarios | Une table par fichier ; une table combinée se fait par un petit script (fait pour l'essai). Sans explication, Lumen ignore à quoi sert chaque table : premier essai, jointure des deux simus sans `scenario_id` [essai]. Contexte ajoutable par l'utilisateur (consignes et descriptions des tables, en Python) [code] |
 | **Graphes** | Perspective : grille, lignes, barres, aires, nuages, heatmap, treemap… ; panneau de configuration complet à la main | Vega-Lite (lignes, barres, aires, points, heatmap, cartes…), Deck.gl (cartes), hvPlot en option ; spécification modifiable dans un éditeur [doc] |
 | **Modification à la main** | Oui, sans code (panneau du viewer) | Par l'éditeur de SQL ou de spécification Vega-Lite (JSON/YAML) [doc] ; [supposition] moins accessible à un non-développeur |
 | **Tableau de bord** (plusieurs graphes, onglets, agencement) | Oui : onglets, rangées, tailles, glisser-déposer, textes | 1.4.1 : explorations et rapports. Tableaux de bord à part entière annoncés dans la 2.0 (FlowDash) [doc GitHub] |
@@ -110,7 +110,7 @@ Il n'y a **pas de feuille de route publiée** (ni sur le site, ni dans les notes
 - Graphes modifiables par du code (SQL, Vega-Lite) plutôt que par un panneau.
 - Installation Python, pas d'exe ; interface servie en local dans le navigateur.
 - Version 2.0 en préparation avec changements incompatibles.
-- Aucune connaissance des conventions de RTE (simus, scénarios) : tout passe par les questions de l'utilisateur.
+- Aucune connaissance de l'organisation des données (simus, tables combinées, scénarios) : c'est à l'utilisateur de l'écrire, en anglais et en Python (`template_overrides`, descriptions des tables) ; sans elle, le premier essai a joint les deux simus en mélangeant les scénarios.
 
 ### Dashboard RTE
 **Points forts**
@@ -138,23 +138,25 @@ Il n'y a **pas de feuille de route publiée** (ni sur le site, ni dans les notes
 
 ## 9. Résultats de l'essai avec Qwen (à compléter)
 
-Essai mené le … avec Lumen 1.4.1 et le modèle … d'un serveur compatible OpenAI interne, sur les données factices et le jeu de volume factice (procédure et grille séparées). Mêmes demandes que pour Dashboard RTE.
+Essai mené le … avec Lumen 1.4.1 et le modèle … d'un serveur compatible OpenAI interne, sur les données factices et le jeu de volume factice (procédure et grille séparées). Mêmes demandes que pour Dashboard RTE, chacune faite deux fois : **brut** (Lumen ne connaît que les tables) et **avec contexte** (les parties génériques de la consigne de notre assistant ajoutées à celles de Lumen : simus, tables combinées, scénarios ; aucune règle propre à RTE).
 
-| Demande | Dashboard RTE | Lumen | Remarques |
-|---|---|---|---|
-| Démo : un onglet par pays, consommation des deux simus | Juste (30 à 56 s avec Qwen) | | |
-| Nombre de scénarios et pays, sans rien créer | | | |
-| Consommation de la France, une courbe par simu, moyenne sur les scénarios | | | |
-| Consommation totale par pays et par simu (rapport d'exemple) | | | |
-| Prix moyen mensuel en France (rapport d'exemple) | | | |
-| Heatmap mois × heure | | | |
-| Tableau du total de LOAD par lieu et par simu | | | |
-| Pays absent (Belgique) | Signalé | | |
-| Échanges aux heures de défaillance (jointure) | Impossible | | |
-| Monotone de LOAD | Impossible | | |
-| Série sur la table de 7 milliards de lignes | Environ 1 s | | |
-| Regroupement sur toute la table de 7 milliards de lignes | 25 à 40 s | | |
-| Retrouver son travail après fermeture | Session | | |
+Première demande (démo, brut, 16/12) : un seul graphe (Albanie) au lieu d'un onglet par pays, signalé par l'étape de validation de Lumen ; jointure des tables des deux simus sur le lieu et la date, sans `scenario_id`, donc scénarios mélangés.
+
+| Demande | Dashboard RTE | Lumen brut | Lumen avec contexte | Remarques |
+|---|---|---|---|---|
+| Démo : un onglet par pays, consommation des deux simus | Juste (30 à 56 s avec Qwen) | Partiel : un seul pays, scénarios mélangés | | |
+| Nombre de scénarios et pays, sans rien créer | | | | |
+| Consommation de la France, une courbe par simu, moyenne sur les scénarios | | | | |
+| Consommation totale par pays et par simu (rapport d'exemple) | | | | |
+| Prix moyen mensuel en France (rapport d'exemple) | | | | |
+| Heatmap mois × heure | | | | |
+| Tableau du total de LOAD par lieu et par simu | | | | |
+| Pays absent (Belgique) | Signalé | | | |
+| Échanges aux heures de défaillance (jointure) | Impossible | | | |
+| Monotone de LOAD | Impossible | | | |
+| Série sur la table de 7 milliards de lignes | Environ 1 s | | | |
+| Regroupement sur toute la table de 7 milliards de lignes | 25 à 40 s | | | |
+| Retrouver son travail après fermeture | Session | | | |
 
 Impressions de l'utilisatrice : …
 
