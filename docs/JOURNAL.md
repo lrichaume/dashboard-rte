@@ -1094,3 +1094,23 @@ Remarque au passage : pour la consommation annuelle, Qwen a pris `view_day_area`
 **Au passage** : `poc` avait un commit de retard sur `main` (« docs: 0.4.0 delivered »), avancée par avance rapide avant ce travail.
 - **Construction depuis une copie propre** (fichiers suivis par git, dans un dossier temporaire, mêmes étapes que `release.yml`) : `npm ci`, typecheck, lint, tests, `gen:data`, build, `electron-builder --publish never` → `Dashboard RTE-0.4.0-win.zip` de 217 Mo, comme le zip livré : `Documentation` (6 fichiers), `Simu 1` et `Simu 2`, ni session, ni profil, ni `.env`. Sur ce poste, Node a planté deux fois à des étapes différentes (« Segmentation fault » pendant le lint, « Illegal instruction » pendant l'empaquetage), puis réussi à la relance : problème du poste, pas reproductible ; à surveiller sur la machine de GitHub.
 - **Reste** : pousser `poc` (CI), puis poser un tag pour la première Release (décision de l'utilisatrice).
+
+
+## Comparatif avec Lumen AI (16/12)
+
+**Besoin** (débriefing de la cliente, 11/12) : comparer Dashboard RTE à Lumen AI (HoloViz) : capacité à traiter 20 Go, export de session, feuille de route ; essai réel de l'utilisatrice avec Qwen, peut-être présenté à l'oral le 18/12.
+
+**Livrables**
+- `docs/COMPARATIF_LUMEN.md` : document pour la cliente (tableau comparatif, volume, sauvegarde, feuille de route, points forts et faibles, recommandation, section 9 réservée à l'essai), chaque affirmation marquée [doc], [code], [mesure] ou [supposition], sources en fin de document.
+- Hors dépôt, `C:\lumen-test` : environnement Python 3.14 (`.venv`, 945 Mo, accord de l'utilisatrice), **Lumen 1.4.1** (01/12/2026), versions figées dans `requirements-lock.txt` ; `lancer_lumen.py` (une vue DuckDB par fichier et tables combinées `all__…` avec `simu`, comme chez nous ; URL et modèle par variables d'environnement, clé saisie au lancement, rien d'écrit) ; `ESSAI_LUMEN.md` (procédure, 13 demandes, grille de notes).
+
+**Constats** (documentation, code installé, GitHub)
+- Python 3.11 à 3.14, BSD-3, statut « Production/Stable » ; 1.0 le 28/01/2026, une version tous les 2 à 3 mois.
+- DuckDB lit les fichiers sur place (`CREATE VIEW … read_parquet`), comme nous. Serveur compatible OpenAI : `--provider openai --provider-endpoint <url>/v1`, ou `lmai.llm.OpenAI(endpoint=…)` en Python.
+- Envoyé au LLM : types, plages, valeurs fréquentes de chaque table (statistiques exactes jusqu'à 1 M de lignes, sinon échantillon de 10 000) et un aperçu Markdown des lignes de chaque résultat (`format_exploration_result`). Réglage `share="schema"` seulement sur `branch_2.0` (PR 2578, 2582).
+- Explorations perdues au rechargement de la page ; export notebook, rapports en HTML et Word. Sauvegarde des sessions : PR 2085 non fusionnée.
+- Pas de feuille de route publiée ; la 2.0 (`branch_2.0`) apporte FlowDash (tableaux de bord, catalogue, dépôts, droits), jointures déduites, contrôle du partage, et retire les tableaux de bord YAML de la 1.x. Aucune date.
+
+**Mesures** (DuckDB 1.5.6 de Lumen, `DuckDBSource` sans interface, `view_hour_big` de 7,05 milliards de lignes par simu) : vues de deux simus 1,5 s ; comptage 0,5 s ; série filtrée 0,9 s ; même série sur la table combinée 1,6 s ; couples `metric_id` × `metric_location` 25 s ; échantillon `USING SAMPLE … PERCENT (system)` du type de celui des statistiques de Lumen : **229 s** ; mémoire 0,7 Gio.
+
+**Vérifications** : `lumen-ai serve` sur deux fichiers factices et `lancer_lumen.py` sur `Simu 1` et `Simu 2` avec un faux point d'accès LLM : page ouverte, « custom OpenAI-compatible endpoint » reconnu, échec de connexion attendu ; 30 tables créées (vérifié hors interface). **Non vérifié** : la liste des tables de l'onglet « Select data to explore » restait vide sans LLM ; aucune demande réelle (essai de l'utilisatrice). Variante avec `truststore` (certificats Windows) vérifiée au niveau de la ligne de commande seulement.

@@ -1,0 +1,192 @@
+# Dashboard RTE et Lumen AI : comparatif
+
+Document préparé le 16/12/2026, à la demande de RTE (débriefing du 11/12), pour comparer le POC Dashboard RTE (version 0.4.0) à **Lumen AI**, l'outil open source d'exploration de données par un assistant conversationnel de HoloViz (Anaconda).
+
+Il repose d'abord sur la **documentation publique** de Lumen (site, dépôt GitHub, notes de version), sur une **lecture du code** de la version installée (1.4.1) et sur **quelques mesures** faites sur nos données factices. La section 9 est réservée aux résultats d'un essai complet avec le modèle Qwen d'un serveur interne, sur les mêmes demandes que pour Dashboard RTE.
+
+Conventions : **[doc]** = écrit dans la documentation ou les notes de version de Lumen ; **[code]** = constaté dans le code installé ; **[mesure]** = mesuré par nous ; **[supposition]** = notre interprétation, non vérifiée. Sources en fin de document.
+
+## 1. En bref
+
+- **Deux outils de nature différente.** Lumen AI est un **assistant d'analyse** : on pose une question, il écrit du SQL, l'exécute et dessine un graphe (Vega-Lite) ou un tableau, avec une explication. Dashboard RTE est un **outil de tableaux de bord** : onglets, graphes Perspective réglables à la main, agencement, sessions enregistrées, et un assistant qui agit sur ce tableau de bord par des actions contrôlées.
+- **Volume** : les deux s'appuient sur **DuckDB** et lisent les fichiers Parquet sur place, sans les charger en mémoire. Sur notre jeu de 7 milliards de lignes par simu, une série filtrée répond dans les mêmes temps avec les deux (environ 1 s). Mais Lumen calcule, avant de répondre, des statistiques sur chaque table pour les décrire au LLM : sur la plus grosse table, la requête d'échantillon correspondante a pris **près de 4 minutes** [mesure].
+- **Conservation du travail** : dans Lumen 1.4.1, le travail **n'est pas gardé** quand on ferme ou recharge la page ; on l'exporte en notebook Jupyter, ou un rapport en HTML ou Word [doc]. Dashboard RTE enregistre des **sessions** qu'on rouvre et qu'on partage.
+- **Confidentialité** : Lumen 1.4.1 envoie au LLM des **valeurs** des tables (valeurs fréquentes, plages) et un **aperçu des lignes** des résultats [doc, code]. Dashboard RTE n'envoie jamais de lignes de données, seulement les schémas et les valeurs distinctes des colonnes de dimension.
+- **Calculs** : Lumen écrit du SQL librement, donc sait en principe faire ce que Perspective ne fait pas (jointure entre deux tables, monotone, quantiles) [supposition, à vérifier à l'essai]. C'est son principal avantage sur Dashboard RTE.
+- **Feuille de route** : une **version 2.0** est en développement actif (décembre 2026), centrée justement sur les tableaux de bord (application « FlowDash »), la sauvegarde des sessions, la déduction des jointures et le choix de ce qui part au LLM. Aucune date de sortie n'est annoncée.
+
+## 2. Lumen AI en quelques mots
+
+| | |
+|---|---|
+| Éditeur | HoloViz (projet open source soutenu par Anaconda : Panel, HoloViews, hvPlot, Datashader) |
+| Licence | BSD-3-Clause (libre, usage commercial permis) |
+| Langage | Python 3.11 à 3.14, interface web servie par Panel |
+| Versions | 1.0 le 28/01/2026 ; 1.1 (03/2026), 1.2 (06/2026), 1.3 (07/2026), 1.4.0 (26/10/2026), **1.4.1 le 01/12/2026** (correctif de sécurité) |
+| Activité | environ 1 800 commits, 24 contributeurs sur la 1.4.0, 380 étoiles GitHub ; statut PyPI « Production/Stable » |
+| Installation | `pip install lumen` (ou conda), puis `lumen-ai serve fichier.parquet` ; s'ouvre dans le navigateur |
+
+Fonctionnement [doc] : un **planificateur** découpe la demande et la confie à des **agents** spécialisés : SQL (écrit et exécute la requête), Vega-Lite (graphe), Deck.gl (cartes), discussion, validation (relit le résultat), et en option hvPlot et analyse. Le SQL et la spécification de chaque graphe s'ouvrent dans un éditeur. Le travail est rangé en « explorations » ; un rapport rassemble des résultats et peut recevoir un texte rédigé par l'IA.
+
+## 3. Tableau comparatif
+
+| Critère | Dashboard RTE 0.4.0 | Lumen AI 1.4.1 |
+|---|---|---|
+| **Usage visé** | Tableaux de bord sur des fichiers de simulation : onglets, graphes réglables, agencement, sessions ; assistant qui construit et modifie le tableau de bord | Questions en langage naturel sur des données ; réponses sous forme de SQL, graphes, tableaux et texte ; rapports exportables |
+| **Moteur de données** | DuckDB natif, une vue SQL par fichier, fichiers lus sur place | DuckDB (1.5.6 installé), une vue SQL par fichier, fichiers lus sur place [code] ; aussi bases SQL (PostgreSQL, Snowflake, BigQuery…) et NetCDF/Zarr |
+| **20 Go de Parquet** | Testé : 6,75 à 7 milliards de lignes par simu, 13,5 milliards en table combinée ; série filtrée 0,6 s ; mémoire 1,1 à 1,9 Gio | Moteur capable du même volume : série filtrée 0,9 s, 1,6 s sur deux simus, 0,7 Gio [mesure, hors interface]. Pas de limite ni de conseil de taille dans la documentation. Statistiques des tables avant la première réponse : environ 4 min par table de 7 milliards de lignes [mesure], gardées ensuite en cache |
+| **Plusieurs simus** | Une table par fichier et par simu, tables combinées « All simus » avec une colonne `simu` | Une table par fichier ; une table combinée se fait par un petit script (fait pour l'essai) [supposition : le LLM peut aussi écrire un `UNION`] |
+| **Graphes** | Perspective : grille, lignes, barres, aires, nuages, heatmap, treemap… ; panneau de configuration complet à la main | Vega-Lite (lignes, barres, aires, points, heatmap, cartes…), Deck.gl (cartes), hvPlot en option ; spécification modifiable dans un éditeur [doc] |
+| **Modification à la main** | Oui, sans code (panneau du viewer) | Par l'éditeur de SQL ou de spécification Vega-Lite (JSON/YAML) [doc] ; [supposition] moins accessible à un non-développeur |
+| **Tableau de bord** (plusieurs graphes, onglets, agencement) | Oui : onglets, rangées, tailles, glisser-déposer, textes | 1.4.1 : explorations et rapports. Tableaux de bord à part entière annoncés dans la 2.0 (FlowDash) [doc GitHub] |
+| **Sauvegarde, export** | Sessions `.rtedash` (Ctrl+S), rouvertes et partagées ; annuler/rétablir | Explorations **perdues** à la fermeture ou au rechargement de la page [doc] ; export notebook Jupyter, rapport en HTML ou Word [doc] ; sauvegarde des sessions proposée mais non intégrée (GitHub, PR 2085) |
+| **Assistant : principe** | Outils typés qui modifient l'état du tableau de bord ; chaque action contrôlée (colonnes, agrégats, essai à blanc) ; aperçu des modifications à valider ou rejeter | Agents qui écrivent du SQL et des spécifications de graphes ; étape de validation par le LLM ; SQL relu (contrôles de jointure, unités) dans la 2.0 |
+| **Calculs possibles** | Un seul niveau de calcul par graphe : pas de jointure entre tables, de monotone, de quantile, d'épisodes par durée | SQL libre : jointures, fenêtres, quantiles possibles en principe [supposition] ; déduction automatique des clés de jointure dans la 2.0 [doc GitHub] |
+| **LLM** | Serveur compatible OpenAI (Qwen interne testé) ; API Claude | Plus de 20 fournisseurs : OpenAI et serveurs compatibles (`--provider-endpoint`), Anthropic, Google, Mistral, Azure, Bedrock, Ollama, llama.cpp, LiteLLM… [doc] |
+| **Ce qui part au LLM** | Schémas, noms de tables, valeurs distinctes des colonnes de dimension ; **jamais de lignes** ni de `metric_value` | Types, plages de valeurs, valeurs fréquentes de chaque table, **aperçu des lignes des résultats** [doc, code]. Réglage « schéma seulement » dans la 2.0 [doc GitHub] |
+| **Sécurité** | Le LLM ne fournit jamais de SQL libre (sauf expressions de colonnes contrôlées par liste blanche) ; serveurs sur 127.0.0.1 ; accès de DuckDB limité au dossier choisi | Le LLM écrit le SQL exécuté. Exécution de code Python par le LLM désactivable, signalée « insecure » [doc]. Correctif de sécurité 1.4.1 (exécution de code par un fichier YAML) |
+| **Installation chez l'utilisateur** | Exe Windows dans un zip, sans installation ; données factices et documentation incluses | Python et `pip install` (environ 950 Mo de paquets) [mesure] ; lancement en ligne de commande, interface dans le navigateur. Aucun exe fourni [supposition : possible avec PyInstaller, non documenté] |
+| **Réglage du LLM** | Dans l'application (URL, modèle, clé), clé gardée par le moteur | Ligne de commande ou variables d'environnement, et menu « Configure AI Models » dans l'interface [doc, vu] |
+| **Maturité** | POC développé par une seule personne, plusieurs versions livrées depuis novembre 2026 | Projet open source en version 1.x stable, plusieurs contributeurs réguliers, versions tous les 2 à 3 mois ; 2.0 en préparation qui remplace une partie de la 1.x |
+| **Langue de l'interface** | Anglais (documents en français) | Anglais |
+
+## 4. Volume : détail
+
+**Ce que dit la documentation** : DuckDB exécute « le SQL directement sur les fichiers CSV et Parquet » ; pour une base, la requête s'exécute dans la base. Aucune limite de taille ni réglage de mémoire n'est documenté pour la 1.4.1 ; une documentation du réglage de DuckDB est en cours (GitHub, PR 2607).
+
+**Ce que montre le code** [code] : chaque fichier passé à Lumen devient une vue DuckDB (`CREATE VIEW … AS SELECT * FROM read_parquet(…)`), comme dans Dashboard RTE. Pour décrire une table au LLM, Lumen calcule des statistiques exactes jusqu'à 1 million de lignes, et au-delà sur un **échantillon** de 10 000 lignes ; ces statistiques sont gardées en cache sur le disque.
+
+**Nos mesures** (16/12, poste de développement, table horaire factice `view_hour_big` de 7,05 milliards de lignes et 15,6 Go par simu, DuckDB de Lumen sans interface ni LLM) :
+
+| Opération | Lumen (DuckDB 1.5.6) | Dashboard RTE (`@duckdb/node-api` 2.0.1, 30/11) |
+|---|---|---|
+| Ouverture de deux simus (création des vues) | 1,5 s | 0,4 s par simu |
+| Nombre de lignes | 0,5 s | – |
+| Série filtrée sur un lieu et une mesure | 0,9 s | 0,6 s |
+| Même série par simu, table combinée | 1,6 s | 1,6 s |
+| Échantillon pour les statistiques (même type de requête que Lumen) | **229 s** | sans objet (Dashboard RTE ne fait pas d'échantillon) |
+| Mémoire du processus | 0,7 Gio | 1,1 à 1,9 Gio (avec l'interface) |
+
+Conclusion : le **moteur** de Lumen tient le volume de RTE. Le point à vérifier à l'essai est le **délai avant la première réponse** sur une grosse table (statistiques), et la mémoire quand le résultat d'une requête est gros : Lumen charge les résultats en mémoire (pandas) pour les afficher et les décrire au LLM [doc, code].
+
+## 5. Sauvegarde et export
+
+**Lumen 1.4.1** [doc] :
+- les explorations « durent le temps de la session du navigateur » et ne sont pas gardées quand on ferme ou recharge la page ;
+- export d'une exploration en **notebook Jupyter** (`.ipynb`), qu'on peut rejouer dans Python ;
+- **rapports** : exportés en notebook, HTML ou Word (`.docx`, depuis la 1.4.0), avec un texte rédigé par l'IA ;
+- en interne, un tableau de bord Lumen est une spécification YAML (« reproductible »), mais l'interface 1.4.1 ne propose pas de l'enregistrer [supposition, non trouvé dans la documentation].
+
+**En préparation** (GitHub, non publié) : sauvegarde des explorations dans une base locale et reprise de la session (PR 2085, ouverte depuis septembre) ; export d'une conversation en application autonome, données comprises (PR 2379). Un défaut connu : sans authentification, l'adresse d'une session sauvegardée suffit pour y accéder (ticket 2107).
+
+**Dashboard RTE** : session `.rtedash` (onglets, graphes, agencement, description, simus ouvertes), sans chemin local ni données ; rouverte sur d'autres simus du même nom ; annuler et rétablir.
+
+## 6. Feuille de route de Lumen
+
+Il n'y a **pas de feuille de route publiée** (ni sur le site, ni dans les notes de version). Ce qui suit vient des demandes de fusion du dépôt GitHub, sur la branche `branch_2.0`, en novembre et décembre 2026 :
+- **FlowDash** : application de tableaux de bord qui devient l'entrée par défaut de `lumen serve` (fusionnée le 15/12) ; catalogue des tables, choix des tables visibles par l'assistant, dépôt de fichiers par les utilisateurs, droits d'accès par groupe, métriques enregistrées ;
+- **suppression des anciens tableaux de bord YAML** de la 1.x (PR 2601, ouverte le 14/12) : changement incompatible à prévoir ;
+- **jointures déduites** des noms de colonnes et des valeurs (fusionnée le 29/11), contrôle des agrégats faussés par une jointure ;
+- **confidentialité** : réglage de ce que lit le modèle (`sample`, `schema` ou `none`) et masquage des données personnelles (fusionné le 12/12, compléments en cours) ;
+- idées plus anciennes (2025) : images envoyées au LLM, branches de conversation, tout sérialisable.
+
+[supposition] La 2.0 rapprochera Lumen de ce que fait Dashboard RTE (tableaux de bord, sessions, contrôle de ce qui part au LLM). Sans date annoncée, et avec des changements incompatibles, il vaut mieux l'évaluer à sa sortie.
+
+## 7. Points forts et points faibles
+
+### Lumen AI
+**Points forts**
+- SQL libre : jointures entre tables, fenêtres, quantiles et calculs en plusieurs étapes, hors de portée de Dashboard RTE [supposition, à confirmer à l'essai].
+- Projet open source soutenu, plusieurs contributeurs, versions régulières ; licence BSD.
+- Nombreux fournisseurs de LLM, dont les serveurs compatibles OpenAI ; modèles locaux possibles.
+- Explications, SQL visible et modifiable, étape de validation des résultats ; rapports exportés en HTML, Word ou notebook.
+- Moteur DuckDB : même tenue au volume que Dashboard RTE pour les requêtes.
+- Sources variées (bases SQL, NetCDF, cartes).
+
+**Points faibles** (pour l'usage de RTE)
+- Pas de tableau de bord persistant dans la 1.4.1 : travail perdu à la fermeture, à exporter.
+- Envoie des valeurs et des lignes de résultats au LLM : acceptable avec un LLM interne, à éviter avec un LLM externe pour des données confidentielles.
+- Statistiques préalables lentes sur les tables de plusieurs milliards de lignes.
+- Graphes modifiables par du code (SQL, Vega-Lite) plutôt que par un panneau.
+- Installation Python, pas d'exe ; interface servie en local dans le navigateur.
+- Version 2.0 en préparation avec changements incompatibles.
+- Aucune connaissance des conventions de RTE (simus, scénarios) : tout passe par les questions de l'utilisateur.
+
+### Dashboard RTE
+**Points forts**
+- Conçu pour les fichiers de simulation de RTE : simus et tables combinées, moyenne sur les scénarios par défaut, avertissements adaptés (mélange caché par une moyenne, mois triés comme du texte…).
+- Tableau de bord persistant : onglets, agencement, textes, sessions partageables, annuler/rétablir, aperçu des modifications de l'assistant.
+- Graphes réglables à la main sans code (Perspective).
+- Aucune ligne de données envoyée au LLM ; actions de l'assistant contrôlées.
+- Exe Windows sans installation.
+- Testé sur le volume réel visé (jusqu'à 13,5 milliards de lignes).
+
+**Points faibles**
+- Un seul niveau de calcul par graphe : pas de jointure entre tables, de monotone, de quantile, d'épisodes par durée (environ 45 graphes sur 59 du rapport d'exemple faisables).
+- POC maintenu par une personne ; Perspective utilisé par des interfaces non documentées.
+- Deux fournisseurs de LLM seulement (compatible OpenAI, Claude).
+- Exe non signé.
+
+## 8. Recommandation
+
+**Avant l'essai** (à revoir avec la section 9) :
+
+1. Pour l'usage décrit par RTE (tableaux de bord récurrents sur les simulations, partagés entre analystes, données confidentielles), **Dashboard RTE répond mieux aujourd'hui** : sessions, agencement, réglage à la main, contrôle de ce qui part au LLM, exe livrable.
+2. **Lumen est intéressant pour l'analyse ponctuelle** : questions qui demandent plusieurs tables ou plusieurs étapes de calcul, que Dashboard RTE ne sait pas faire. Les deux sont complémentaires, sur le même moteur (DuckDB) et les mêmes fichiers.
+3. Pour combler l'écart côté Dashboard RTE : les **tables dérivées** (jointure, monotone, épisodes ; environ 4 à 5 jours) et les **tables croisées** (environ 2 jours), déjà estimées, couvrent l'essentiel des graphes impossibles du rapport d'exemple, sans donner de SQL libre au LLM.
+4. **Suivre la version 2.0 de Lumen** : si elle sort avec ses tableaux de bord, la sauvegarde des sessions et le réglage « schéma seulement », la comparaison sera à refaire.
+
+## 9. Résultats de l'essai avec Qwen (à compléter)
+
+Essai mené le … avec Lumen 1.4.1 et le modèle … d'un serveur compatible OpenAI interne, sur les données factices et le jeu de volume factice (procédure et grille séparées). Mêmes demandes que pour Dashboard RTE.
+
+| Demande | Dashboard RTE | Lumen | Remarques |
+|---|---|---|---|
+| Démo : un onglet par pays, consommation des deux simus | Juste (30 à 56 s avec Qwen) | | |
+| Nombre de scénarios et pays, sans rien créer | | | |
+| Consommation de la France, une courbe par simu, moyenne sur les scénarios | | | |
+| Consommation totale par pays et par simu (rapport d'exemple) | | | |
+| Prix moyen mensuel en France (rapport d'exemple) | | | |
+| Heatmap mois × heure | | | |
+| Tableau du total de LOAD par lieu et par simu | | | |
+| Pays absent (Belgique) | Signalé | | |
+| Échanges aux heures de défaillance (jointure) | Impossible | | |
+| Monotone de LOAD | Impossible | | |
+| Série sur la table de 7 milliards de lignes | Environ 1 s | | |
+| Regroupement sur toute la table de 7 milliards de lignes | 25 à 40 s | | |
+| Retrouver son travail après fermeture | Session | | |
+
+Impressions de l'utilisatrice : …
+
+Conclusion après l'essai : …
+
+## Sources
+
+Documentation de Lumen (consultée le 16/12/2026) :
+- Accueil : https://lumen.holoviz.org/
+- Installation : https://lumen.holoviz.org/en/docs/latest/installation/
+- Démarrage (explorations non gardées, export notebook) : https://lumen.holoviz.org/en/docs/latest/quick_start/
+- Ligne de commande : https://lumen.holoviz.org/en/docs/latest/configuration/cli/
+- Fournisseurs de LLM : https://lumen.holoviz.org/en/docs/latest/configuration/llm_providers/
+- Sources de données et statistiques envoyées au modèle : https://lumen.holoviz.org/en/docs/latest/configuration/sources/
+- Agents : https://lumen.holoviz.org/en/docs/latest/configuration/agents/
+- Rapports et exports : https://lumen.holoviz.org/en/docs/latest/configuration/reports/
+- Spécifications YAML : https://lumen.holoviz.org/en/docs/latest/configuration/spec/
+- Notes de version : https://lumen.holoviz.org/en/docs/latest/releases/ et https://github.com/holoviz/lumen/releases
+- FAQ : https://lumen.holoviz.org/en/docs/latest/faq/
+
+Paquet et dépôt :
+- PyPI (versions, licence, Python 3.11 à 3.14) : https://pypi.org/project/lumen/
+- Dépôt : https://github.com/holoviz/lumen
+- Annonce de Lumen AI : https://blog.holoviz.org/posts/lumen_ai_announcement/index.html
+
+Travaux en cours (GitHub) :
+- FlowDash par défaut : https://github.com/holoviz/lumen/pull/2598
+- Retrait des tableaux de bord 1.x : https://github.com/holoviz/lumen/pull/2601
+- Catalogue et dépôt de fichiers : https://github.com/holoviz/lumen/pull/2427
+- Jointures déduites : https://github.com/holoviz/lumen/pull/2470
+- Ce que lit le modèle : https://github.com/holoviz/lumen/pull/2578 et https://github.com/holoviz/lumen/pull/2582
+- Sauvegarde des sessions : https://github.com/holoviz/lumen/pull/2085 et https://github.com/holoviz/lumen/issues/2107
+- Export d'une conversation en application : https://github.com/holoviz/lumen/pull/2379
+- Réglages de DuckDB : https://github.com/holoviz/lumen/pull/2607
+- Idées pour la 2.0 (2025) : https://github.com/holoviz/lumen/issues/1307

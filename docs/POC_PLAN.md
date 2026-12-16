@@ -22,7 +22,7 @@
 ## Reste à faire
 - **Débriefing de la cliente (11/12)**, ordre décidé le 16/12 (point avec la cliente le 18/12) :
   1. CI et Release GitHub (faites le 16/12, à pousser) ;
-  2. **comparatif Lumen AI** (HoloViz) : documentation (20 Go, export de session, feuille de route) et installation hors dépôt pour un essai de l'utilisatrice avec Qwen ; document pour la cliente ;
+  2. **comparatif Lumen AI** (HoloViz) : `docs/COMPARATIF_LUMEN.md` fait d'après la documentation (16/12) ; Lumen 1.4.1 installé dans `C:\lumen-test` (procédure et grille : `ESSAI_LUMEN.md`) ; **reste l'essai de l'utilisatrice avec Qwen**, à reporter en section 9 ;
   3. **document des graphes impossibles à cause du dashboard** (pas des données), sur la base du rapport d'exemple, avec contournement et coût ;
   4. **instructions** : profils nommés d'instructions générales (sur le poste, un actif) et instructions de session (`.rtedash`), lues par l'assistant (pas modifiées) ; codes couleur à respecter ;
   5. **tables croisées**, cas général (voir les évolutions), même simu seulement, par le panneau Sources et par l'assistant ;
