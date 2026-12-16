@@ -44,6 +44,13 @@ Environment variables of the exe:
 - `DASHBOARD_LLM_PROFILES`: local JSON file of preconfigured LLM providers, keys included (demo aid; never shipped, never committed; also read by `cli.ts`);
 - `DASHBOARD_SCREENSHOT` (`<file.png>`), `DASHBOARD_SCREENSHOT_DELAY`: take a screenshot, then quit.
 
+## CI and releases (GitHub Actions)
+
+- `.github/workflows/ci.yml`: on every push to `poc` or `main` and on pull requests, typecheck, lint and tests on Windows.
+- `.github/workflows/release.yml`: on a pushed tag `v<version>` (it must match `package.json`), the same checks, then `gen:data`, build and `electron-builder --publish never`; the zip is attached to a **draft** release, published by hand on GitHub. Built from the repository only: no LLM profile, key or internal URL in the zip.
+
+To release: set the version in `package.json` (`npm version <x.y.z> --no-git-tag-version`), commit, then `git tag v<x.y.z>` and push the branch and the tag.
+
 ## Scripts
 
 - `scripts/probe-llm.mjs`: probes an LLM server (protocol, tool calling).
@@ -53,4 +60,4 @@ Environment variables of the exe:
 
 ## Checks
 
-`npm run typecheck` and `npm run lint`. There are no automated tests in the repository: feature tests are one-off Node scripts, described in `docs/JOURNAL.md`. A Perspective client under Node sends no `Origin` header: such scripts add `""` to the backend's `extraOrigins`.
+`npm run typecheck`, `npm run lint` and `npm test` (Vitest, `tests/`: actions, computed column allowlist against a real DuckDB, attached files; no LLM). Assistant and end-to-end checks are one-off Node scripts, described in `docs/JOURNAL.md`, and `scripts/check-exe-assistant.mjs`. A Perspective client under Node sends no `Origin` header: such scripts add `""` to the backend's `extraOrigins`.

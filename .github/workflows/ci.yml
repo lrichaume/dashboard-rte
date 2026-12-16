@@ -1,0 +1,24 @@
+# Checks every push and pull request: types, lint, unit tests. Windows, like the exe (native DuckDB).
+name: CI
+
+on:
+  push:
+    branches: [poc, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.21.0
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test

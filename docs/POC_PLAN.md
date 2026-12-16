@@ -20,16 +20,22 @@
 - **0.4.0** : annuler / rétablir (`↶` `↷`, Ctrl+Z, Ctrl+Y) ; aperçu des modifications de l'assistant (bandeau Validate / Reject) ; compteur de tokens ; panneau de l'assistant redimensionnable, élargi (`⤢`) ou replié (`»`) ; fichier joint (📎 ou glisser-déposer) avec plan à valider pour un rapport ; réponses en Markdown ; premières lignes d'une très grande table ; retours de la visite (14/12) : menu ⋯ fixé à la fenêtre, clic droit dans l'exe, onglets (clic molette, molette), ligne visible à l'annulation d'un rejet, espacement des barres expliqué à l'assistant, rappel de New au-delà de 40k tokens par appel.
 
 ## Reste à faire
-- Points du débriefing de la cliente (11/12), à planifier.
+- **Débriefing de la cliente (11/12)**, ordre décidé le 16/12 (point avec la cliente le 18/12) :
+  1. CI et Release GitHub (faites le 16/12, à pousser) ;
+  2. **comparatif Lumen AI** (HoloViz) : documentation (20 Go, export de session, feuille de route) et installation hors dépôt pour un essai de l'utilisatrice avec Qwen ; document pour la cliente ;
+  3. **document des graphes impossibles à cause du dashboard** (pas des données), sur la base du rapport d'exemple, avec contournement et coût ;
+  4. **instructions** : profils nommés d'instructions générales (sur le poste, un actif) et instructions de session (`.rtedash`), lues par l'assistant (pas modifiées) ; codes couleur à respecter ;
+  5. **tables croisées**, cas général (voir les évolutions), même simu seulement, par le panneau Sources et par l'assistant ;
+  6. **images de graphes jointes** (PNG, JPG ; Claude seulement, Qwen refuse) : livrable « ce que Claude reproduit, où Perspective bloque », images factices ou trouvées sur Internet ; budget visé 2 $, au plus 5 $ ; à confirmer avec la cliente le 18/12.
 - Vues journalières : la cliente a-t-elle des moyennes ou des sommes ? Avec nos données d'exemple (moyennes), Qwen a sommé `view_day_area` pour une énergie annuelle (24 fois trop petite, voir le journal du 14/12).
-- **CSV : deux défauts non corrigés** (voir « Problèmes connus ») ; connaître le format exact des CSV du client.
+- **CSV : deux défauts non corrigés** (voir « Problèmes connus ») ; la cliente doit fournir d'autres données, peut-être d'une autre structure : attendre (à reparler le 18/12).
 - Qualité des appels d'outils du modèle du client sur une vraie demande (exe et connexion déjà vérifiés par la cliente le 10/12).
 
 ### Évolutions possibles
 - Session utilisée comme modèle : correspondance de dossiers à l'ouverture (« Simu 1 → Simu 3 »).
 - Sauvegarde automatique de la dernière session.
 - Fichier de description des données (règles de nommage) fourni au LLM.
-- Tables croisées : ajouter à une table une série d'une autre table, à la même heure et au même scénario (exemple : LOLD de `fr_node` sur chaque ligne de `view_hour_link`, pour les échanges en défaillance du rapport). Vue DuckDB construite par le backend à partir de paramètres validés ; à prévoir : état et sessions, panneau Sources, outil de l'assistant. Estimation : 1,5 à 2 jours.
+- Tables croisées (cas général) : ajouter à une table A une colonne d'une table B de la même simu, par des colonnes de jointure (exemple : `view_date`, `scenario_id`), un filtre sur B (exemple : LOLD de `fr_node`) et la colonne de B ; B agrégée par clé (moyenne par défaut) pour ne pas dupliquer de lignes. Vue DuckDB construite par le backend à partir de paramètres validés ; à prévoir : état et sessions, panneau Sources, outil de l'assistant. Estimation : 2 jours.
 - Graphes liés (`perspective-workspace` : une sélection dans un graphe filtre les autres).
 - Cartes (Map Scatter, Map Line, Map Density) : points par longitude et latitude, l'assistant écrirait un `CASE` des centres des pays. Fond de carte chargé depuis Internet, à valider avec le client. Pas de carte choroplèthe dans Perspective.
 
@@ -42,7 +48,7 @@
 **Produit**
 - Pas de règle métier codée en dur. L'assistant déduit (par exemple un pays à partir d'un lieu), agit, et **annonce la correspondance retenue** (titres d'onglets « Pays (code) ») ; il ne pose une question que s'il est vraiment bloqué. Forme des graphes selon la formulation de l'utilisateur. **Exception : un rapport joint** → plan à valider d'abord (une ligne par graphe : table, mesure ou « impossible », calcul, filtres et axes), construction après la réponse (idée de l'utilisatrice, 09/12).
 - Corrections de l'assistant **génériques** (avertissements des outils, principes), jamais propres à un rapport ou à un jeu de données : avertissements de mélange caché par une moyenne, de mois triés comme du texte, de moyenne sur plusieurs pas de temps ; graphe en double refusé ; période de chaque table affichée.
-- Exe livré en **dossier zippé** (pas d'installateur), documents dans `Documentation`. Versions `0.x` : correction = `0.x.y`, fonctionnalité = `0.(x+1).0`.
+- Exe livré en **dossier zippé** (pas d'installateur), documents dans `Documentation`, téléchargé par la cliente sur la page Releases de GitHub. Documents pour la cliente en **français** et en Markdown. Versions `0.x` : correction = `0.x.y`, fonctionnalité = `0.(x+1).0`.
 - Données factices en Parquet (`npm run gen:data`, 14 Mo par simu dans l'exe) : **année 2026 heure par heure**, 2 scénarios, 7 lieux, même modèle que le jeu de volume (`scripts/sim-model.ts`) ; vues journalière et annuelles calculées depuis les horaires ; ordre des colonnes variable, `scenario_id` BIGINT ou VARCHAR selon le fichier. Demande de l'utilisatrice (14/12) : la cliente avait pris la semaine pour une limite de l'outil.
 - L'application démarre sans onglet ; un clic sur une table crée l'onglet s'il n'y en a pas. `create_tab` de l'assistant réutilise un onglet vide au titre par défaut.
 - **Annuler / aperçu** : historique d'états entiers dans le backend (100 étapes, vidé par une session), une étape par tour de l'assistant et par passage dans le panneau de configuration d'un viewer (de l'ouverture à la fermeture ; hors panneau, réglages à moins de 1,5 s). `settings` (panneau ouvert) n'est jamais stocké. Aperçu ouvert par la première modification de l'assistant ; les modifications à la main en font partie ; Reject = une étape (Ctrl+Z rend tout et rouvre l'aperçu) ; Ctrl+S enregistre l'aperçu tel quel. L'assistant reçoit une note quand le tableau a changé hors de lui.
@@ -120,6 +126,7 @@ Depuis la connexion par vue, une série lancée pendant un gros `group_by` répo
 
 ## Outils de développement et de test
 - Commandes, configurations de lancement, variables de l'exe et scripts : `README.md`.
-- **Pas de tests automatisés dans le dépôt** : les tests de chaque fonctionnalité sont des scripts Node hors dépôt, décrits dans le journal ; la non-régression de l'assistant se vérifie par `scripts/check-exe-assistant.mjs` (démo et suites de demandes).
+- **Tests unitaires** : `npm test` (Vitest, `tests/`, sans LLM). Les tests de bout en bout restent des scripts Node hors dépôt, décrits dans le journal ; la non-régression de l'assistant se vérifie par `scripts/check-exe-assistant.mjs` (démo et suites de demandes).
+- **GitHub** (dépôt public) : CI à chaque push (`poc`, `main`) ; un tag `v<version>` construit le zip et l'attache à une Release en **brouillon**, publiée à la main (voir `README.md`).
 - Session d'exemple : `data/fake/Démo sessions.rtedash` (hors dépôt). Démo : `C:\rte-demo\Lancer la démo.cmd` et `llm-profiles.json`.
 - Git : sur ce poste, `-c http.sslBackend=schannel` pour joindre GitHub.

@@ -11,7 +11,7 @@ Les documents livrés sont dans le dossier `Documentation`, à côté de `Dashbo
 
 ## 1. Installation et lancement
 
-1. Décompresser le fichier `Dashboard RTE-<version>-win.zip` dans un dossier de votre choix (par exemple `C:\Outils\Dashboard RTE`). Aucune installation, aucun droit administrateur.
+1. Télécharger le zip de la dernière version sur la page **Releases** du dépôt (https://github.com/lrichaume/dashboard-rte/releases), fichier `Dashboard.RTE-<version>-win.zip` (GitHub remplace l'espace du nom par un point), ou le prendre dans l'envoi reçu. Le décompresser dans un dossier de votre choix (par exemple `C:\Outils\Dashboard RTE`). Aucune installation, aucun droit administrateur.
 2. Lancer `Dashboard RTE.exe`.
    - L'exécutable n'est pas signé : Windows peut afficher « Windows a protégé votre ordinateur ». Cliquer sur « Informations complémentaires », puis « Exécuter quand même ». Si la politique informatique de votre poste bloque l'exécution, voir avec votre service informatique.
 3. Au premier lancement, l'application s'ouvre sur des **données d'exemple** (dossiers `Simu 1` et `Simu 2`, valeurs factices heure par heure sur l'année 2026, 2 scénarios, 7 pays).

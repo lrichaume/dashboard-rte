@@ -26,7 +26,7 @@ export default defineConfig([
   },
   {
     // Backend, Electron main process, scripts and tool configs (Node)
-    files: ['src/backend/**/*.ts', 'src/electron/**/*.ts', 'scripts/**/*.ts', '*.config.ts'],
+    files: ['src/backend/**/*.ts', 'src/electron/**/*.ts', 'scripts/**/*.ts', 'tests/**/*.ts', '*.config.ts'],
     ...typeChecked,
     languageOptions: { ...typeChecked.languageOptions, globals: globals.node },
   },

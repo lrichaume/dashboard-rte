@@ -1,0 +1,46 @@
+# Builds the Windows zip when a version tag (v0.x.y) is pushed, and attaches it to a DRAFT GitHub release:
+# nothing is public until the release is published by hand. The tag must match package.json's version.
+# Built from the repository only: no LLM profile, API key or internal URL can end up in the zip.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.21.0
+          cache: npm
+      - name: Tag matches package.json
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      # sample simulations shipped with the exe (data/fake is not in the repository)
+      - run: npm run gen:data
+      - run: npm run build
+      - run: npx electron-builder --win --publish never
+      - name: Draft release with the zip
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          gh release create "$GITHUB_REF_NAME" "release/Dashboard RTE-$version-win.zip" \
+            --draft --title "Dashboard RTE $version" \
+            --notes "Décompresser le zip, puis lancer \`Dashboard RTE.exe\`. Le mode d'emploi et la visite guidée sont dans le dossier \`Documentation\`."

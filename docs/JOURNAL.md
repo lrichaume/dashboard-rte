@@ -1077,3 +1077,20 @@ Les risques techniques passent en premier : module natif DuckDB dans Electron, e
 
 Remarque au passage : pour la consommation annuelle, Qwen a pris `view_day_area`, qui contient des **moyennes** journalières (MW) ; leur somme sur l'année donne une énergie 24 fois trop petite. Il ne l'a pas vu même averti de l'ordre de grandeur attendu. À garder en tête pour le débriefing (les vraies vues journalières du client sont-elles des moyennes ou des sommes ?).
 
+
+## CI, Release GitHub et tests unitaires (16/12)
+
+**Besoin** (débriefing de la cliente, 11/12) : mettre l'exe en téléchargement sur GitHub (dépôt public depuis la semaine dernière, la cliente y a accès) et ajouter une CI.
+
+**Décisions**
+- **Release GitHub** plutôt qu'artefact de workflow : page de téléchargement durable (un artefact expire au bout de 90 jours). Créée en **brouillon** : l'utilisatrice la publie à la main. GitHub Actions est gratuit pour un dépôt public (compte personnel gratuit).
+- **Machine Windows** pour la CI et la Release, comme l'exe (DuckDB natif).
+- Zip construit uniquement depuis le dépôt : ni profil LLM, ni clé, ni URL interne possible (le contrôle manuel de `app.asar` des livraisons précédentes devient inutile pour ce zip). `--publish never` : electron-builder ne publie rien de lui-même ; la Release est créée par `gh`. Le tag doit correspondre à la version de `package.json`, sinon échec.
+- Contenu de `Documentation` inchangé (mode d'emploi, visite, architecture, comparatif des LLM, rapport d'exemple) : le mode d'emploi renvoie à ces fichiers.
+- **Vitest 5.1.2** (accord de l'utilisatrice), tests dans `tests/`, typés par `tsconfig.node.json` et soumis au lint. Premiers tests, sans LLM : actions (`parseAction`, `applyAction` : refus, pureté, placement à côté, onglet vide réutilisé), liste blanche des colonnes calculées contre un vrai DuckDB en mémoire (fonctions de fichiers, réglages, agrégats, fenêtres, sous-requêtes, alias, colonnes inconnues refusés ; SQL régénéré stocké), pièces jointes (types refusés, nom sans dossier, nombres masqués, rapport d'exemple). 37 tests, moins d'une seconde.
+
+**Vérifications** : typecheck, lint et tests en local. Un cas de test révélé au passage : `1; DROP TABLE x` est refusé dès l'analyse par DuckDB (« Only SELECT statements can be serialized »), avant notre contrôle « une seule expression » (vérifié avec `1; SELECT 2`). Construction complète depuis une copie propre des fichiers suivis par git (comme la machine de GitHub) : voir ci-dessous.
+
+**Au passage** : `poc` avait un commit de retard sur `main` (« docs: 0.4.0 delivered »), avancée par avance rapide avant ce travail.
+- **Construction depuis une copie propre** (fichiers suivis par git, dans un dossier temporaire, mêmes étapes que `release.yml`) : `npm ci`, typecheck, lint, tests, `gen:data`, build, `electron-builder --publish never` → `Dashboard RTE-0.4.0-win.zip` de 217 Mo, comme le zip livré : `Documentation` (6 fichiers), `Simu 1` et `Simu 2`, ni session, ni profil, ni `.env`. Sur ce poste, Node a planté deux fois à des étapes différentes (« Segmentation fault » pendant le lint, « Illegal instruction » pendant l'empaquetage), puis réussi à la relance : problème du poste, pas reproductible ; à surveiller sur la machine de GitHub.
+- **Reste** : pousser `poc` (CI), puis poser un tag pour la première Release (décision de l'utilisatrice).
