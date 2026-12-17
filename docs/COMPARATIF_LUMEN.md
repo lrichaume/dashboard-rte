@@ -108,6 +108,7 @@ Il n'y a **pas de feuille de route publiée** (ni sur le site, ni dans les notes
 - Envoie des valeurs et des lignes de résultats au LLM : acceptable avec un LLM interne, à éviter avec un LLM externe pour des données confidentielles.
 - Statistiques préalables lentes sur les tables de plusieurs milliards de lignes.
 - Graphes modifiables par du code (SQL, Vega-Lite) plutôt que par un panneau ; un résultat faux peut avoir l'air juste, et seul le SQL le révèle (essai du 17/12).
+- Pas de limite de durée ni d'appels pour une demande entière, ni de pause pour l'interrompre : boucle de 8 minutes à l'essai (le modèle rappelait sans cesse un outil inexistant).
 - Données envoyées telles quelles au navigateur : un graphe horaire non agrégé peut saturer la page (245 000 points par graphe à l'essai, page plantée).
 - Installation Python, pas d'exe ; interface servie en local dans le navigateur.
 - Version 2.0 en préparation avec changements incompatibles.
@@ -148,12 +149,14 @@ Première demande (démo, brut, 16/12), **résultats variables d'un essai à l'a
 - les **7 graphes sont identiques** (aucun filtre de pays) : chaque onglet porte le nom d'un pays mais montre les 7, et l'onglet de `al_node` est intitulé « Algeria » ;
 - chaque graphe reçoit **245 280 points** (une ligne par heure, pays, scénario et simu), dessinés 14 fois (onglets et vue « All ») : environ 3,4 millions de points ; la page est devenue inutilisable puis a planté, et le travail, non sauvegardé, a été perdu.
 
+**Deuxième demande (nombre de scénarios et pays, brut, 17/12)** : annulée après près de 8 minutes sans réponse. Dans la console de Lumen : à l'étape du plan, Lumen demande au modèle d'écrire un plan qui nomme les agents à utiliser, et ne lui offre qu'un seul outil (poser une question à l'utilisateur). Qwen a appelé l'agent SQL comme un outil ; Lumen a répondu « outil inconnu », et Qwen a refait le même appel jusqu'à la limite de 16 tours, deux fois (nouvelle tentative du plan), soit une trentaine d'appels au LLM sans résultat. Lumen limite chaque étape (16 tours par appel, 2 minutes par appel au LLM, 5 minutes et 40 appels pour une requête SQL) mais pas la demande entière, et ne propose pas de l'interrompre.
+
 Dans Dashboard RTE, le même cas est évité par construction : agrégation par le moteur (seuls les points affichés arrivent à l'écran), moyenne sur les scénarios par défaut, table combinée imposée pour comparer des simus, et un graphe par onglet créé par une action contrôlée.
 
 | Demande | Dashboard RTE | Lumen brut | Lumen avec contexte | Remarques |
 |---|---|---|---|---|
 | Démo : un onglet par pays, consommation des deux simus | Juste (30 à 56 s avec Qwen) | Faux 2 fois sur 2 analysées : un seul pays (1er essai) ; onglets identiques, scénarios mélangés, page plantée (3e essai, 3 min) | | |
-| Nombre de scénarios et pays, sans rien créer | | | | |
+| Nombre de scénarios et pays, sans rien créer | | Annulé après 8 min : boucle de Qwen sur un outil inconnu au plan (1er essai) | | |
 | Consommation de la France, une courbe par simu, moyenne sur les scénarios | | | | |
 | Consommation totale par pays et par simu (rapport d'exemple) | | | | |
 | Prix moyen mensuel en France (rapport d'exemple) | | | | |
