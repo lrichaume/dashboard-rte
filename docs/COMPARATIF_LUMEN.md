@@ -109,6 +109,7 @@ Il n'y a **pas de feuille de route publiée** (ni sur le site, ni dans les notes
 - Statistiques préalables lentes sur les tables de plusieurs milliards de lignes.
 - Graphes modifiables par du code (SQL, Vega-Lite) plutôt que par un panneau ; un résultat faux peut avoir l'air juste, et seul le SQL le révèle (essai du 17/12).
 - Pas de limite de durée ni d'appels pour une demande entière, ni de pause pour l'interrompre : boucle de 8 minutes à l'essai (le modèle rappelait sans cesse un outil inexistant).
+- Une correction qui refait la requête crée une nouvelle exploration au lieu de modifier le graphe, sans le dire clairement ; le graphe n'est pas toujours refait (essai du 17/12).
 - Données envoyées telles quelles au navigateur : un graphe horaire non agrégé peut saturer la page (245 000 points par graphe à l'essai, page plantée).
 - Installation Python, pas d'exe ; interface servie en local dans le navigateur.
 - Version 2.0 en préparation avec changements incompatibles.
@@ -151,13 +152,15 @@ Première demande (démo, brut, 16/12), **résultats variables d'un essai à l'a
 
 **Deuxième demande (nombre de scénarios et pays, brut, 17/12)** : annulée après près de 8 minutes sans réponse. Dans la console de Lumen : à l'étape du plan, Lumen demande au modèle d'écrire un plan qui nomme les agents à utiliser, et ne lui offre qu'un seul outil (poser une question à l'utilisateur). Qwen a appelé l'agent SQL comme un outil ; Lumen a répondu « outil inconnu », et Qwen a refait le même appel jusqu'à la limite de 16 tours, deux fois (nouvelle tentative du plan), soit une trentaine d'appels au LLM sans résultat. Lumen limite chaque étape (16 tours par appel, 2 minutes par appel au LLM, 5 minutes et 40 appels pour une requête SQL) mais pas la demande entière, et ne propose pas de l'interrompre.
 
+**Troisième demande (consommation de la France par simu, brut, 17/12)** : une courbe du premier coup sur la table combinée horaire, mais avec une mesure voisine (`DEMAND_BY_TECHNOLOGY` au lieu de `LOAD`). À la correction (« prendre `LOAD` »), Lumen a ouvert une **nouvelle exploration**, rangée sous la première dans le panneau de gauche sans que la réponse le dise, a changé de table sans raison (table journalière au lieu de horaire) et **n'a pas refait le graphe** : seul un tableau s'affiche, et l'utilisatrice a d'abord cru la courbe supprimée (elle est restée dans l'exploration d'origine). Le calcul final est juste (moyenne sur les deux scénarios). C'est le fonctionnement prévu de Lumen : toute nouvelle requête SQL crée une nouvelle exploration. Pour un tableau de bord, une correction produit donc un nouveau résultat ailleurs au lieu de modifier le graphe ; dans Dashboard RTE, la correction modifie le graphe en place (et peut être annulée).
+
 Dans Dashboard RTE, le même cas est évité par construction : agrégation par le moteur (seuls les points affichés arrivent à l'écran), moyenne sur les scénarios par défaut, table combinée imposée pour comparer des simus, et un graphe par onglet créé par une action contrôlée.
 
 | Demande | Dashboard RTE | Lumen brut | Lumen avec contexte | Remarques |
 |---|---|---|---|---|
 | Démo : un onglet par pays, consommation des deux simus | Juste (30 à 56 s avec Qwen) | Faux 2 fois sur 2 analysées : un seul pays (1er essai) ; onglets identiques, scénarios mélangés, page plantée (3e essai, 3 min) | | |
-| Nombre de scénarios et pays, sans rien créer | | Annulé après 8 min : boucle de Qwen sur un outil inconnu au plan (1er essai) | | |
-| Consommation de la France, une courbe par simu, moyenne sur les scénarios | | | | |
+| Nombre de scénarios et pays, sans rien créer | | Annulé après 8 min : boucle de Qwen sur un outil inconnu au plan (1er essai) ; tableau en 15 s, moins bon après une relance (mauvaises tables) (2e essai) | | |
+| Consommation de la France, une courbe par simu, moyenne sur les scénarios | | Mauvaise mesure au 1er coup ; après correction, calcul juste mais graphe non refait, dans une nouvelle exploration (1 relance, 30 s) | | |
 | Consommation totale par pays et par simu (rapport d'exemple) | | | | |
 | Prix moyen mensuel en France (rapport d'exemple) | | | | |
 | Heatmap mois × heure | | | | |
