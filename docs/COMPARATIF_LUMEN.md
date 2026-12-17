@@ -140,11 +140,11 @@ Il n'y a **pas de feuille de route publiée** (ni sur le site, ni dans les notes
 
 Essai mené le … avec Lumen 1.4.1 et le modèle … d'un serveur compatible OpenAI interne, sur les données factices et le jeu de volume factice (procédure et grille séparées). Mêmes demandes que pour Dashboard RTE, chacune faite deux fois : **brut** (Lumen ne connaît que les tables) et **avec contexte** (les parties génériques de la consigne de notre assistant ajoutées à celles de Lumen : simus, tables combinées, scénarios ; aucune règle propre à RTE).
 
-Première demande (démo, brut, 16/12) : un seul graphe (Albanie) au lieu d'un onglet par pays, signalé par l'étape de validation de Lumen ; jointure des tables des deux simus sur le lieu et la date, sans `scenario_id`, donc scénarios mélangés.
+Première demande (démo, brut, 16/12), **résultats variables d'un essai à l'autre** : au 1er essai, un seul graphe (Albanie) au lieu d'un onglet par pays, signalé par l'étape de validation de Lumen, et jointure des tables des deux simus sur le lieu et la date sans `scenario_id` (scénarios mélangés) ; au 3e essai, onglets par pays du premier coup. Les demandes principales sont donc répétées (3 essais par passe) et notées « x sur 3 ». La même variabilité existe avec Qwen dans Dashboard RTE (reproduction d'une section de rapport, voir le comparatif des LLM) : elle vient en partie du modèle.
 
 | Demande | Dashboard RTE | Lumen brut | Lumen avec contexte | Remarques |
 |---|---|---|---|---|
-| Démo : un onglet par pays, consommation des deux simus | Juste (30 à 56 s avec Qwen) | Partiel : un seul pays, scénarios mélangés | | |
+| Démo : un onglet par pays, consommation des deux simus | Juste (30 à 56 s avec Qwen) | Variable : un seul pays au 1er essai, onglets au 3e | | |
 | Nombre de scénarios et pays, sans rien créer | | | | |
 | Consommation de la France, une courbe par simu, moyenne sur les scénarios | | | | |
 | Consommation totale par pays et par simu (rapport d'exemple) | | | | |
