@@ -10,7 +10,7 @@ Conventions : **[doc]** = écrit dans la documentation ou les notes de version d
 
 - **Deux outils de nature différente.** Lumen AI est un **assistant d'analyse** : on pose une question, il écrit du SQL, l'exécute et dessine un graphe (Vega-Lite) ou un tableau, avec une explication. Dashboard RTE est un **outil de tableaux de bord** : onglets, graphes Perspective réglables à la main, agencement, sessions enregistrées, et un assistant qui agit sur ce tableau de bord par des actions contrôlées.
 - **Volume** : les deux s'appuient sur **DuckDB** et lisent les fichiers Parquet sur place, sans les charger en mémoire. Sur notre jeu de 7 milliards de lignes par simu, une série filtrée répond dans les mêmes temps avec les deux (environ 1 s). Mais Lumen calcule, avant de répondre, des statistiques sur chaque table pour les décrire au LLM : sur la plus grosse table, la requête d'échantillon correspondante a pris **près de 4 minutes** [mesure].
-- **Conservation du travail** : dans Lumen 1.4.1, le travail **n'est pas gardé** quand on ferme ou recharge la page ; on l'exporte en notebook Jupyter, ou un rapport en HTML ou Word [doc]. Dashboard RTE enregistre des **sessions** qu'on rouvre et qu'on partage.
+- **Conservation du travail** : dans Lumen 1.4.1, le travail **n'est pas enregistré** : selon la documentation il est perdu à la fermeture de la page ; à l'essai, il restait en mémoire tant que Lumen tournait, et a été perdu à son arrêt ; on l'exporte en notebook Jupyter, ou un rapport en HTML ou Word [doc]. Dashboard RTE enregistre des **sessions** qu'on rouvre et qu'on partage.
 - **Confidentialité** : Lumen 1.4.1 envoie au LLM des **valeurs** des tables (valeurs fréquentes, plages) et un **aperçu des lignes** des résultats [doc, code]. Dashboard RTE n'envoie jamais de lignes de données, seulement les schémas et les valeurs distinctes des colonnes de dimension.
 - **Calculs** : Lumen écrit du SQL librement, donc sait en principe faire ce que Perspective ne fait pas (jointure entre deux tables, monotone, quantiles) [supposition, à vérifier à l'essai]. C'est son principal avantage sur Dashboard RTE.
 - **Feuille de route** : une **version 2.0** est en développement actif (décembre 2026), centrée justement sur les tableaux de bord (application « FlowDash »), la sauvegarde des sessions, la déduction des jointures et le choix de ce qui part au LLM. Aucune date de sortie n'est annoncée.
@@ -39,7 +39,7 @@ Fonctionnement [doc] : un **planificateur** découpe la demande et la confie à 
 | **Graphes** | Perspective : grille, lignes, barres, aires, nuages, heatmap, treemap… ; panneau de configuration complet à la main | Vega-Lite (lignes, barres, aires, points, heatmap, cartes…), Deck.gl (cartes), hvPlot en option ; spécification modifiable dans un éditeur [doc] |
 | **Modification à la main** | Oui, sans code (panneau du viewer) | Par l'éditeur de SQL ou de spécification Vega-Lite (JSON/YAML) [doc] ; [supposition] moins accessible à un non-développeur |
 | **Tableau de bord** (plusieurs graphes, onglets, agencement) | Oui : onglets, rangées, tailles, glisser-déposer, textes | 1.4.1 : explorations et rapports. Tableaux de bord à part entière annoncés dans la 2.0 (FlowDash) [doc GitHub] |
-| **Sauvegarde, export** | Sessions `.rtedash` (Ctrl+S), rouvertes et partagées ; annuler/rétablir | Explorations **perdues** à la fermeture ou au rechargement de la page [doc] ; export notebook Jupyter, rapport en HTML ou Word [doc] ; sauvegarde des sessions proposée mais non intégrée (GitHub, PR 2085) |
+| **Sauvegarde, export** | Sessions `.rtedash` (Ctrl+S), rouvertes et partagées ; annuler/rétablir | Explorations **non enregistrées** : perdues à la fermeture de la page [doc] ou, à l'essai, à l'arrêt de Lumen ; aucun rechargement ; export notebook Jupyter, rapport en HTML ou Word [doc] ; sauvegarde des sessions proposée mais non intégrée (GitHub, PR 2085) |
 | **Assistant : principe** | Outils typés qui modifient l'état du tableau de bord ; chaque action contrôlée (colonnes, agrégats, essai à blanc) ; aperçu des modifications à valider ou rejeter | Agents qui écrivent du SQL et des spécifications de graphes ; étape de validation par le LLM ; SQL relu (contrôles de jointure, unités) dans la 2.0 |
 | **Calculs possibles** | Un seul niveau de calcul par graphe : pas de jointure entre tables, de monotone, de quantile, d'épisodes par durée | SQL libre : jointures, fenêtres, quantiles possibles en principe [supposition] ; déduction automatique des clés de jointure dans la 2.0 [doc GitHub] |
 | **LLM** | Serveur compatible OpenAI (Qwen interne testé) ; API Claude | Plus de 20 fournisseurs : OpenAI et serveurs compatibles (`--provider-endpoint`), Anthropic, Google, Mistral, Azure, Bedrock, Ollama, llama.cpp, LiteLLM… [doc] |
@@ -75,6 +75,7 @@ Conclusion : le **moteur** de Lumen tient le volume de RTE. Le point à vérifie
 - les explorations « durent le temps de la session du navigateur » et ne sont pas gardées quand on ferme ou recharge la page ;
 - export d'une exploration en **notebook Jupyter** (`.ipynb`), qu'on peut rejouer dans Python ;
 - **rapports** : exportés en notebook, HTML ou Word (`.docx`, depuis la 1.4.0), avec un texte rédigé par l'IA ;
+- **vérifié à l'essai (18/12)** : aucun bouton pour recharger un notebook ou une session ; avec notre lanceur (`ExplorerUI(...).show()`), les explorations survivent à la fermeture de la page tant que Lumen tourne, car l'objet Lumen est gardé dans le processus et **partagé par tous les onglets** (plusieurs utilisateurs d'un même serveur verraient le travail des autres) ; Lumen arrêté puis relancé, tout est perdu sauf les tables ; lancé par `lumen-ai serve`, chaque page aurait sans doute son propre état [supposition, non essayé] ;
 - en interne, un tableau de bord Lumen est une spécification YAML (« reproductible »), mais l'interface 1.4.1 ne propose pas de l'enregistrer [supposition, non trouvé dans la documentation].
 
 **En préparation** (GitHub, non publié) : sauvegarde des explorations dans une base locale et reprise de la session (PR 2085, ouverte depuis septembre) ; export d'une conversation en application autonome, données comprises (PR 2379). Un défaut connu : sans authentification, l'adresse d'une session sauvegardée suffit pour y accéder (ticket 2107).
@@ -175,7 +176,7 @@ Dans Dashboard RTE, le même cas est évité par construction : agrégation par 
 | Monotone de LOAD | Impossible | | | |
 | Série sur la table de 7 milliards de lignes | Environ 1 s | | | |
 | Regroupement sur toute la table de 7 milliards de lignes | 25 à 40 s | | | |
-| Retrouver son travail après fermeture | Session | | | |
+| Retrouver son travail après fermeture | Session | Pas de rechargement : travail gardé en mémoire tant que Lumen tourne (page rouverte : retrouvé, partagé entre onglets), perdu à l'arrêt ; seul reste le notebook exporté, non rechargeable | – | Ne dépend pas du contexte |
 
 Impressions de l'utilisatrice : …
 
