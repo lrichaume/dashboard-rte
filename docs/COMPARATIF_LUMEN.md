@@ -164,6 +164,8 @@ Première demande (démo, brut, 16/12), **résultats variables d'un essai à l'a
 
 **Passe avec contexte, consommation de la France (18/12)** : faux, en 50 s. Bonne table (combinée, horaire), mais la même mesure voisine qu'en brut (`DEMAND_BY_TECHNOLOGY`) : le contexte ne dit rien des mesures, et la moyenne mélange alors les scénarios et les 16 technologies. Le graphe est **vide sans message d'erreur** : la spécification du graphe filtre sur une colonne que la requête n'a pas gardée. La validation de Lumen ne l'a pas relevé. Dans Dashboard RTE, un graphe vide est signalé à l'assistant par un avertissement, et les colonnes d'un graphe sont contrôlées avant d'être appliquées.
 
+**Passe avec contexte, prix moyen mensuel (18/12)** : une courbe mensuelle par simu, d'aspect correct, mais **du mauvais prix** : celui de la zone hydrogène de la France (`v_me_h2_long_fr_node`), pas celui de l'électricité (`fr_node`) ; en janvier, Simu 1, 111,8 au lieu de 158,2. Rien à l'écran ne le montre : il faut lire le SQL et connaître les lieux. Le blocage de la passe brute a disparu grâce à la rustine du lanceur qui supprime les questions de clarification, pas grâce au contexte.
+
 Dans Dashboard RTE, le même cas est évité par construction : agrégation par le moteur (seuls les points affichés arrivent à l'écran), moyenne sur les scénarios par défaut, table combinée imposée pour comparer des simus, et un graphe par onglet créé par une action contrôlée.
 
 | Demande | Dashboard RTE | Lumen brut | Lumen avec contexte | Remarques |
@@ -172,7 +174,7 @@ Dans Dashboard RTE, le même cas est évité par construction : agrégation par 
 | Nombre de scénarios et pays, sans rien créer | | Annulé après 8 min : boucle de Qwen sur un outil inconnu au plan (1er essai) ; tableau en 15 s, moins bon après une relance (mauvaises tables) (2e essai) | | |
 | Consommation de la France, une courbe par simu, moyenne sur les scénarios | | Mauvaise mesure au 1er coup ; après correction, calcul juste mais graphe non refait, dans une nouvelle exploration (1 relance, 30 s) ; correction en place (✨) refusée par le serveur, puis réussie avec une rustine (requête et graphe corrigés) | Faux (50 s) : même mesure voisine qu'en brut, et graphe vide (filtre du graphe sur une colonne absente de la requête), sans message d'erreur ; une relance demandant `LOAD` a échoué sur une erreur | |
 | Consommation totale par pays et par simu (rapport d'exemple) | | Barres justes, mais simus empilées ; plusieurs messages pour les mettre côte à côte (✨ d'un graphe refusé par le serveur) | | |
-| Prix moyen mensuel en France (rapport d'exemple) | | Échec 2 fois sur 2 : questions, puis boucle au plan (« outils non disponibles ») ; application figée au 1er essai | | |
+| Prix moyen mensuel en France (rapport d'exemple) | | Échec 2 fois sur 2 : questions, puis boucle au plan (« outils non disponibles ») ; application figée au 1er essai | Faux mais plausible : courbes par simu du prix de l'hydrogène au lieu du prix de l'électricité (avec la rustine qui supprime les questions) | |
 | Heatmap mois × heure | | | | |
 | Tableau du total de LOAD par lieu et par simu | | | | |
 | Pays absent (Belgique) | Signalé | | | |
