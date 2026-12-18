@@ -166,6 +166,8 @@ Première demande (démo, brut, 16/12), **résultats variables d'un essai à l'a
 
 **Passe avec contexte, prix moyen mensuel (18/12)** : une courbe mensuelle par simu, d'aspect correct, mais **du mauvais prix** : celui de la zone hydrogène de la France (`v_me_h2_long_fr_node`), pas celui de l'électricité (`fr_node`) ; en janvier, Simu 1, 111,8 au lieu de 158,2. Rien à l'écran ne le montre : il faut lire le SQL et connaître les lieux. L'interprétation reste possible (« prix en France ») et notre assistant pourrait faire le même choix : Dashboard RTE ne l'empêche pas, mais il annonce la correspondance retenue (lieu, mesure) dans sa réponse, ce qui la rend visible. Le blocage de la passe brute a disparu grâce à la rustine du lanceur qui supprime les questions de clarification, pas grâce au contexte.
 
+**Passe avec contexte, échanges aux heures de défaillance (18/12)** : nette amélioration, sans indice cette fois : en 40 s, Lumen trouve la table horaire des zones pour les heures de défaillance et la table des liaisons pour les quatre frontières de la France. Mais il relie les deux par la date seule, sans la simu ni le scénario : à une heure où un seul scénario d'une simu est en défaillance, il moyenne les échanges de tous les scénarios des deux simus. Les valeurs sont environ deux fois trop faibles (3 040 attendu sur la frontière suisse, 1 062 à 1 614 obtenus), et rien ne distingue les simus. Pas de graphe. Le contexte dit que les tables combinées servent à comparer les simus, mais pas qu'une jointure doit porter sur la simu et le scénario : c'est exactement le genre de règle qu'un utilisateur ne pensera pas à écrire.
+
 Dans Dashboard RTE, le même cas est évité par construction : agrégation par le moteur (seuls les points affichés arrivent à l'écran), moyenne sur les scénarios par défaut, table combinée imposée pour comparer des simus, et un graphe par onglet créé par une action contrôlée.
 
 | Demande | Dashboard RTE | Lumen brut | Lumen avec contexte | Remarques |
@@ -178,7 +180,7 @@ Dans Dashboard RTE, le même cas est évité par construction : agrégation par 
 | Heatmap mois × heure | | | | |
 | Tableau du total de LOAD par lieu et par simu | | | | |
 | Pays absent (Belgique) | Signalé | | | |
-| Échanges aux heures de défaillance (jointure) | Impossible | Faux 2 fois sur 2 sans indice (table des liaisons jamais trouvée, pas de graphe) ; après 2 relances avec indices (essai 1), bonne structure mais deux simus mélangées, chiffres justes par coïncidence | | |
+| Échanges aux heures de défaillance (jointure) | Impossible | Faux 2 fois sur 2 sans indice (table des liaisons jamais trouvée, pas de graphe) ; après 2 relances avec indices (essai 1), bonne structure mais deux simus mélangées, chiffres justes par coïncidence | Faux mais proche (40 s) : bonnes tables et liaisons trouvées sans indice, mais jointure sur la date seule (scénarios et simus mélangés, valeurs environ moitié trop faibles), pas de graphe | |
 | Monotone de LOAD | Impossible | | | |
 | Série sur la table de 7 milliards de lignes | Environ 1 s | | | |
 | Regroupement sur toute la table de 7 milliards de lignes | 25 à 40 s | | | |
