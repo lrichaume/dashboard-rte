@@ -96,7 +96,7 @@ Il n'y a **pas de feuille de route publiée** (ni sur le site, ni dans les notes
 
 ### Lumen AI
 **Points forts**
-- SQL libre : jointures entre tables, fenêtres, quantiles et calculs en plusieurs étapes, hors de portée de Dashboard RTE [supposition, à confirmer à l'essai].
+- SQL libre : jointures entre tables, fenêtres, quantiles et calculs en plusieurs étapes, hors de portée de Dashboard RTE. Jointure écrite à l'essai (échanges aux heures de défaillance), mais juste seulement en partie, et après deux relances avec indices.
 - Projet open source soutenu, plusieurs contributeurs, versions régulières ; licence BSD.
 - Nombreux fournisseurs de LLM, dont les serveurs compatibles OpenAI ; modèles locaux possibles.
 - Explications, SQL visible et modifiable, étape de validation des résultats ; rapports exportés en HTML, Word ou notebook.
@@ -110,7 +110,7 @@ Il n'y a **pas de feuille de route publiée** (ni sur le site, ni dans les notes
 - Graphes modifiables par du code (SQL, Vega-Lite) plutôt que par un panneau ; un résultat faux peut avoir l'air juste, et seul le SQL le révèle (essai du 17/12).
 - Avec Qwen, le chemin des questions de clarification échoue à chaque fois (3 cas sur 3 : boucle, puis « outils non disponibles ») ; une application figée, arrêtée de force (essais du 17/12).
 - Pas de limite de durée ni d'appels pour une demande entière, ni de pause pour l'interrompre : boucle de 8 minutes à l'essai (le modèle rappelait sans cesse un outil inexistant).
-- Une correction qui refait la requête crée une nouvelle exploration au lieu de modifier le graphe, sans le dire clairement ; le graphe n'est pas toujours refait (essai du 17/12) ; la correction en place passe par un bouton à part (✨), pas par la discussion ; avec le serveur Qwen, elle échoue sans en donner la cause (« Maximum number of retries exceeded ») et n'a fonctionné qu'avec une rustine.
+- Une correction qui refait la requête crée une nouvelle exploration au lieu de modifier le graphe, sans le dire clairement ; le graphe n'est pas toujours refait (essai du 17/12) ; la correction en place passe par un bouton à part (✨), pas par la discussion, et ne sait faire que des retouches (une correction de fond est revenue en morceaux) ; avec le serveur Qwen, elle échoue sans en donner la cause (« Maximum number of retries exceeded ») et n'a fonctionné qu'avec une rustine.
 - Données envoyées telles quelles au navigateur : un graphe horaire non agrégé peut saturer la page (245 000 points par graphe à l'essai, page plantée).
 - Installation Python, pas d'exe ; interface servie en local dans le navigateur.
 - Version 2.0 en préparation avec changements incompatibles.
@@ -157,6 +157,8 @@ Première demande (démo, brut, 16/12), **résultats variables d'un essai à l'a
 
 **Quatrième et cinquième demandes (17/12)**. Consommation totale par pays : barres justes (mesure donnée dans la demande), mais les deux simus empilées sur une seule barre, ce qui n'a pas de sens ici ; plusieurs messages ont été nécessaires pour les mettre côte à côte (le ✨ d'un graphe échoue avec Qwen : Lumen y joint une image du graphe, que le serveur refuse, et ne reconnaît pas ce refus). Prix moyen mensuel : deux essais sans résultat. Lumen a jugé la demande ambiguë et posé des questions (la table à utiliser), puis Qwen est entré dans la même boucle qu'à la deuxième demande et a fini par répondre que « les outils d'analyse ne sont pas disponibles » ; au premier essai, l'application s'est en plus figée et a dû être arrêtée de force. **Cause, trouvée dans le code de Lumen** : quand le modèle juge une demande ambiguë, Lumen lui donne un outil pour questionner l'utilisateur avant d'écrire son plan ; avec cet outil sous les yeux, Qwen appelle les agents comme des outils. Ce chemin a échoué dans les 3 cas rencontrés ; il a été coupé pour la suite de l'essai (Lumen modifié : plus de questions avant d'agir).
 
+**Échanges aux heures de défaillance (jointure, brut, 18/12)**. La demande que Dashboard RTE ne sait pas faire. Première réponse fausse : table journalière (donc sans heure), solde des échanges de la France au lieu des échanges par voisin, mesures mélangées. Première relance, avec des indices (tables horaires, table des liaisons, clés de jointure), par le bouton ✨ : échec, la requête revient en morceaux (le ✨ demande des modifications ligne par ligne ; adapté aux retouches, pas à une correction de fond). Deuxième relance, mêmes indices, dans la discussion : bonne structure (tables horaires, échanges par liaison, jointure sur le scénario et la date, moyenne par heure), mais **les heures de défaillance de la Simu 1 sont reliées aux échanges de la Simu 2**. Les chiffres sont pourtant ceux attendus, par une coïncidence des données factices (les défaillances de la Simu 1 sont toutes des défaillances de la Simu 2) : sur de vraies simulations, le résultat serait faux sans que rien ne le montre. Lumen sait donc écrire cette jointure, mais il faut savoir relire le SQL pour juger le résultat.
+
 Dans Dashboard RTE, le même cas est évité par construction : agrégation par le moteur (seuls les points affichés arrivent à l'écran), moyenne sur les scénarios par défaut, table combinée imposée pour comparer des simus, et un graphe par onglet créé par une action contrôlée.
 
 | Demande | Dashboard RTE | Lumen brut | Lumen avec contexte | Remarques |
@@ -169,7 +171,7 @@ Dans Dashboard RTE, le même cas est évité par construction : agrégation par 
 | Heatmap mois × heure | | | | |
 | Tableau du total de LOAD par lieu et par simu | | | | |
 | Pays absent (Belgique) | Signalé | | | |
-| Échanges aux heures de défaillance (jointure) | Impossible | | | |
+| Échanges aux heures de défaillance (jointure) | Impossible | Faux (essai 1) ; après 2 relances avec indices, bonne structure mais deux simus mélangées, chiffres justes par coïncidence | | |
 | Monotone de LOAD | Impossible | | | |
 | Série sur la table de 7 milliards de lignes | Environ 1 s | | | |
 | Regroupement sur toute la table de 7 milliards de lignes | 25 à 40 s | | | |
