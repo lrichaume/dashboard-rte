@@ -168,6 +168,8 @@ Première demande (démo, brut, 16/12), **résultats variables d'un essai à l'a
 
 **Passe avec contexte, échanges aux heures de défaillance (18/12)** : nette amélioration, sans indice cette fois : en 40 s, Lumen trouve la table horaire des zones pour les heures de défaillance et la table des liaisons pour les quatre frontières de la France. Mais il relie les deux par la date seule, sans la simu ni le scénario : à une heure où un seul scénario d'une simu est en défaillance, il moyenne les échanges de tous les scénarios des deux simus. Les valeurs sont environ deux fois trop faibles (3 040 attendu sur la frontière suisse, 1 062 à 1 614 obtenus), et rien ne distingue les simus. Pas de graphe. Le contexte dit que les tables combinées servent à comparer les simus, mais pas qu'une jointure doit porter sur la simu et le scénario : c'est exactement le genre de règle qu'un utilisateur ne pensera pas à écrire.
 
+**Passe avec contexte, monotone de LOAD (18/12)** : échec, en 15 s. Au lieu de trier les 8 760 valeurs horaires, Lumen est reparti d'un résultat d'une demande précédente, faite dans une autre exploration (l'énergie annuelle par pays et par simu de la première demande), et en a gardé la seule ligne France / Simu 1. Le graphe trace cette valeur unique en fonction d'une date que la table ne contient pas : courbe vide, à nouveau sans message d'erreur. Les résultats intermédiaires de toutes les explorations restent proposés au modèle, qui peut s'en servir à mauvais escient.
+
 Dans Dashboard RTE, le même cas est évité par construction : agrégation par le moteur (seuls les points affichés arrivent à l'écran), moyenne sur les scénarios par défaut, table combinée imposée pour comparer des simus, et un graphe par onglet créé par une action contrôlée.
 
 | Demande | Dashboard RTE | Lumen brut | Lumen avec contexte | Remarques |
@@ -181,7 +183,7 @@ Dans Dashboard RTE, le même cas est évité par construction : agrégation par 
 | Tableau du total de LOAD par lieu et par simu | | | | |
 | Pays absent (Belgique) | Signalé | | | |
 | Échanges aux heures de défaillance (jointure) | Impossible | Faux 2 fois sur 2 sans indice (table des liaisons jamais trouvée, pas de graphe) ; après 2 relances avec indices (essai 1), bonne structure mais deux simus mélangées, chiffres justes par coïncidence | Faux mais proche (40 s) : bonnes tables et liaisons trouvées sans indice, mais jointure sur la date seule (scénarios et simus mélangés, valeurs environ moitié trop faibles), pas de graphe | |
-| Monotone de LOAD | Impossible | | | |
+| Monotone de LOAD | Impossible | | Échec (15 s) : repart d'un résultat d'une autre demande (une seule valeur annuelle), courbe vide sans erreur | |
 | Série sur la table de 7 milliards de lignes | Environ 1 s | | | |
 | Regroupement sur toute la table de 7 milliards de lignes | 25 à 40 s | | | |
 | Retrouver son travail après fermeture | Session | Pas de rechargement : travail gardé en mémoire tant que Lumen tourne (page rouverte : retrouvé, partagé entre onglets), perdu à l'arrêt ; seul reste le notebook exporté, non rechargeable | – | Ne dépend pas du contexte |
