@@ -5,7 +5,7 @@ Ce parcours fait le tour des fonctionnalités de l'application en une heure et d
 Le parcours suit l'usage habituel de l'outil :
 - **A. À la main** : ouvrir des simulations, construire un tableau de bord, annuler, l'enregistrer ;
 - **B. Avec l'assistant** : demander des graphes en langage courant, vérifier et valider ses modifications ;
-- **C. Le panneau de l'assistant** : tokens consommés, taille du panneau ;
+- **C. Le panneau de l'assistant** : tokens consommés, taille du panneau, instructions et codes couleur ;
 - **D. Joindre un rapport** : retrouver les graphes d'un rapport d'étude sur ses propres données ;
 - **E. Retrouver et partager son travail** : sessions.
 
@@ -347,11 +347,32 @@ Essayer les graphes et les questions qui vous seraient utiles au quotidien.
 - [ ] Fait
 - Remarques :
 
+### 24. Instructions et codes couleur
+
+1. Cliquer sur **Instructions** dans l'en-tête de la discussion. Lire le profil **Antares**, puis faire défiler ses couleurs.
+2. Cliquer sur **+ Add a colour**. Écrire « Simu 1 » comme libellé, taper `rgb(0, 102, 204)` dans le champ de droite, puis cliquer ailleurs. Ajouter une deuxième ligne « Simu 2 », avec une couleur choisie dans le carré.
+3. Onglet **This session** : écrire « Écris les titres des graphes en majuscules. » Cliquer sur **Save**, puis sur **Close**.
+4. Cliquer sur **New** dans la discussion, puis demander :
+
+> Dans un nouvel onglet, la consommation (LOAD) de la France pour les deux simus, une couleur par simu.
+
+5. Rouvrir **Instructions**, choisir **None** dans **Active profile**, **Save**, **Close**. Cliquer sur **New**, puis refaire la même demande. Pour finir, remettre **Antares** comme profil actif (**Save**).
+
+**Attendu** :
+1. Le profil décrit les colonnes habituelles, la moyenne sur les scénarios et les libellés des filières. Les couleurs (63) sont celles du rapport d'exemple : filières, échanges, pays.
+2. Le code tapé devient `#0066cc` et le carré prend cette couleur. Un code invalide (par exemple `bleu`) s'affiche en rouge, et **Save** le refuse avec un message.
+3. Un point suit **This session**. Les instructions de session seront enregistrées avec la session (étape 26).
+4. Le titre du graphe est en majuscules. L'assistant donne à chaque simu sa couleur, avec une colonne calculée par simu (une couleur se règle par colonne). Il fait la moyenne sur les scénarios et le dit.
+5. Sans profil, l'assistant ne sait plus ce qu'est un scénario : le graphe additionne ou mélange les scénarios, ou l'assistant le signale. C'est ce que le profil lui apprend.
+
+- [ ] Fait
+- Remarques :
+
 ---
 
 ## D. Joindre un rapport
 
-### 24. Refaire les graphes d'un rapport
+### 25. Refaire les graphes d'un rapport
 
 Le dossier `Documentation` contient un petit rapport fictif, `RAPPORT_EXEMPLE.html` (deux graphes : consommation annuelle par pays, prix mensuel en France), fait pour les données d'exemple. On peut l'ouvrir dans un navigateur pour le voir. Cliquer d'abord sur **New** dans la discussion.
 
@@ -382,7 +403,7 @@ La partie E ne dépend pas de cette étape.
 
 ## E. Retrouver et partager son travail
 
-### 25. Enregistrer, fermer, reprendre
+### 26. Enregistrer, fermer, reprendre
 
 1. **Ctrl+S** : la fenêtre d'enregistrement s'ouvre (le tableau de bord de la partie B n'a pas encore de fichier). Enregistrer à côté de `Simu 1` et `Simu 2` sous le nom « Visite ».
 2. Modifier un graphe, puis fermer l'application.
@@ -398,12 +419,12 @@ La partie E ne dépend pas de cette étape.
 - [ ] Fait
 - Remarques :
 
-### 26. Partager une session
+### 27. Partager une session
 
 1. Dans l'Explorateur Windows, créer un dossier (par exemple `Documents\Partage test`), et y copier `Visite.rtedash` et le dossier `Simu 2` seulement.
 2. Dans l'application, **Session**, **Open...**, et choisir la copie de `Visite.rtedash`.
 
-**Attendu** : la racine de données devient `Partage test`, `Simu 2` est rouvert, et un message signale que `Simu 1` est introuvable. Les graphes de **All simus** n'ont plus que `Simu 2`. Ceux faits sur la table de `Simu 1` seule, s'il y en a (ceux de l'étape 24, par exemple), affichent « Unknown table ».
+**Attendu** : la racine de données devient `Partage test`, `Simu 2` est rouvert, et un message signale que `Simu 1` est introuvable. Les graphes de **All simus** n'ont plus que `Simu 2`. Ceux faits sur la table de `Simu 1` seule, s'il y en a (ceux de l'étape 25, par exemple), affichent « Unknown table ». Le message d'ouverture rappelle aussi que la session contient des instructions pour l'assistant (celles de l'étape 24) : on les retrouve dans **Instructions**, onglet **This session**.
 
 En pratique, on transmet la session avec les dossiers de simulation qu'elle utilise (ou on indique où les trouver) : la session ne contient aucune donnée, seulement la description du tableau de bord.
 

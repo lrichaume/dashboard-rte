@@ -159,7 +159,7 @@ MCP deviendrait utile pour piloter les tableaux de bord depuis un autre assistan
 - Toute modification passe par une **action typée** (`create_tab`, `add_chart`, `move_block`…), validée par `parseAction` puis appliquée par une fonction pure (`applyAction`). **Les mêmes actions servent à l'interface et à l'assistant** : l'assistant ne peut rien faire que l'utilisateur ne puisse faire à la main, et ses graphes restent modifiables à la main.
 - L'état est détenu par le moteur et diffusé à l'interface à chaque changement.
 - Les états étant reconstruits sans être modifiés (les parties inchangées sont partagées), le moteur garde un **historique d'états entiers** pour annuler et rétablir (100 étapes). Les modifications de l'assistant restent en **aperçu** : le moteur garde l'état d'avant sa première modification, rétabli par « Reject ». Revenir à un état ancien donne une nouvelle révision aux graphes changés, ce qui reconstruit leur viewer.
-- Un objet JSON unique rend la sauvegarde simple : une **session** (fichier `.rtedash`, version 0.3.0) contient cet objet et la liste des simulations ouvertes, sans aucun chemin local. À l'ouverture, le dossier du fichier devient la racine de données et les simulations sont rouvertes par leur nom.
+- Un objet JSON unique rend la sauvegarde simple : une **session** (fichier `.rtedash`, version 0.3.0) contient cet objet, la liste des simulations ouvertes et, depuis la 0.5.0, les instructions de session pour l'assistant, sans aucun chemin local. À l'ouverture, le dossier du fichier devient la racine de données et les simulations sont rouvertes par leur nom.
 
 ## 5. Organisation du code
 
@@ -241,6 +241,12 @@ Un appel refusé ne modifie rien ; le message d'erreur, qui liste les valeurs po
 
 **Aucune règle métier codée en dur** : l'assistant déduit, par exemple, le pays d'un code de lieu, annonce la correspondance retenue, et pose une question si la demande est vraiment ambiguë.
 
+**Instructions de l'utilisateur** (depuis la 0.5.0) : la consigne du code (`assistant/prompt.ts`) ne contient que des règles génériques. Ce qui est propre à un type de données est écrit par l'utilisateur dans l'application, puis ajouté à la consigne à chaque demande :
+- un **profil** actif, gardé sur le poste dans `instruction-profiles.json` (dossier de l'application) : instructions générales et codes couleur ;
+- les **instructions de la session**, enregistrées dans le `.rtedash`.
+
+Le profil par défaut, « Antares » (`assistant/defaultProfile.ts`), contient la partie métier de la consigne des versions précédentes (colonnes, scénarios et statistiques, libellés, capacités) et les couleurs du rapport d'exemple du client. L'assistant n'a aucun outil pour modifier les instructions. Les avertissements des outils (mélange de scénarios, moyenne sur plusieurs pas de temps) parlent encore de scénarios : ils restent dans le code.
+
 Les modèles testés, leurs résultats et les prérequis d'un serveur interne sont dans `COMPARATIF_LLM.md`.
 
 ## 8. Sécurité et confidentialité
@@ -252,7 +258,7 @@ Les valeurs des simulations ne quittent jamais le poste : le LLM ne voit que la 
 | Noms des dossiers, des tables et des colonnes | Valeurs de `metric_value` et autres mesures |
 | Types des colonnes | Lignes de données |
 | Valeurs distinctes des colonnes de dimension (lieux, métriques, scénarios) | Chemin des dossiers sur le disque |
-| Votre message, la configuration des graphes et le début des textes du tableau de bord (300 caractères par bloc) | Clé d'API (elle ne sert qu'à authentifier la requête) |
+| Votre message, vos instructions (profil actif, codes couleur, session), la configuration des graphes et le début des textes du tableau de bord (300 caractères par bloc) | Clé d'API (elle ne sert qu'à authentifier la requête) |
 | Fichier joint : plan d'un rapport HTML (titres, structure des graphes et des tableaux, paragraphes à nombres masqués si on le demande), ou texte entier d'un `.txt` / `.md` | Valeurs des graphes et des tableaux d'un rapport HTML |
 
 - **Aucun serveur ouvert sur le réseau** : écoute sur 127.0.0.1 uniquement, contrôle des en-têtes `Origin` et `Host` (section 4.5).

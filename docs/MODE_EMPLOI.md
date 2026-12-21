@@ -72,7 +72,7 @@ La racine choisie n'est pas mémorisée : elle est à choisir de nouveau à chaq
 
 ### Enregistrer et partager une session
 
-Une **session** est un fichier `.rtedash` qui garde le tableau de bord : les onglets, les graphes avec tous leurs réglages, les textes, l'agencement, une description, et la liste des simulations ouvertes. Elle ne contient **aucune donnée** des fichiers de simulation, ni les réglages de l'assistant, ni la conversation.
+Une **session** est un fichier `.rtedash` qui garde le tableau de bord : les onglets, les graphes avec tous leurs réglages, les textes, l'agencement, une description, les instructions de session pour l'assistant (voir section 4), et la liste des simulations ouvertes. Elle ne contient **aucune donnée** des fichiers de simulation, ni les réglages de l'assistant, ni la conversation.
 
 - Menu **Session** (en haut du panneau Sources) :
   - **Save as...** (**Ctrl+Maj+S**) : la fenêtre d'enregistrement de Windows, ouverte dans la racine de données : **enregistrer la session à cet endroit, à côté des dossiers de simulation**. Le nom de la session est celui du fichier ;
@@ -86,7 +86,7 @@ Une **session** est un fichier `.rtedash` qui garde le tableau de bord : les ong
   - les simulations de la session y sont rouvertes **par leur nom** ;
   - la conversation avec l'assistant repart de zéro.
 
-  Un message indique les simulations introuvables : leurs graphes affichent « Unknown table » jusqu'à ce qu'un dossier du même nom soit ouvert.
+  Un message indique les simulations introuvables, et si la session contient des instructions pour l'assistant (elles peuvent venir d'un collègue : les relire dans **Instructions**) : leurs graphes affichent « Unknown table » jusqu'à ce qu'un dossier du même nom soit ouvert.
 - **Partager une session** : transmettre le fichier `.rtedash` **avec les dossiers de simulation** qu'il utilise, ou indiquer à vos collègues où les trouver. Ils placent le fichier dans le dossier qui contient ces simulations (sous les mêmes noms), puis l'ouvrent avec **Open...**. Chacun travaille sur sa propre copie : deux personnes ne modifient pas le même fichier en même temps.
 - Une session reçue est contrôlée à l'ouverture. Les colonnes calculées passent par les mêmes règles que celles de l'assistant (fonctions autorisées seulement) : une colonne calculée refusée est retirée du graphe, et le message le signale.
 - Une session ne contient aucune valeur de mesure, mais elle contient les textes du tableau de bord et les valeurs des filtres : y penser avant de la transmettre.
@@ -109,6 +109,31 @@ Tant qu'aucun fournisseur n'est configuré, l'écran de réglages est ouvert ; e
 - Le proxy et les certificats de Windows sont utilisés automatiquement.
 - Pour choisir entre un serveur interne (Qwen) et l'API Claude, et pour les prérequis d'un serveur interne, voir `COMPARATIF_LLM.md`.
 
+### Instructions de l'assistant
+
+Le lien **Instructions**, dans l'en-tête du panneau de l'assistant, ouvre les consignes que l'assistant suit à chaque demande. Il les lit, mais ne les modifie jamais. Deux onglets :
+
+- **Profile** : des instructions générales, gardées sur ce poste pour toutes les sessions.
+  - On peut avoir plusieurs profils (par exemple un par type d'étude). Un seul est actif : celui choisi dans **Active profile**, ou **None** pour aucun.
+  - **New** crée un profil vide, **Duplicate** copie le profil affiché, **Delete** le supprime (cliquer deux fois), **Reset to default** remplace son texte et ses couleurs par ceux du profil d'origine.
+  - **General instructions** : ce que signifient les données et comment les montrer.
+  - **Colour codes** : une couleur par libellé (une filière, un pays, une série…). Choisir la couleur dans le carré, ou la taper à côté en hexadécimal (`#f8ca4d`, `#fc4`) ou en RGB (`rgb(248, 202, 77)`). **+ Add a colour** ajoute une ligne, **×** la retire.
+- **This session** : des instructions propres au tableau de bord, enregistrées dans le fichier `.rtedash` et lues par toute personne qui ouvre la session. Elles priment sur celles du profil en cas de différence. Les modifier compte comme une modification non enregistrée de la session.
+
+**Save** enregistre les deux onglets. L'assistant les utilise dès le message suivant, même au milieu d'une conversation. **Close** avec des modifications non enregistrées demande de cliquer une seconde fois.
+
+Au premier lancement, le profil **Antares** est actif. Il contient ce que l'assistant savait jusqu'à la version 0.4.0 sur les sorties d'Antares :
+- les colonnes habituelles ;
+- les lieux comme `fr_node` ;
+- la moyenne sur les scénarios par défaut ;
+- `scenario_stat` à filtrer ;
+- les libellés de filières ;
+- la différence entre capacité installée et production.
+
+Ses couleurs sont celles du rapport d'exemple de RTE (filières, échanges, pays). Avec le profil **None**, l'assistant n'a plus que ses règles générales : il ne fait par exemple plus la moyenne sur les scénarios de lui-même.
+
+Couleurs : Perspective règle une couleur **par colonne affichée**, pas par courbe d'un regroupement (`split_by`). L'assistant applique les codes quand les séries sont des colonnes (par exemple une colonne calculée par filière). Sinon, il le signale sans réorganiser le graphe, sauf si on le lui demande.
+
 ### Exemples de demandes
 
 - « Charge-moi le dossier Simu 1 et le dossier Simu 2, et crée-moi un onglet par pays avec, dans chaque onglet, la consommation (metric_id = LOAD) pour les deux simus. »
@@ -117,7 +142,7 @@ Tant qu'aucun fournisseur n'est configuré, l'écran de réglages est ouvert ; e
 - « Dans l'onglet de la France, ajoute au-dessus du graphe un titre et une phrase qui explique ce qu'il montre. »
 - « Combien y a-t-il de scénarios dans chacune des simus ? » (l'assistant compte les valeurs distinctes d'une colonne, sans lire les mesures).
 
-Plusieurs scénarios : sauf indication contraire, l'assistant montre la **moyenne sur les scénarios** et le dit dans sa réponse. Pour un seul scénario ou une courbe par scénario, il suffit de le demander (« pour le scénario 3 », « une courbe par scénario »).
+Plusieurs scénarios : avec le profil Antares, et sauf indication contraire, l'assistant montre la **moyenne sur les scénarios** et le dit dans sa réponse. Pour un seul scénario ou une courbe par scénario, il suffit de le demander (« pour le scénario 3 », « une courbe par scénario »).
 
 D'autres exemples (calculs, tableaux de synthèse, mise en forme), avec le résultat attendu, sont dans la visite guidée.
 
@@ -143,7 +168,7 @@ On peut joindre un fichier au message suivant, par exemple un rapport d'étude d
 - **Texte ou Markdown** : envoyé tel quel. N'y mettre aucune valeur confidentielle.
 - Le fichier joint s'affiche au-dessus du champ de saisie, avec le nombre de graphes et de tableaux trouvés et une estimation des tokens. **View** montre exactement ce qui sera envoyé au LLM ; **✕** retire le fichier. Avec l'API Claude, un avertissement rappelle que le contenu part chez un fournisseur externe.
 - Le fichier part avec le message suivant (📎 au-dessus du message dans la discussion), puis reste dans la conversation jusqu'à **New**. Il n'est pas enregistré dans les sessions.
-- Exemple : « Voici notre rapport. Refais la partie « Synthèse France » de l'analyse de défaillance, sur la Simu 1, dans un nouvel onglet. » Pour un premier essai sur les données d'exemple : `RAPPORT_EXEMPLE.html` du dossier `Documentation` (visite guidée, étape 24).
+- Exemple : « Voici notre rapport. Refais la partie « Synthèse France » de l'analyse de défaillance, sur la Simu 1, dans un nouvel onglet. » Pour un premier essai sur les données d'exemple : `RAPPORT_EXEMPLE.html` du dossier `Documentation` (visite guidée, étape 25).
 - **Plan à valider** : pour un rapport, l'assistant ne construit rien tout de suite. Il lit les données, puis propose un plan pour la partie demandée (une section, un graphe), une ligne par graphe : la table utilisée (qui doit couvrir la période du graphe), la mesure (`metric_id`) ou « ne peut pas être fait » avec la raison (donnée absente, calcul impossible avec ses outils), le calcul (somme ou moyenne, et ce que représentent les valeurs), et les filtres et axes qui correspondent à chaque précision du titre (pays, saison, filière…). Il finit par une question. Répondre pour valider (« Ok, fais ce qui est faisable ») ou corriger (« pour le graphe 3, prends SPIL_ENRG », « ignore les capacités ») ; il construit seulement après la réponse. Pour une demande directe sans rapport, il agit sans demander et annonce ses choix.
 - Un plan de rapport pèse plusieurs milliers de tokens (environ 7 000 pour un rapport de 59 graphes), envoyés à chaque appel au modèle jusqu'à **New**. Refaire une section prend plusieurs minutes avec Qwen (un graphe par appel).
 
@@ -161,7 +186,7 @@ La discussion note la validation, le rejet, et l'annulation d'un rejet. L'assist
 
 ### Ce qui est envoyé au LLM
 
-Le LLM reçoit la structure des données (noms des tables et des colonnes, codes de métrique, de lieu, de scénario…), **jamais les valeurs de mesure** (`metric_value`) ni les lignes de données. Il reçoit aussi le début des textes du tableau de bord (300 premiers caractères de chaque bloc) : ne pas y écrire d'informations confidentielles. Un fichier joint est envoyé tel que **View** le montre : le plan d'un rapport HTML sans ses valeurs, ou le texte entier d'un fichier `.txt` ou `.md`. Le détail est dans `ARCHITECTURE.md`, section « Sécurité et confidentialité ».
+Le LLM reçoit la structure des données (noms des tables et des colonnes, codes de métrique, de lieu, de scénario…), **jamais les valeurs de mesure** (`metric_value`) ni les lignes de données. Il reçoit aussi le début des textes du tableau de bord (300 premiers caractères de chaque bloc) et les instructions (profil actif, couleurs, session) : ne pas y écrire d'informations confidentielles. Un fichier joint est envoyé tel que **View** le montre : le plan d'un rapport HTML sans ses valeurs, ou le texte entier d'un fichier `.txt` ou `.md`. Le détail est dans `ARCHITECTURE.md`, section « Sécurité et confidentialité ».
 
 ## 5. Limites connues de cette version
 
