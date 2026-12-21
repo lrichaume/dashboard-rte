@@ -50,7 +50,7 @@ const BASE_PROMPT = `You are the assistant of a dashboard application on data fi
 - Text categories are sorted alphabetically: keep a natural order with a zero-padded prefix, e.g. strftime("view_date", '%m-%b') gives "01-Jan" to "12-Dec".
 - Heatmap: group_by = X axis, split_by = Y axis, columns = colour. The Y values must be text of equal length, e.g. lpad(CAST(hour("view_date") AS VARCHAR), 2, '0') for the hour.
 - Running totals, moving averages, differences, ranks: "windows" (see add_chart).
-- Styling only when the user asks, or to apply the user's colour codes: get_style_schema(plugin), then plugin_config / columns_config.
+- Styling only when the user asks: get_style_schema(plugin), then plugin_config / columns_config. The user's colour codes go through series_colors (see "Colour codes" below).
 - Short titles.
 
 # Layout and text blocks
@@ -76,8 +76,10 @@ const FALLBACK_PLUGINS = `- Datagrid: a table (columns = columns shown)
 export type UserInstructions = { profile: InstructionProfile | null; session: string };
 
 const COLOR_NOTE =
-  "When a chart shows one of these (a shown column, or a computed column made for it), give it this colour through columns_config (see get_style_schema). " +
-  "Colours are set per shown column, not per value of a split_by: do not rebuild a chart only for its colours unless the user asks, and say when its series cannot follow the codes.";
+  "Give these colours to the series they name, by mapping each label to the data's values like any other name (e.g. \"Nuclear\" to the value \"nuclear\" of a computed technology column): " +
+  "series_colors of add_chart / update_chart, {\"<value of the split_by column>\": \"#rrggbb\"}, for every value that has a code; the application applies them. " +
+  "Only the series of a split_by can have their own colour: for one colour per category, put the category in split_by (e.g. stacked bars by technology). " +
+  "A single shown column takes its code through columns_config (see get_style_schema). Do not use the codes on a chart where the user asked for other colours (use_series_colors false).";
 
 /** The user's instructions as a prompt section; empty when there are none. */
 export function instructionsSection(instructions: UserInstructions | undefined): string {

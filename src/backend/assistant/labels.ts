@@ -56,7 +56,7 @@ function label(name: string, rawInput: unknown, outcome: ToolOutcome, host: Tool
     case "remove_tab":
       return `Removed tab ${s(input.tab_id)}`;
     case "add_chart":
-      return `Added to "${tabTitle(host, result.tab_id ?? input.tab_id)}": ${chart(input)} (${table(input.table)})`;
+      return `Added to "${tabTitle(host, result.tab_id ?? input.tab_id)}": ${chart(input)} (${table(input.table)})${typeof input.series_colors === "object" && input.series_colors !== null ? `, ${Object.keys(input.series_colors).length} series colours` : ""}`;
     case "update_chart":
       return `Changed a chart${input.table === undefined ? "" : ` (table ${table(input.table)})`}: ${Object.keys(input).filter((k) => k !== "block_id").join(", ")}`;
     case "add_text":

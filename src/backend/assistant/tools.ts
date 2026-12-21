@@ -6,6 +6,7 @@
 import type { Action, ActionOutput } from "../../shared/actions.ts";
 import type { FolderInfo } from "../../shared/api.ts";
 import type { PluginCatalog } from "../../shared/plugins.ts";
+import { parseColorMap, SeriesColorsError } from "../../shared/seriesColors.ts";
 import type { UserInstructions } from "./prompt.ts";
 import { LAYOUT, MAX_TEXT, type AppState, type Block, type ChartBlock } from "../../shared/state.ts";
 import type { ToolDefinition } from "../llm/types.ts";
@@ -193,7 +194,8 @@ const TEXT_PREVIEW = 300;
 function blockSummary(b: Block) {
   if (b.kind === "text")
     return { block_id: b.id, kind: "text", length: b.text.length, text: b.text.length > TEXT_PREVIEW ? `${b.text.slice(0, TEXT_PREVIEW)}...` : b.text };
-  return { block_id: b.id, kind: "chart", table: b.table, chart: chartSummary(b.config) };
+  const colors = b.seriesColors === undefined ? {} : { series_colors: b.seriesColors.colors, use_series_colors: b.seriesColors.enabled };
+  return { block_id: b.id, kind: "chart", table: b.table, chart: chartSummary(b.config), ...colors };
 }
 
 const getDashboard: Tool = {
@@ -262,6 +264,45 @@ function findChart(state: AppState, blockId: string): ChartBlock {
 }
 
 /** Only the spec keys of the tool input (the others are the tool's own parameters). */
+/** Series colours of add_chart / update_chart (kept with the chart, applied by the UI: see shared/seriesColors.ts). */
+const SERIES_COLOR_PARAMS = {
+  series_colors: {
+    type: ["object", "null"],
+    additionalProperties: { type: "string" },
+    description:
+      'Colour of each series of split_by, by value, e.g. {"nuclear": "#f8ca4d", "gas": "#f56635"} (the exact values of the split_by column, computed ones included), ' +
+      "to follow the user's colour codes: the application keeps them with the chart and applies them whatever the order of the series. Replaces all of them; null removes them.",
+  },
+  use_series_colors: { type: "boolean", description: "false: this chart keeps its own colours (the user does not want the colour codes on it); true: apply series_colors again." },
+};
+
+/** The series colours action for a chart, checked before anything changes (undefined: none asked). */
+function seriesColorsOf(input: Record<string, unknown>): { colors?: Record<string, string> | null; enabled?: boolean } | undefined {
+  if (input.series_colors === undefined && input.use_series_colors === undefined) return undefined;
+  const out: { colors?: Record<string, string> | null; enabled?: boolean } = {};
+  if (input.series_colors === null) out.colors = null;
+  else if (input.series_colors !== undefined) {
+    try {
+      out.colors = parseColorMap(input.series_colors, '"series_colors"');
+    } catch (e) {
+      throw new ToolError(e instanceof SeriesColorsError ? e.message : String(e));
+    }
+  }
+  if (input.use_series_colors !== undefined) {
+    if (typeof input.use_series_colors !== "boolean") throw new ToolError('"use_series_colors" must be true or false');
+    out.enabled = input.use_series_colors;
+  }
+  return out;
+}
+
+/** A note for the model when series colours cannot show (no split_by). */
+function seriesColorsNote(config: Record<string, unknown>, block: { seriesColors?: { enabled: boolean } } | undefined): string | undefined {
+  if (block?.seriesColors?.enabled !== true) return undefined;
+  const split = Array.isArray(config.split_by) ? config.split_by : [];
+  if (split.length > 0) return undefined;
+  return "series_colors only colour the series of a split_by: this chart has none, so they do not show (a category of group_by cannot have its own colour: put it in split_by instead).";
+}
+
 function specOf(input: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.keys(SPEC_PROPERTIES).filter((k) => input[k] !== undefined).map((k) => [k, input[k]]));
 }
@@ -503,7 +544,7 @@ const addChart: Tool = {
       'filter: [{column: "metric_id", op: "==", value: "LOAD"}, {column: "metric_location", op: "==", value: "fr_node"}]}. ' +
       "The settings are checked against the table: fix the call from the error message if it is refused.",
     parameters: object(
-      { tab_id: tabIdParam, table: tableParam, ...placementParams, ...SPEC_PROPERTIES },
+      { tab_id: tabIdParam, table: tableParam, ...placementParams, ...SPEC_PROPERTIES, ...SERIES_COLOR_PARAMS },
       ["tab_id", "table", "plugin", "columns"],
     ),
   },
@@ -513,6 +554,7 @@ const addChart: Tool = {
     const place = placementOf(input);
     if (!host.state().tabs.some((t) => t.id === tabId)) throw new ToolError(`tab "${tabId}" does not exist (see get_dashboard)`);
     const config = await chartConfig(specOf(input), await host.chartContext(table));
+    const colors = seriesColorsOf(input);
     // the same chart twice is a loop of the model (seen on 10/12: 45 identical charts), never a request
     const key = sameChartKey(table, config);
     for (const tab of host.state().tabs)
@@ -521,7 +563,9 @@ const addChart: Tool = {
           if (b.kind === "chart" && sameChartKey(b.table, b.config) === key)
             throw new ToolError(`this chart already exists (block_id "${b.id}" in tab "${tab.title}"): do not add it again; change it with update_chart if needed`);
     const out = host.dispatch({ type: "add_chart", tabId, table, config, ...place });
-    const warning = await chartWarnings(table, config, host);
+    if (colors !== undefined && out.blockId !== undefined) host.dispatch({ type: "set_series_colors", blockId: out.blockId, ...colors });
+    const added = out.blockId === undefined ? undefined : findChart(host.state(), out.blockId);
+    const warning = [await chartWarnings(table, config, host), seriesColorsNote(config, added)].filter((w) => w !== undefined).join(" ") || undefined;
     return { tab_id: out.tabId, block_id: out.blockId, chart: chartSummary(config), ...(warning === undefined ? {} : { warning }) };
   },
 };
@@ -533,17 +577,23 @@ const updateChart: Tool = {
       "Changes a chart: only the given settings are replaced (e.g. only `filter`), the others are kept. `table` moves the chart to another table. " +
       "A list setting is replaced as a whole: give the complete new list. The settings mean the same as in add_chart.",
     // the settings are those of add_chart: their descriptions are not repeated (shorter tool list for the model)
-    parameters: object({ block_id: blockIdParam, table: { ...tableParam, description: "Optional: new table." }, ...SPEC_PROPERTIES_SHORT }, ["block_id"]),
+    parameters: object(
+      { block_id: blockIdParam, table: { ...tableParam, description: "Optional: new table." }, ...SPEC_PROPERTIES_SHORT, ...SERIES_COLOR_PARAMS },
+      ["block_id"],
+    ),
   },
   run: async (input, host) => {
     const blockId = str(input, "block_id");
     const block = findChart(host.state(), blockId);
     const table = input.table === undefined ? block.table : str(input, "table");
     const spec = specOf(input);
-    if (Object.keys(spec).length === 0 && table === block.table) throw new ToolError("nothing to change: give at least one chart setting or a table");
-    const config = await chartConfig(spec, await host.chartContext(table), block.config);
-    host.dispatch({ type: "update_chart", blockId, config, origin: "assistant", ...(table === block.table ? {} : { table }) });
-    const warning = await chartWarnings(table, config, host);
+    const colors = seriesColorsOf(input);
+    if (Object.keys(spec).length === 0 && table === block.table && colors === undefined)
+      throw new ToolError("nothing to change: give at least one chart setting, a table or series colours");
+    const config = Object.keys(spec).length === 0 && table === block.table ? block.config : await chartConfig(spec, await host.chartContext(table), block.config);
+    if (config !== block.config) host.dispatch({ type: "update_chart", blockId, config, origin: "assistant", ...(table === block.table ? {} : { table }) });
+    if (colors !== undefined) host.dispatch({ type: "set_series_colors", blockId, ...colors });
+    const warning = [await chartWarnings(table, config, host), seriesColorsNote(config, findChart(host.state(), blockId))].filter((w) => w !== undefined).join(" ") || undefined;
     return { block_id: blockId, table, chart: chartSummary(config), ...(warning === undefined ? {} : { warning }) };
   },
 };
