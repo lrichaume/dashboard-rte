@@ -46,7 +46,9 @@ export function paletteText(colors: string[]): string {
  * The palette of each shown column, from the column paths of the chart's view (`view.column_paths()`: one array
  * per level, split_by values first, the column name last; one element per view column). The series of a column
  * are its split keys in their order of appearance (the order in which the chart colours them); a key is the
- * split values joined by "|". A value without a colour keeps the default colour of its rank.
+ * split values joined by "|". With several split_by levels, a key without a colour takes the colour of one of its
+ * values, from the last level to the first (a code "gas" colours "fr|gas" and "de|gas"). A series without a
+ * colour keeps the default colour of its rank.
  * Returns {} when the chart has no split_by.
  */
 export function seriesPalettes(paths: (string | number | boolean | null)[][], splitLevels: number, colors: Record<string, string>, defaults: string[]): Record<string, string> {
@@ -54,18 +56,21 @@ export function seriesPalettes(paths: (string | number | boolean | null)[][], sp
   const names = paths[paths.length - 1] ?? [];
   const levels = paths.slice(paths.length - 1 - splitLevels, paths.length - 1);
   const lower = new Map(Object.entries(colors).map(([k, v]) => [k.trim().toLowerCase(), v]));
-  const keys = new Map<string, string[]>();
+  const find = (k: string) => colors[k] ?? lower.get(k.trim().toLowerCase());
+  const keys = new Map<string, string[][]>();
   for (let i = 0; i < names.length; i++) {
     const name = String(names[i] ?? "");
     if (name.startsWith("__")) continue; // row paths, hidden columns
-    const key = levels.map((l) => String(l[i] ?? "")).join("|");
+    const key = levels.map((l) => String(l[i] ?? ""));
     const list = keys.get(name) ?? [];
-    if (!list.includes(key)) list.push(key);
+    if (!list.some((k) => k.join("|") === key.join("|"))) list.push(key);
     keys.set(name, list);
   }
   const out: Record<string, string> = {};
   for (const [name, list] of keys) {
-    const palette = list.map((k, i) => colors[k] ?? lower.get(k.trim().toLowerCase()) ?? defaults[i % Math.max(defaults.length, 1)] ?? "#808080");
+    const palette = list.map(
+      (k, i) => find(k.join("|")) ?? k.toReversed().map(find).find((c) => c !== undefined) ?? defaults[i % Math.max(defaults.length, 1)] ?? "#808080",
+    );
     out[name] = paletteText(palette);
   }
   return out;

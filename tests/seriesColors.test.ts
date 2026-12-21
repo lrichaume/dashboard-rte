@@ -32,6 +32,16 @@ describe("seriesPalettes", () => {
       b: "linear-gradient(to right, #ff0000, #222222)",
     });
   });
+  it("with several levels, falls back on a value's own colour, from the last level to the first", () => {
+    const paths = [
+      ["de", "de", "fr", "fr", "fr"],
+      ["gas", "solar", "gas", "nuclear", "wind"],
+      ["v", "v", "v", "v", "v"],
+    ];
+    expect(seriesPalettes(paths, 2, { gas: "#f56635", "fr|nuclear": "#f8ca4d", fr: "#0000ff" }, DEFAULTS).v).toBe(
+      "linear-gradient(to right, #f56635, #222222, #f56635, #f8ca4d, #0000ff)",
+    );
+  });
   it("does nothing without split_by, and skips hidden columns", () => {
     expect(seriesPalettes([["metric_value"]], 0, { x: "#000000" }, DEFAULTS)).toEqual({});
     expect(seriesPalettes([["", "nuclear"], ["__ROW_PATH__", "v"]], 1, { nuclear: "#f8ca4d" }, DEFAULTS)).toEqual({ v: paletteText(["#f8ca4d"]) });

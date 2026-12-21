@@ -271,7 +271,9 @@ const SERIES_COLOR_PARAMS = {
     additionalProperties: { type: "string" },
     description:
       'Colour of each series of split_by, by value, e.g. {"nuclear": "#f8ca4d", "gas": "#f56635"} (the exact values of the split_by column, computed ones included), ' +
-      "to follow the user's colour codes: the application keeps them with the chart and applies them whatever the order of the series. Replaces all of them; null removes them.",
+      "to follow the user's colour codes: the application keeps them with the chart and applies them whatever the order of the series. " +
+      'With several split_by columns, give the values of one of them (a series takes the colour of one of its values); "<v1>|<v2>" colours one combination only. ' +
+      "Replaces all of them; null removes them.",
   },
   use_series_colors: { type: "boolean", description: "false: this chart keeps its own colours (the user does not want the colour codes on it); true: apply series_colors again." },
 };
