@@ -6,7 +6,11 @@
 //   since restore() only updates the keys it is given; likewise when the backend connection changes;
 // - the block is detached then re-attached to the page (React moves a row when rows are reordered): the
 //   viewer is rebuilt, since the chart plugins drop their renderer when detached and only draw again on a
-//   new query (the chart would stay blank otherwise).
+//   new query (the chart would stay blank otherwise);
+// - series colours (block.seriesColors, enabled): after each draw, the series are read from the viewer's view and
+//   the palette of each shown column is rebuilt so that each value gets its colour (Perspective colours series by
+//   rank); this only re-reads the aggregated result, not the data files. A palette changed by hand in the viewer
+//   turns the series colours off for this chart (in the same undo step).
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 
 import "@perspective-dev/viewer";
@@ -15,10 +19,18 @@ import "@perspective-dev/viewer-charts";
 import "@perspective-dev/viewer/dist/css/themes.css";
 
 import type { ChartBlock as Block } from "../shared/state.ts";
+import { seriesPalettes } from "../shared/seriesColors.ts";
 import { dispatch } from "./api.ts";
 import { getClient } from "./perspective.ts";
 
 const SAVE_DELAY_MS = 300;
+
+/** Perspective's default series colours (light theme, --psp-charts--series-N--color), for values without a code. */
+const DEFAULT_SERIES = ["#0366d6", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#7f7f7f", "#bcbd22", "#17becf"];
+
+type ColumnsConfig = Record<string, Record<string, unknown>>;
+const columnsConfigOf = (config: Record<string, unknown>): ColumnsConfig =>
+  (typeof config.columns_config === "object" && config.columns_config !== null ? config.columns_config : {}) as ColumnsConfig;
 
 /**
  * Tells its block that it was moved in the page: `connectedCallback` runs again on each re-attachment.
@@ -74,6 +86,8 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
   });
   /** Incremented when the block was moved in the page: the viewer is rebuilt (see ReattachWatch). */
   const [generation, setGeneration] = useState(0);
+  /** Applies the series colours to the current viewer (set by the viewer's effect). */
+  const applyColorsRef = useRef<(() => void) | undefined>(undefined);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -86,6 +100,11 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
     let last = JSON.stringify(config);
     /** One visit of the configuration panel (open to closed): its changes make one undo step. */
     let group: string | undefined = openPanels.has(id) ? crypto.randomUUID().slice(0, 8) : undefined;
+    /** Palettes last set from the series colours, by column (undefined: none yet). */
+    let applied: Record<string, string> | undefined;
+    /** Our own restore() of the palettes is running: its config events are not the user's. */
+    let applying = false;
+    let colorsRun = 0;
 
     const viewer = document.createElement("perspective-viewer");
     container.appendChild(viewer);
@@ -98,7 +117,7 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
     viewer.addEventListener("perspective-config-update", (e) => {
       // a viewer replaced by a newer revision (e.g. changed by the assistant) can still finish its restore()
       // and emit its config: sent back, that outdated config would overwrite the newer one
-      if (cancelled || !restored) return;
+      if (cancelled || !restored || applying) return;
       // getConfig() is only valid during the event dispatch
       const saved = e.detail.getConfig() as Record<string, unknown>;
       // opening or closing the panel is not a change of the chart; it starts or ends a visit
@@ -112,15 +131,75 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
       const text = JSON.stringify(chartConfig(saved));
       if (text === last) return;
       last = text;
+      // a palette that is no longer the one computed from the series colours: chosen by hand
+      const colors = current.current.block.seriesColors;
+      const own = columnsConfigOf(saved);
+      const byHand =
+        colors?.enabled === true && applied !== undefined && Object.entries(applied).some(([column, palette]) => own[column]?.palette !== undefined && own[column]?.palette !== palette);
+      if (byHand) applied = undefined;
       clearTimeout(timer);
       const visit = group;
       timer = setTimeout(() => {
         if (cancelled) return;
-        dispatch({ type: "update_chart", blockId: id, config: JSON.parse(text) as Record<string, unknown>, origin: "ui", revision }, visit).catch(
-          (err: unknown) => console.error(err),
-        );
+        const sent = dispatch({ type: "update_chart", blockId: id, config: JSON.parse(text) as Record<string, unknown>, origin: "ui", revision }, visit);
+        const after = byHand ? sent.then(() => dispatch({ type: "set_series_colors", blockId: id, enabled: false }, visit)) : sent.then(() => applyColors());
+        after.catch((err: unknown) => console.error(err));
       }, SAVE_DELAY_MS);
     });
+
+    /** Rebuilds the palettes from the series of the chart as drawn (see the comment at the top). */
+    const applyColors = async () => {
+      const colors = current.current.block.seriesColors;
+      if (cancelled || !restored || colors === undefined) return;
+      const run = ++colorsRun;
+      await viewer.flush();
+      let paths: (string | number | boolean | null)[][];
+      try {
+        const view = await viewer.getView({ mode: "live" });
+        paths = await view.column_paths();
+      } catch {
+        return; // no view yet (or replaced meanwhile): the next draw will do it
+      }
+      if (cancelled || run !== colorsRun) return;
+      const config = JSON.parse(last) as Record<string, unknown>;
+      const splitLevels = Array.isArray(config.split_by) ? config.split_by.length : 0;
+      const palettes = seriesPalettes(paths, splitLevels, colors.colors, DEFAULT_SERIES);
+      const own = columnsConfigOf(config);
+      const next: ColumnsConfig = { ...own };
+      let changed = false;
+      if (colors.enabled) {
+        applied = palettes;
+        for (const [column, palette] of Object.entries(palettes))
+          if (own[column]?.palette !== palette) {
+            next[column] = { ...own[column], palette };
+            changed = true;
+          }
+      } else {
+        // turned off: the palettes set from the codes are removed (the chart's own colours come back); a palette
+        // chosen by hand differs from them and stays
+        applied = undefined;
+        for (const [column, palette] of Object.entries(palettes))
+          if (own[column]?.palette === palette) {
+            const rest = { ...own[column] };
+            delete rest.palette;
+            next[column] = rest;
+            changed = true;
+          }
+      }
+      if (!changed) return;
+      applying = true;
+      try {
+        await viewer.restore({ columns_config: next } as Parameters<typeof viewer.restore>[0]);
+        if (cancelled) return;
+        const normalized = chartConfig(await viewer.save());
+        last = JSON.stringify(normalized);
+        // derived from the series colours: like the viewer's normalization, not a change of the dashboard
+        await dispatch({ type: "update_chart", blockId: id, config: normalized, origin: "ui", revision, baseline: true });
+      } finally {
+        applying = false;
+      }
+    };
+    applyColorsRef.current = () => void applyColors().catch((e: unknown) => console.error(e));
 
     const load = async () => {
       const client = await getClient(current.current.session);
@@ -134,9 +213,12 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
       const normalized = chartConfig(await viewer.save());
       restored = true;
       const text = JSON.stringify(normalized);
-      if (cancelled || text === last) return;
-      last = text;
-      await dispatch({ type: "update_chart", blockId: id, config: normalized, origin: "ui", revision, baseline: true });
+      if (cancelled) return;
+      if (text !== last) {
+        last = text;
+        await dispatch({ type: "update_chart", blockId: id, config: normalized, origin: "ui", revision, baseline: true });
+      }
+      await applyColors();
     };
     load().catch((e: unknown) => {
       if (!cancelled) setError(e instanceof Error ? e.message : String(e));
@@ -144,6 +226,7 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
 
     return () => {
       cancelled = true;
+      applyColorsRef.current = undefined;
       clearTimeout(timer);
       watch.remove();
       viewer.remove();
@@ -153,6 +236,12 @@ export function ChartBlock({ block, session, label, onRemove, onDragStart, onDra
         viewer.delete().catch((e: unknown) => console.error(e));
     };
   }, [generation]);
+
+  // series colours changed (assistant, menu): applied to the current viewer, without rebuilding it
+  const colorsKey = JSON.stringify(block.seriesColors ?? null);
+  useEffect(() => {
+    applyColorsRef.current?.();
+  }, [colorsKey]);
 
   return (
     <div className="block">

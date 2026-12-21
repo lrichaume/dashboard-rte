@@ -221,6 +221,15 @@ function RowView({ row, previous, labels, contents, marks, act, dragging, setDra
           minHeight={minHeight}
           onBesidePrevious={besidePrevious ? () => act({ type: "move_block", blockId: block.id, beside: besidePrevious.id }) : undefined}
           onOwnRow={pair ? () => act({ type: "move_block", blockId: block.id }) : undefined}
+          seriesColors={
+            block.kind === "chart" && block.seriesColors !== undefined
+              ? {
+                  enabled: block.seriesColors.enabled,
+                  count: Object.keys(block.seriesColors.colors).length,
+                  onChange: (enabled) => act({ type: "set_series_colors", blockId: block.id, enabled }),
+                }
+              : undefined
+          }
         />
       ),
       overlay: canDropBeside ? (
@@ -294,10 +303,12 @@ type MenuProps = {
   minHeight: number;
   onBesidePrevious: (() => void) | undefined;
   onOwnRow: (() => void) | undefined;
+  /** A chart with series colours: whether they are applied (see shared/seriesColors.ts). */
+  seriesColors?: { enabled: boolean; count: number; onChange: (enabled: boolean) => void };
 };
 
 /** Layout menu of a block: precise sizes, and placement. */
-function BlockMenu({ size, pair, index, onResize, onFitWindow, onFitContent, minHeight, onBesidePrevious, onOwnRow }: MenuProps) {
+function BlockMenu({ size, pair, index, onResize, onFitWindow, onFitContent, minHeight, onBesidePrevious, onOwnRow, seriesColors }: MenuProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
@@ -397,6 +408,12 @@ function BlockMenu({ size, pair, index, onResize, onFitWindow, onFitContent, min
                 </label>
               )}
             </>
+          )}
+          {seriesColors && (
+            <label className="checkbox" title="Colours of the series given by the colour codes (assistant); unticked: the chart keeps its own colours">
+              <input type="checkbox" checked={seriesColors.enabled} onChange={(e) => seriesColors.onChange(e.target.checked)} />
+              Use colour codes ({seriesColors.count})
+            </label>
           )}
           {onBesidePrevious && (
             <button
