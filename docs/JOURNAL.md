@@ -1209,3 +1209,8 @@ Remarque au passage : pour la consommation annuelle, Qwen a pris `view_day_area`
   - Vérifié dans le navigateur : Y Bar sur `simu_1__view_year_area`, `split_by` sur une colonne calculée `regexp_extract(…fe_type…)`, palette de 5 couleurs. Les 17 filières sont prises dans l'ordre alphabétique (battery, biomass, dsr…) et la palette se répète.
   - Le catalogue des plugins traduit déjà `Palette` en réglage `Color` : l'assistant pourrait le régler, mais il devrait trier les valeurs lui-même.
   - Une barre par catégorie de `group_by` ne peut pas avoir sa propre couleur : il faut mettre la catégorie en `split_by`.
+- **Variante sans requête (21/12)**, vérifiée dans le navigateur avec le journal SQL du backend (`SQL_LOG=1`), sur le même graphe (Y Bar, `split_by` sur la filière, 17 séries) :
+  - les noms des séries se lisent dans le viewer : `viewer.getView({mode: "live"})`, puis `view.column_paths()`. Réponse en 5 ms, un seul `DESCRIBE` de la table temporaire du résultat (1 ms) ;
+  - `viewer.restore({columns_config: {metric_value: {palette}}})` seul (39 ms) : **pas de nouvelle agrégation** (aucun `CREATE TEMPORARY TABLE`). Il y a seulement des requêtes de métadonnées (`DESCRIBE`, `COUNT(*)` de la vue Parquet, lu dans les pieds de fichier) et une relecture des 17 valeurs déjà agrégées (3 ms) ;
+  - couleurs justes à l'écran (nuclear `#f8ca4d`, gas `#f56635`…).
+  - Conclusion : l'option C (palette recalculée par l'interface à chaque nouveau dessin, d'après une correspondance valeur → couleur gardée avec le graphe) ne relit pas les fichiers de données, même sur 20 Go. Estimation : environ 1 jour.
