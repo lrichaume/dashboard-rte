@@ -8,7 +8,7 @@
 - **Rapport d'exemple de la cliente** (HTML R Markdown, hors dépôt : `..\..\RapportHTML\RapportHTML\Rapport analyse MonEtude.html`) : environ 45 graphes sur 59 faisables ; impossibles : jointures, monotones, épisodes par durée, quantiles (`ARCHITECTURE.md`, section 4.2).
 - **Correspondances (cliente, 07/12)** : `FLOW_LIN` de `xx_yy_link` positif de xx vers yy. H2 : `p2g` = électrolyse, `gas` = imports bateau, `long_term_storage` = stockage long terme, `echanges` = importations (production) ou exportations (consommation), `consoelec` = consommation des centrales à H2, `load` = usages propres, `UNSP_ENRG` = énergie non distribuée, `SPIL_ENRG` = énergie non évacuée.
 - **Jeu de volume** dans `C:\rte-volume` (7,05 milliards de lignes et 1 220 scénarios par simu, 18 Go par simu) ; vues annuelles calculées depuis les horaires (`npm run gen:year`).
-- **Serveur Qwen interne** : contexte de 100k tokens, refuse les images. Il s'annonce `qwen3.5` dans les traces du 17/12 (nos documents disent Qwen 3.6 : à vérifier). On n'ajuste plus l'assistant à Qwen (10/12).
+- **Serveur Qwen interne** : contexte de 100k tokens, refuse les images. C'est bien Qwen 3.6, même si le serveur s'annonce `qwen3.5` (confirmé par l'équipe du serveur, 21/12). On n'ajuste plus l'assistant à Qwen (10/12).
 - Scénario de démo d'origine (réussi avec Qwen et Claude) : « Charge-moi le dossier Simu 1 et le dossier Simu 2, et crée-moi un onglet par pays avec, dans chaque onglet, la consommation (metric_id = load) pour les deux simus. »
 
 ## Fonctionnalités (versions)
@@ -18,27 +18,28 @@
 - **0.4.0** : annuler / rétablir, aperçu des modifications de l'assistant (Validate / Reject), compteur de tokens, panneau de l'assistant redimensionnable, fichier joint avec plan à valider pour un rapport, réponses en Markdown, retours de la visite guidée (14/12).
 
 ## Reste à faire
-**Backlog de la cliente (réunion du 18/12)**, ordre et périmètre à préciser :
-- **Instructions dans un fichier externe**, non compilé, accessible depuis l'interface, pour les personnaliser et utiliser le tableau de bord hors Antares (remplace le point « profils d'instructions » du 16/12) ; codes couleur à respecter.
-- **Export** du tableau de bord en HTML et de certains graphes en SVG (l'export JSON, la session, existe déjà).
-- **Antares Web** : étudier son API pour aller chercher des jeux de données sur le serveur, et ajouter un champ pour ouvrir des données par chemin. Essai seulement quand l'API servira du Parquet ; **pas de conversion CSV → Parquet**. RTE cherche de son côté comment accéder aux fichiers de sortie.
-- **Tableaux de bord « modèles » par étude** : reprendre HTML DIESE, le tableau de bord « rejeu », antaresViz.
-- **Outil d'accès aux données pour l'assistant** (Qwen interne et Claude), pour demander des analyses ; comparer la puissance d'analyse des LLM. Contraire à la règle actuelle (aucune valeur de `metric_value` envoyée à un LLM distant) : à trancher avant de coder.
-- **Images de graphes jointes** (Claude seulement, Qwen refuse) : générer le graphe correspondant.
-- **Configuration des vues (« view config ») dans le contexte de l'assistant**, en attendant un fichier récapitulatif généré par le view builder (ticket de Juliette).
-- **Vidéo de démonstration** courte des principales fonctionnalités.
-- Hors périmètre : utilisateurs simultanés dans une architecture client-serveur (Andromède).
-- Absents du backlog (abandonnés ?) : document des graphes impossibles, tables croisées.
+**Backlog de la cliente (réunion du 18/12)**. Prochaine réunion le **vendredi 08/01** ; 7 jours de travail d'ici là (21, 23, 24/12 ; 04, 06, 07, 08/01). Priorités de l'utilisatrice : instructions, graphes impossibles, vidéo, puis export si le temps le permet. Ordre proposé (à valider) :
+1. **Instructions** (1,5 j) : un **profil** par utilisateur (sur le poste, plusieurs profils nommés, un actif) et des instructions de **session** (dans le `.rtedash`), modifiables dans l'application. La partie métier Antares de la consigne devient le **profil par défaut** (modifiable) ; la consigne du code ne garde que les règles génériques. Codes couleur à respecter.
+2. **Graphes impossibles** (environ 3 j) : tables dérivées construites par le backend à partir de paramètres validés (`ARCHITECTURE.md`, section 4.2) : infrastructure commune, **jointure** entre deux tables de la même simu (ancien « tables croisées »), **monotone**, **quantiles** ; épisodes par durée si le temps le permet. Remplace le document des graphes impossibles.
+3. **Export** (1 j) : tableau de bord en HTML, **interactif** (rapport interne, données dans le fichier) ou **figé** (rapport diffusable, images) ; graphes en PNG (méthode `plugin` de Perspective) ; SVG non fourni par Perspective, à étudier.
+4. **Vidéo** (0,5 j, le dernier jour, une fois les fonctionnalités prêtes) : moins de 1 min 30, sans voix, cartons titres entre les fonctionnalités ; scénario et session de démo préparés par Claude, enregistrement par l'utilisatrice.
+
+**Après le 08/01, ou si le temps le permet** (à confirmer) :
+- **Sessions et dossiers** : la session enregistre les chemins des simulations (plus le dossier du fichier comme racine) ; simulations ouvertes depuis des dossiers différents ; **enregistrement comme modèle**, pour recréer la session sur d'autres données (rejoint « correspondance de dossiers à l'ouverture »). Questions en cours.
+- **Accès de l'assistant aux données** : case à cocher « envoi des données au LLM », décidée par l'utilisateur (décoché par défaut) ; outil de requête construit à partir de paramètres validés (jamais de SQL libre) ; dossier de **comparaison** de la puissance d'analyse des LLM (questions inventées ou demandées à la cliente en janvier).
+- **View config dans le contexte** : fichiers `view_config_*.yml` du [GEMS-ViewsBuilder](https://github.com/AntaresSimulatorTeam/GEMS-ViewsBuilder) (exemples hors dépôt : `..\..\visualisation_sorties`) : mesures retenues, granularité, scénarios, lieux par vue ; les définitions (agrégation, unités) sont dans les catalogues du dépôt. Peut-être via les instructions de profil ou de session.
+- **Images de graphes jointes** (Claude seulement ; budget 2 $, au plus 5 $).
+- **Modèles par étude** : HTML DIESE (le rapport d'exemple), « rejeu » (rapport attendu), antaresViz (à préciser).
+- **Antares Web (AntaREST)** : attendre la stabilisation de l'API et le Parquet ; pas de conversion CSV → Parquet.
+- Hors périmètre : utilisateurs simultanés en client-serveur (Andromède).
 
 **Autres points**
-- Vues journalières : moyennes ou sommes chez la cliente ? (Qwen a sommé des moyennes journalières, journal du 14/12.) La « view config » répondra peut-être.
+- Vues journalières : moyennes ou sommes ? Réponse probable dans les catalogues du view builder.
 - **CSV : deux défauts non corrigés** (voir « Problèmes connus ») ; les sorties d'Antares Web devraient passer au Parquet.
 - Qualité des appels d'outils du modèle du client sur une vraie demande.
 
 ### Évolutions possibles
-- Session utilisée comme modèle : correspondance de dossiers à l'ouverture (« Simu 1 → Simu 3 »).
 - Sauvegarde automatique de la dernière session.
-- Tables croisées (cas général) : ajouter à une table A une colonne d'une table B de la même simu, par des colonnes de jointure, un filtre sur B et B agrégée par clé ; vue DuckDB construite par le backend à partir de paramètres validés. Estimation : 2 jours.
 - Graphes liés (`perspective-workspace`).
 - Cartes (Map Scatter, Map Line, Map Density) : points par longitude et latitude ; fond de carte chargé depuis Internet, à valider. Pas de choroplèthe.
 
