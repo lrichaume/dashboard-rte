@@ -132,7 +132,11 @@ Au premier lancement, le profil **Antares** est actif. Il contient ce que l'assi
 
 Ses couleurs sont celles du rapport d'exemple de RTE (filières, échanges, pays). Avec le profil **None**, l'assistant n'a plus que ses règles générales : il ne fait par exemple plus la moyenne sur les scénarios de lui-même.
 
-Couleurs : Perspective règle une couleur **par colonne affichée**, pas par courbe d'un regroupement (`split_by`). L'assistant applique les codes quand les séries sont des colonnes (par exemple une colonne calculée par filière). Sinon, il le signale sans réorganiser le graphe, sauf si on le lui demande.
+Couleurs :
+- L'assistant fait correspondre chaque libellé aux valeurs des données (par exemple « Nucleaire » à la filière `nuclear`) et donne ces couleurs au graphe. Elles sont **gardées dans le graphe** : changer de profil ne change pas un graphe déjà fait, et une session ouverte sur un autre poste montre les mêmes couleurs.
+- Elles colorent les **séries d'un regroupement** (`split_by`, « Split By » dans le panneau de configuration) : une courbe ou une barre par filière, par pays, par simu… Chaque valeur garde sa couleur quand on filtre ou qu'on change de période. Une valeur sans code prend la couleur habituelle de Perspective.
+- Une barre par catégorie d'un `group_by` ne peut pas avoir sa propre couleur : pour cela, la catégorie doit passer en `split_by` (par exemple des barres empilées par filière). L'assistant le fait de lui-même quand on demande les codes couleur.
+- Pour ne pas suivre les codes sur un graphe : choisir d'autres couleurs dans le panneau de configuration du graphe (les codes sont alors désactivés sur ce graphe seulement), ou décocher **Use colour codes** dans le menu **⋯** du graphe, ou le demander à l'assistant. Recocher la case remet les codes ; **Ctrl+Z** annule le changement.
 
 ### Exemples de demandes
 
@@ -196,7 +200,7 @@ Le LLM reçoit la structure des données (noms des tables et des colonnes, codes
 - En affichage « tableau » à plat, une très grande table ne montre que ses **100 premiers millions de lignes**, assez pour voir sa structure. Le compteur en haut du graphe affiche alors « 100 000 000 », suivi entre parenthèses de la taille de la table, elle-même plafonnée à 4 294 967 295 par Perspective. Les filtres, regroupements et graphes portent toujours sur toutes les lignes. Le défilement loin dans une très grande table est lent.
 - Les regroupements sur des milliards de lignes prennent de quelques secondes à environ une minute ; les autres graphes restent utilisables pendant ce temps.
 - Un filtre « A ou B » sur deux colonnes différentes n'est pas possible dans la configuration des graphes (utiliser une liste de valeurs `in` sur une colonne, ou une colonne calculée).
-- Une couleur se règle par colonne, pas par courbe : pour une couleur par simulation, l'assistant réorganise le graphe (une colonne calculée par simulation).
+- Les codes couleur ne colorent que les séries d'un `split_by` ; une couleur choisie à la main dans Perspective se règle par colonne, pas par courbe.
 - Des fichiers CSV d'une autre structure que celle décrite à la section 2 peuvent être mal lus. Dans ce cas, `metric_value` peut ne plus être reconnue comme une mesure, et **l'assistant peut alors en lire les valeurs**. Ne pas utiliser l'assistant avec de tels fichiers.
 - Un bloc de texte vide s'ouvre en modification à chaque affichage.
 - Annuler ou rétablir la modification d'un graphe relance son calcul : sur un graphe regroupé de plusieurs milliards de lignes, comme à sa création, cela peut prendre de quelques secondes à une vingtaine de secondes.

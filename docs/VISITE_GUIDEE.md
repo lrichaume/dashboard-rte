@@ -356,13 +356,19 @@ Essayer les graphes et les questions qui vous seraient utiles au quotidien.
 
 > Dans un nouvel onglet, la consommation (LOAD) de la France pour les deux simus, une couleur par simu.
 
+Puis :
+
+> Dans un nouvel onglet, la production annuelle de la France par filière dans la Simu 1, en barres empilées, avec mes codes couleur.
+
+Ouvrir le menu **⋯** de ce graphe et décocher **Use colour codes**, puis la recocher. Ouvrir ensuite le panneau de configuration du graphe et changer la couleur de `metric_value` à la main, puis faire **Ctrl+Z**.
+
 5. Rouvrir **Instructions**, choisir **None** dans **Active profile**, **Save**, **Close**. Cliquer sur **New**, puis refaire la même demande. Pour finir, remettre **Antares** comme profil actif (**Save**).
 
 **Attendu** :
 1. Le profil décrit les colonnes habituelles, la moyenne sur les scénarios et les libellés des filières. Les couleurs (63) sont celles du rapport d'exemple : filières, échanges, pays.
 2. Le code tapé devient `#0066cc` et le carré prend cette couleur. Un code invalide (par exemple `bleu`) s'affiche en rouge, et **Save** le refuse avec un message.
 3. Un point suit **This session**. Les instructions de session seront enregistrées avec la session (étape 26).
-4. Le titre du graphe est en majuscules. L'assistant donne à chaque simu sa couleur avec une colonne calculée par simu (une couleur se règle par colonne), ou explique pourquoi il ne peut pas. Il fait la moyenne sur les scénarios et le dit.
+4. Le titre du graphe est en majuscules. Chaque simu a sa couleur (bleu `#0066cc` pour Simu 1). L'assistant fait la moyenne sur les scénarios et le dit. Dans le graphe par filière, chaque filière a la couleur du rapport d'exemple (nucléaire jaune, gaz orange…), et le menu **⋯** montre **Use colour codes** cochée, avec le nombre de couleurs. Décochée : couleurs habituelles de Perspective ; recochée : codes de retour. Couleur changée à la main : la case se décoche seule ; **Ctrl+Z** rend les codes.
 5. Sans profil, l'assistant ne sait plus ce qu'est un scénario : le graphe additionne ou mélange les scénarios, ou l'assistant le signale. C'est ce que le profil lui apprend.
 
 - [ ] Fait
