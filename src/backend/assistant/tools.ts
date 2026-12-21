@@ -369,7 +369,10 @@ function mentions(expression: string, column: string): boolean {
  */
 async function mixingWarning(table: string, config: Record<string, unknown>, host: ToolHost): Promise<string | undefined> {
   const list = (key: string) => (Array.isArray(config[key]) ? (config[key] as unknown[]) : []);
-  if (list("group_by").length === 0) return undefined;
+  // without group_by nor split_by, a chart shows the rows as they are; with split_by only, too, one row per
+  // point of each series: several cases under the filters (e.g. statistics) make several points per series
+  const flat = list("group_by").length === 0;
+  if (flat && list("split_by").length === 0) return undefined;
   try {
     const schema = await host.sources().schema(table);
     const inTable = new Set(schema.map((c) => c.name));
@@ -410,6 +413,12 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
         "check the exact values with distinct_values (without that filter), fix the chart with update_chart, and never guess a value.";
     const mixed = Object.entries(counts).filter(([, n]) => n > 1);
     if (mixed.length === 0) return undefined;
+    if (flat)
+      return (
+        `this chart has no group_by, so it shows the rows of the table one by one; under its filters, ${mixed.map(([c, n]) => `"${c}" has ${n} values`).join(", ")}: ` +
+        "each series has one bar or point per row, side by side, not one value. For each such column, filter one value (e.g. one statistic, see distinct_values) " +
+        "or, for scenarios, group the rows (e.g. the split_by column also in group_by) with the right aggregate (see Scenarios and statistics), with update_chart. Tell the user what the chart shows."
+      );
     // the aggregates shown tell the model what the chart does now (a plain sum adds the cases up)
     const aggregates = (typeof config.aggregates === "object" && config.aggregates !== null ? config.aggregates : {}) as Record<string, unknown>;
     // a chart that already averages (avg, or sum of a column divided by a number, e.g. "metric_value" / 1220):
@@ -437,6 +446,7 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
       "If they are other cases (e.g. statistics): filter one value (see distinct_values) or add the column to split_by. Tell the user what the chart shows."
     );
   } catch {
+    if (flat) return undefined;
     // not checked in time (a very large table, busy with other charts): a plain sum is still worth a caution,
     // since it adds up every case under the filters (seen on 10/12: a sum over 1,220 scenarios, no warning)
     const aggregates = (typeof config.aggregates === "object" && config.aggregates !== null ? config.aggregates : {}) as Record<string, unknown>;
