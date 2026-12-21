@@ -2,17 +2,17 @@
 
 Document préparé le 16/12/2026, à la demande de RTE (débriefing du 11/12), pour comparer le POC Dashboard RTE (version 0.4.0) à **Lumen AI**, l'outil open source d'exploration de données par un assistant conversationnel de HoloViz (Anaconda).
 
-Il repose d'abord sur la **documentation publique** de Lumen (site, dépôt GitHub, notes de version), sur une **lecture du code** de la version installée (1.4.1) et sur **quelques mesures** faites sur nos données factices. La section 9 est réservée aux résultats d'un essai complet avec le modèle Qwen d'un serveur interne, sur les mêmes demandes que pour Dashboard RTE.
+Il repose d'abord sur la **documentation publique** de Lumen (site, dépôt GitHub, notes de version), sur une **lecture du code** de la version installée (1.4.1) et sur **quelques mesures** faites sur nos données factices. La section 9 donne les résultats de l'essai fait avec le modèle Qwen d'un serveur interne, sur les mêmes demandes que pour Dashboard RTE, du 16 au 18/12. **RTE a décidé d'arrêter les essais de Lumen le 18/12**, notamment parce qu'il ne gère pas certaines questions sur les fichiers de 20 Go (voir la section 8).
 
 Conventions : **[doc]** = écrit dans la documentation ou les notes de version de Lumen ; **[code]** = constaté dans le code installé ; **[mesure]** = mesuré par nous ; **[essai]** = constaté pendant l'essai avec Qwen (section 9) ; **[supposition]** = notre interprétation, non vérifiée. Sources en fin de document.
 
 ## 1. En bref
 
 - **Deux outils de nature différente.** Lumen AI est un **assistant d'analyse** : on pose une question, il écrit du SQL, l'exécute et dessine un graphe (Vega-Lite) ou un tableau, avec une explication. Dashboard RTE est un **outil de tableaux de bord** : onglets, graphes Perspective réglables à la main, agencement, sessions enregistrées, et un assistant qui agit sur ce tableau de bord par des actions contrôlées.
-- **Volume** : les deux s'appuient sur **DuckDB** et lisent les fichiers Parquet sur place, sans les charger en mémoire. Sur notre jeu de 7 milliards de lignes par simu, une série filtrée répond dans les mêmes temps avec les deux (environ 1 s). Mais Lumen calcule, avant de répondre, des statistiques sur chaque table pour les décrire au LLM : sur la plus grosse table, la requête d'échantillon correspondante a pris **près de 4 minutes** [mesure].
+- **Volume** : les deux s'appuient sur **DuckDB** et lisent les fichiers Parquet sur place, sans les charger en mémoire. Sur notre jeu de 7 milliards de lignes par simu, une série filtrée répond dans les mêmes temps avec les deux (environ 1 s). Mais Lumen calcule, avant de répondre, des statistiques sur chaque table pour les décrire au LLM : sur la plus grosse table, la requête d'échantillon correspondante a pris **près de 4 minutes** [mesure]. À l'essai, la courbe de la France par simu a répondu en 1 min 40, et le regroupement sur toute la table s'est arrêté au bout de 3 min 30 sans résultat (25 à 40 s dans Dashboard RTE) [essai].
 - **Conservation du travail** : dans Lumen 1.4.1, le travail **n'est pas enregistré** : selon la documentation il est perdu à la fermeture de la page ; à l'essai, il restait en mémoire tant que Lumen tournait, et a été perdu à son arrêt ; on l'exporte en notebook Jupyter, ou un rapport en HTML ou Word [doc]. Dashboard RTE enregistre des **sessions** qu'on rouvre et qu'on partage.
 - **Confidentialité** : Lumen 1.4.1 envoie au LLM des **valeurs** des tables (valeurs fréquentes, plages) et un **aperçu des lignes** des résultats [doc, code]. Dashboard RTE n'envoie jamais de lignes de données, seulement les schémas et les valeurs distinctes des colonnes de dimension.
-- **Calculs** : Lumen écrit du SQL librement, donc sait en principe faire ce que Perspective ne fait pas (jointure entre deux tables, monotone, quantiles) [supposition, à vérifier à l'essai]. C'est son principal avantage sur Dashboard RTE.
+- **Calculs** : Lumen écrit du SQL librement, donc sait en principe faire ce que Perspective ne fait pas (jointure entre deux tables, monotone, quantiles). C'est son principal avantage sur Dashboard RTE ; mais à l'essai avec Qwen, ni la jointure ni la monotone n'ont été justes sans aide (section 9) [essai].
 - **Feuille de route** : une **version 2.0** est en développement actif (décembre 2026), centrée justement sur les tableaux de bord (application « FlowDash »), la sauvegarde des sessions, la déduction des jointures et le choix de ce qui part au LLM. Aucune date de sortie n'est annoncée.
 
 ## 2. Lumen AI en quelques mots
@@ -101,7 +101,7 @@ Il n'y a **pas de feuille de route publiée** (ni sur le site, ni dans les notes
 - Projet open source soutenu, plusieurs contributeurs, versions régulières ; licence BSD.
 - Nombreux fournisseurs de LLM, dont les serveurs compatibles OpenAI ; modèles locaux possibles.
 - Explications, SQL visible et modifiable, étape de validation des résultats ; rapports exportés en HTML, Word ou notebook.
-- Moteur DuckDB : même tenue au volume que Dashboard RTE pour les requêtes.
+- Moteur DuckDB : même tenue au volume que Dashboard RTE pour une série filtrée ; à l'essai, un regroupement sur toute la table de 7 milliards de lignes s'est arrêté sans résultat (3 min 30).
 - Sources variées (bases SQL, NetCDF, cartes).
 
 **Points faibles** (pour l'usage de RTE)
@@ -135,16 +135,20 @@ Il n'y a **pas de feuille de route publiée** (ni sur le site, ni dans les notes
 
 ## 8. Recommandation
 
-**Avant l'essai** (à revoir avec la section 9) :
+**Décision de RTE (réunion du 18/12)** : arrêter les essais de Lumen, notamment parce qu'il ne gère pas certaines questions sur les fichiers de 20 Go. L'essai (section 9) confirme la recommandation ci-dessous : sur l'usage visé, Dashboard RTE répond mieux ; l'avantage attendu de Lumen (SQL libre) ne s'est pas concrétisé avec Qwen sans aide de l'utilisateur.
+
+**Avant l'essai** :
 
 1. Pour l'usage décrit par RTE (tableaux de bord récurrents sur les simulations, partagés entre analystes, données confidentielles), **Dashboard RTE répond mieux aujourd'hui** : sessions, agencement, réglage à la main, contrôle de ce qui part au LLM, exe livrable.
 2. **Lumen est intéressant pour l'analyse ponctuelle** : questions qui demandent plusieurs tables ou plusieurs étapes de calcul, que Dashboard RTE ne sait pas faire. Les deux sont complémentaires, sur le même moteur (DuckDB) et les mêmes fichiers.
 3. Pour combler l'écart côté Dashboard RTE : les **tables dérivées** (jointure, monotone, épisodes ; environ 4 à 5 jours) et les **tables croisées** (environ 2 jours), déjà estimées, couvrent l'essentiel des graphes impossibles du rapport d'exemple, sans donner de SQL libre au LLM.
 4. **Suivre la version 2.0 de Lumen** : si elle sort avec ses tableaux de bord, la sauvegarde des sessions et le réglage « schéma seulement », la comparaison sera à refaire.
 
-## 9. Résultats de l'essai avec Qwen (à compléter)
+## 9. Résultats de l'essai avec Qwen
 
-Essai mené le … avec Lumen 1.4.1 et le modèle … d'un serveur compatible OpenAI interne, sur les données factices et le jeu de volume factice (procédure et grille séparées). Mêmes demandes que pour Dashboard RTE, chacune faite deux fois : **brut** (Lumen ne connaît que les tables) et **avec contexte** (les parties génériques de la consigne de notre assistant ajoutées à celles de Lumen : simus, tables combinées, scénarios ; aucune règle propre à RTE).
+Essai mené du 16 au 18/12 avec Lumen 1.4.1 et le modèle Qwen d'un serveur compatible OpenAI interne, sur les données factices et le jeu de volume factice (procédure et grille séparées). Mêmes demandes que pour Dashboard RTE, chacune faite deux fois : **brut** (Lumen ne connaît que les tables) et **avec contexte** (les parties génériques de la consigne de notre assistant ajoutées à celles de Lumen : simus, tables combinées, scénarios ; aucune règle propre à RTE).
+
+**Essai incomplet, arrêté le 18/12 à la demande de RTE.** Non faits : la monotone en brut, et les deux demandes sur le jeu de volume avec contexte. Faute de temps, la plupart des demandes n'ont été faites qu'une fois par passe (3 essais prévus pour les principales) : les notes donnent une tendance, pas une mesure. Pour aller au bout avec Qwen, Lumen a été **modifié à trois endroits** par le lanceur d'essai (message utilisateur ajouté aux corrections ✨, questions de clarification supprimées pendant la passe avec contexte, diagnostic des refus du serveur) ; sans ces modifications, la correction en place et les demandes jugées ambiguës échouaient à chaque fois. L'essai porte sur l'usage de Dashboard RTE (tableaux de bord récurrents) ; les points forts affichés de Lumen pour l'exploration ponctuelle (questions avec réponse rédigée, rapports commentés, contexte métier fourni en fichier) n'ont pas été évalués.
 
 Première demande (démo, brut, 16/12), **résultats variables d'un essai à l'autre** : au 1er essai, un seul graphe (Albanie) au lieu d'un onglet par pays, signalé par l'étape de validation de Lumen, et jointure des tables des deux simus sur le lieu et la date sans `scenario_id` (scénarios mélangés) ; au 3e essai, onglets par pays du premier coup, mais résultat faux (voir ci-dessous). Les demandes principales sont donc répétées (3 essais par passe) et notées « x sur 3 ». La même variabilité existe avec Qwen dans Dashboard RTE (reproduction d'une section de rapport, voir le comparatif des LLM) : elle vient en partie du modèle.
 
@@ -176,22 +180,31 @@ Dans Dashboard RTE, le même cas est évité par construction : agrégation par 
 | Demande | Dashboard RTE | Lumen brut | Lumen avec contexte | Remarques |
 |---|---|---|---|---|
 | Démo : un onglet par pays, consommation des deux simus | Juste (30 à 56 s avec Qwen) | Faux 2 fois sur 2 analysées : un seul pays (1er essai) ; onglets identiques, scénarios mélangés, page plantée (3e essai, 3 min) | Juste au 1er essai (56 s) : un onglet par pays, deux barres par simu (énergie annuelle, moyenne sur les scénarios), table combinée ; « Algeria » pour al_node | |
-| Nombre de scénarios et pays, sans rien créer | | Annulé après 8 min : boucle de Qwen sur un outil inconnu au plan (1er essai) ; tableau en 15 s, moins bon après une relance (mauvaises tables) (2e essai) | | |
+| Nombre de scénarios et pays, sans rien créer | | Annulé après 8 min : boucle de Qwen sur un outil inconnu au plan (1er essai) ; tableau en 15 s, moins bon après une relance (mauvaises tables) (2e essai) | Faux (50 s, 1 relance) : table annuelle sans scénarios, puis table des liaisons ; scénarios et pays mal comptés | Lumen ne propose au modèle que 20 tables sur 30 |
 | Consommation de la France, une courbe par simu, moyenne sur les scénarios | | Mauvaise mesure au 1er coup ; après correction, calcul juste mais graphe non refait, dans une nouvelle exploration (1 relance, 30 s) ; correction en place (✨) refusée par le serveur, puis réussie avec une rustine (requête et graphe corrigés) | Faux (50 s) : même mesure voisine qu'en brut, et graphe vide (filtre du graphe sur une colonne absente de la requête), sans message d'erreur ; une relance demandant `LOAD` a échoué sur une erreur | |
-| Consommation totale par pays et par simu (rapport d'exemple) | | Barres justes, mais simus empilées ; plusieurs messages pour les mettre côte à côte (✨ d'un graphe refusé par le serveur) | | |
+| Consommation totale par pays et par simu (rapport d'exemple) | | Barres justes, mais simus empilées ; plusieurs messages pour les mettre côte à côte (✨ d'un graphe refusé par le serveur) | Mêmes défauts qu'en brut (30 s) | |
 | Prix moyen mensuel en France (rapport d'exemple) | | Échec 2 fois sur 2 : questions, puis boucle au plan (« outils non disponibles ») ; application figée au 1er essai | Faux mais plausible : courbes par simu du prix de l'hydrogène au lieu du prix de l'électricité (avec la rustine qui supprime les questions) | |
-| Heatmap mois × heure | | | | |
-| Tableau du total de LOAD par lieu et par simu | | | | |
-| Pays absent (Belgique) | Signalé | | | |
+| Heatmap mois × heure | | Heatmap en 25 s, mais mesure voisine (`DEMAND_BY_TECHNOLOGY`) et scénarios traités sans clarté | Juste (20 s) : `LOAD`, moyenne sur les scénarios, Simu 1 ; unité « kWh » inventée | |
+| Tableau du total de LOAD par lieu et par simu (scénario 0) | | Juste du premier coup (25 s), avec un court commentaire chiffré | Faux (20 s) : table sans scénarios, donc pas de filtre sur le scénario 0 | Le contexte a dégradé ce résultat |
+| Pays absent (Belgique) | Signalé | Signalé (20 s) | Signalé | |
 | Échanges aux heures de défaillance (jointure) | Impossible | Faux 2 fois sur 2 sans indice (table des liaisons jamais trouvée, pas de graphe) ; après 2 relances avec indices (essai 1), bonne structure mais deux simus mélangées, chiffres justes par coïncidence | Faux mais proche (40 s) : bonnes tables et liaisons trouvées sans indice, mais jointure sur la date seule (scénarios et simus mélangés, valeurs environ moitié trop faibles), pas de graphe | |
-| Monotone de LOAD | Impossible | | Échec (15 s) : repart d'un résultat d'une autre demande (une seule valeur annuelle), courbe vide sans erreur | |
-| Série sur la table de 7 milliards de lignes | Environ 1 s | | | |
-| Regroupement sur toute la table de 7 milliards de lignes | 25 à 40 s | | | |
+| Monotone de LOAD | Impossible | Non fait | Échec (15 s) : repart d'un résultat d'une autre demande (une seule valeur annuelle), courbe vide sans erreur | |
+| Série sur la table de 7 milliards de lignes | Environ 1 s | Juste, en 1 min 40 (statistiques des tables comprises) | Non fait | Courbe de la France par simu |
+| Regroupement sur toute la table de 7 milliards de lignes | 25 à 40 s | Arrêté au bout de 3 min 30, sans résultat | Non fait | |
 | Retrouver son travail après fermeture | Session | Pas de rechargement : travail gardé en mémoire tant que Lumen tourne (page rouverte : retrouvé, partagé entre onglets), perdu à l'arrêt ; seul reste le notebook exporté, non rechargeable | – | Ne dépend pas du contexte |
 
-Impressions de l'utilisatrice : …
+Cases vides de la colonne Dashboard RTE : non mesuré pendant cet essai.
 
-Conclusion après l'essai : …
+**Impressions de l'utilisatrice** (relevées pendant l'essai) :
+- itérer est le point le plus gênant : une correction dans la discussion crée une nouvelle exploration, perd une partie de ce qui était juste (table, graphe) et oblige à tout revérifier ; le bouton ✨ corrige en place mais n'est pas intuitif, une correction se formulant naturellement dans la discussion ;
+- des résultats d'aspect correct se sont révélés faux à la lecture du SQL (scénarios mélangés, mauvais prix, valeurs deux fois trop faibles) : il faut savoir relire le SQL et connaître les données pour juger ;
+- la stabilité avec Qwen n'est pas au rendez-vous (boucles, application figée, graphes vides sans message).
+
+**Conclusion après l'essai** :
+- **Passe brute** : presque tout est faux ou en échec sur nos demandes. **Avec contexte**, nettement mieux (démo et heatmap justes, jointure proche), mais le contexte doit être écrit par quelqu'un qui connaît l'organisation des données, et une règle essentielle (joindre sur la simu et le scénario) n'y figurait pas.
+- **Avantage attendu non obtenu** : le SQL libre n'a produit ni la jointure ni la monotone justes sans aide.
+- **Risques propres à Lumen** relevés à l'essai : erreurs invisibles à l'écran, graphes vides sans erreur, tables intermédiaires accumulées pendant la session, pas de sauvegarde, regroupement sur le gros volume sans résultat.
+- **Décision** : RTE arrête les essais de Lumen (18/12) ; Dashboard RTE reste l'outil retenu. À revoir seulement à la sortie de la version 2.0 de Lumen.
 
 ## Sources
 
