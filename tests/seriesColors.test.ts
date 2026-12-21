@@ -1,6 +1,7 @@
 // Series colours of a chart: palettes rebuilt from the view's column paths, the set_series_colors action, sessions.
 import { describe, expect, it } from "vitest";
-import { applyAction, parseAction, type ActionContext } from "../src/shared/actions.ts";
+import { applyAction, parseAction, type Action, type ActionContext } from "../src/shared/actions.ts";
+import { runTool, WRITE_TOOLS, type ToolHost } from "../src/backend/assistant/tools.ts";
 import { paletteText, parseColorMap, seriesPalettes } from "../src/shared/seriesColors.ts";
 import { parseSessionFile, serializeSession } from "../src/shared/session.ts";
 import { initialState, type AppState, type ChartBlock } from "../src/shared/state.ts";
@@ -98,5 +99,48 @@ describe("set_series_colors", () => {
     expect(chart(parseSessionFile(text, ctx.newId).state).seriesColors).toEqual({ colors: { gas: "#f56635" }, enabled: false });
     const bad = text.replace('"#f56635"', '"javascript:x"');
     expect(() => parseSessionFile(bad, ctx.newId)).toThrow(/colour/);
+  });
+});
+
+describe("series_colors of update_chart", () => {
+  let n = 0;
+  const ctx: ActionContext = { tables: new Set(["memory.t"]), newId: () => `c${++n}` };
+  const setup = () => {
+    let state = initialState();
+    const host = {
+      sources: () => ({ root: "C:/root" }),
+      state: () => state,
+      dispatch: (action: Action) => {
+        const r = applyAction(state, action, ctx);
+        if (!r.ok) throw new Error(r.error);
+        state = r.state;
+        return r.output;
+      },
+      instructions: () => ({ profile: { name: "P", text: "", colors: [{ label: "Nucleaire", color: "#f8ca4d" }, { label: "Belgique (be)", color: "#b8d5e3" }] }, session: "" }),
+    } as unknown as ToolHost;
+    host.dispatch({ type: "create_tab", title: "T" });
+    const { blockId } = host.dispatch({ type: "add_chart", tabId: state.tabs[0].id, table: "memory.t", config: { split_by: ["tech"] } });
+    return { host, blockId: blockId!, chart: () => state.tabs[0].rows[0].blocks[0] as ChartBlock };
+  };
+
+  it("takes the colour of the label named for each value, and keeps the label", async () => {
+    const { host, blockId, chart } = setup();
+    const out = await runTool(WRITE_TOOLS, "update_chart", { block_id: blockId, series_colors: { nuclear: " nucleaire ", be_node: "Belgique (be)", x: "#123456" } }, host);
+    expect(out.ok).toBe(true);
+    expect(chart().seriesColors).toEqual({
+      colors: { nuclear: "#f8ca4d", be_node: "#b8d5e3", x: "#123456" },
+      labels: { nuclear: "Nucleaire", be_node: "Belgique (be)" },
+      enabled: true,
+    });
+    // turned off and on: the labels stay
+    await runTool(WRITE_TOOLS, "update_chart", { block_id: blockId, use_series_colors: false }, host);
+    expect(chart().seriesColors?.labels).toEqual({ nuclear: "Nucleaire", be_node: "Belgique (be)" });
+  });
+  it("refuses a label that is not in the colour codes, and changes nothing", async () => {
+    const { host, blockId, chart } = setup();
+    const out = await runTool(WRITE_TOOLS, "update_chart", { block_id: blockId, series_colors: { al_node: "Albanie" } }, host);
+    expect(out.ok).toBe(false);
+    if (!out.ok) expect(out.error).toMatch(/"Albanie" \(for "al_node"\) is not a label/);
+    expect(chart().seriesColors).toBeUndefined();
   });
 });

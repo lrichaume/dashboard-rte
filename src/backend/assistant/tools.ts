@@ -6,6 +6,7 @@
 import type { Action, ActionOutput } from "../../shared/actions.ts";
 import type { FolderInfo } from "../../shared/api.ts";
 import type { PluginCatalog } from "../../shared/plugins.ts";
+import { parseColor } from "../../shared/instructions.ts";
 import { parseColorMap, SeriesColorsError } from "../../shared/seriesColors.ts";
 import type { UserInstructions } from "./prompt.ts";
 import { LAYOUT, MAX_TEXT, type AppState, type Block, type ChartBlock } from "../../shared/state.ts";
@@ -194,7 +195,9 @@ const TEXT_PREVIEW = 300;
 function blockSummary(b: Block) {
   if (b.kind === "text")
     return { block_id: b.id, kind: "text", length: b.text.length, text: b.text.length > TEXT_PREVIEW ? `${b.text.slice(0, TEXT_PREVIEW)}...` : b.text };
-  const colors = b.seriesColors === undefined ? {} : { series_colors: b.seriesColors.colors, use_series_colors: b.seriesColors.enabled };
+  const sc = b.seriesColors;
+  // as the model gave them: the label when there is one, else the colour
+  const colors = sc === undefined ? {} : { series_colors: Object.fromEntries(Object.entries(sc.colors).map(([v, c]) => [v, sc.labels?.[v] ?? c])), use_series_colors: sc.enabled };
   return { block_id: b.id, kind: "chart", table: b.table, chart: chartSummary(b.config), ...colors };
 }
 
@@ -270,25 +273,56 @@ const SERIES_COLOR_PARAMS = {
     type: ["object", "null"],
     additionalProperties: { type: "string" },
     description:
-      'Colour of each series of split_by, by value, e.g. {"nuclear": "#f8ca4d", "gas": "#f56635"} (the exact values of the split_by column, computed ones included), ' +
-      "to follow the user's colour codes: the application keeps them with the chart and applies them whatever the order of the series. " +
+      'Colour of each series of split_by, by value: the label of the user\'s colour codes that names this value, copied exactly, e.g. {"nuclear": "Nucleaire", "gas": "Gaz"} ' +
+      '(keys: the exact values of the split_by column, computed ones included); "#rrggbb" only for a colour the user asked for in the request. ' +
+      "The application takes the colour of the label, keeps it with the chart and applies it whatever the order of the series; the user sees which label each value got. " +
+      "A value that no label names is left out. "+
       'With several split_by columns, give the values of one of them (a series takes the colour of one of its values); "<v1>|<v2>" colours one combination only. ' +
       "Replaces all of them; null removes them.",
   },
   use_series_colors: { type: "boolean", description: "false: this chart keeps its own colours (the user does not want the colour codes on it); true: apply series_colors again." },
 };
 
-/** The series colours action for a chart, checked before anything changes (undefined: none asked). */
-function seriesColorsOf(input: Record<string, unknown>): { colors?: Record<string, string> | null; enabled?: boolean } | undefined {
+type SeriesColorsInput = { colors?: Record<string, string> | null; labels?: Record<string, string>; enabled?: boolean };
+
+/**
+ * The series colours action for a chart, checked before anything changes (undefined: none asked). Each value
+ * names a label of the active profile's colour codes (its colour is taken from there and the label kept, for the
+ * user to check the matching), or is a colour the user asked for.
+ */
+function seriesColorsOf(input: Record<string, unknown>, host: ToolHost): SeriesColorsInput | undefined {
   if (input.series_colors === undefined && input.use_series_colors === undefined) return undefined;
-  const out: { colors?: Record<string, string> | null; enabled?: boolean } = {};
+  const out: SeriesColorsInput = {};
   if (input.series_colors === null) out.colors = null;
   else if (input.series_colors !== undefined) {
+    const raw = input.series_colors;
+    if (typeof raw !== "object" || Array.isArray(raw)) throw new ToolError('"series_colors" must be an object {"<value>": "<label of the colour codes>"}');
+    const codes = new Map((host.instructions().profile?.colors ?? []).map((c) => [c.label.trim().toLowerCase(), c] as const));
+    const colors: Record<string, string> = {};
+    const labels: Record<string, string> = {};
+    const unknown: string[] = [];
+    for (const [value, given] of Object.entries(raw as Record<string, unknown>)) {
+      if (typeof given !== "string") throw new ToolError(`"series_colors": the entry of "${value}" must be a label of the colour codes`);
+      const code = codes.get(given.trim().toLowerCase());
+      if (code !== undefined) {
+        colors[value] = code.color;
+        labels[value] = code.label;
+        continue;
+      }
+      const color = parseColor(given);
+      if (color === null) unknown.push(`"${given}" (for "${value}")`);
+      else colors[value] = color;
+    }
+    if (unknown.length > 0)
+      throw new ToolError(
+        `"series_colors": ${unknown.join(", ")} ${unknown.length > 1 ? "are not labels" : "is not a label"} of the user's colour codes: copy a label exactly as listed under "Colour codes", or leave the value out (it keeps a default colour)`,
+      );
     try {
-      out.colors = parseColorMap(input.series_colors, '"series_colors"');
+      out.colors = parseColorMap(colors, '"series_colors"');
     } catch (e) {
       throw new ToolError(e instanceof SeriesColorsError ? e.message : String(e));
     }
+    if (Object.keys(labels).length > 0) out.labels = labels;
   }
   if (input.use_series_colors !== undefined) {
     if (typeof input.use_series_colors !== "boolean") throw new ToolError('"use_series_colors" must be true or false');
@@ -562,7 +596,7 @@ const addChart: Tool = {
     const place = placementOf(input);
     if (!host.state().tabs.some((t) => t.id === tabId)) throw new ToolError(`tab "${tabId}" does not exist (see get_dashboard)`);
     const config = await chartConfig(specOf(input), await host.chartContext(table));
-    const colors = seriesColorsOf(input);
+    const colors = seriesColorsOf(input, host);
     // the same chart twice is a loop of the model (seen on 10/12: 45 identical charts), never a request
     const key = sameChartKey(table, config);
     for (const tab of host.state().tabs)
@@ -595,13 +629,14 @@ const updateChart: Tool = {
     const block = findChart(host.state(), blockId);
     const table = input.table === undefined ? block.table : str(input, "table");
     const spec = specOf(input);
-    const colors = seriesColorsOf(input);
+    const colors = seriesColorsOf(input, host);
     if (Object.keys(spec).length === 0 && table === block.table && colors === undefined)
       throw new ToolError("nothing to change: give at least one chart setting, a table or series colours");
     const config = Object.keys(spec).length === 0 && table === block.table ? block.config : await chartConfig(spec, await host.chartContext(table), block.config);
     if (config !== block.config) host.dispatch({ type: "update_chart", blockId, config, origin: "assistant", ...(table === block.table ? {} : { table }) });
     if (colors !== undefined) host.dispatch({ type: "set_series_colors", blockId, ...colors });
-    const warning = [await chartWarnings(table, config, host), seriesColorsNote(config, findChart(host.state(), blockId))].filter((w) => w !== undefined).join(" ") || undefined;
+    // colours only: the chart's own warnings were given when it changed
+    const warning = [config === block.config ? undefined : await chartWarnings(table, config, host), seriesColorsNote(config, findChart(host.state(), blockId))].filter((w) => w !== undefined).join(" ") || undefined;
     return { block_id: blockId, table, chart: chartSummary(config), ...(warning === undefined ? {} : { warning }) };
   },
 };

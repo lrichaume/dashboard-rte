@@ -4,9 +4,10 @@
 // the i-th colour for the i-th series), so the UI reads the series of the chart after each draw and rebuilds the
 // palette from these colours: they follow the values, not the ranks, when filters change.
 // `enabled: false`: the user chose other colours for this chart (by hand in the viewer, or by asking).
-import { parseColor } from "./instructions.ts";
+// `labels`: the label of the colour codes each value was matched to (shown to the user, to check the matching).
+import { MAX_COLOR_LABEL, parseColor } from "./instructions.ts";
 
-export type SeriesColors = { colors: Record<string, string>; enabled: boolean };
+export type SeriesColors = { colors: Record<string, string>; labels?: Record<string, string>; enabled: boolean };
 
 export const MAX_SERIES_COLORS = 200;
 const MAX_VALUE = 200;
@@ -28,11 +29,25 @@ export function parseColorMap(raw: unknown, where = "series colours"): Record<st
   return out;
 }
 
+/** {value: label} from untrusted input, for values of `colors` only. */
+export function parseLabelMap(raw: unknown, colors: Record<string, string>, where = "series labels"): Record<string, string> {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new SeriesColorsError(`${where} must be an object {"<value>": "<label>"}`);
+  const out: Record<string, string> = {};
+  for (const [value, label] of Object.entries(raw as Record<string, unknown>)) {
+    if (!(value in colors)) throw new SeriesColorsError(`${where}: "${value}" has no colour`);
+    if (typeof label !== "string" || label.length > MAX_COLOR_LABEL) throw new SeriesColorsError(`${where}: the label of "${value}" must be a text of at most ${MAX_COLOR_LABEL} characters`);
+    out[value] = label.replace(/\s+/g, " ").trim();
+  }
+  return out;
+}
+
 export function parseSeriesColors(raw: unknown, where = "seriesColors"): SeriesColors {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new SeriesColorsError(`${where} must be an object`);
   const r = raw as Record<string, unknown>;
   if (typeof r.enabled !== "boolean") throw new SeriesColorsError(`${where}.enabled must be a boolean`);
-  return { colors: parseColorMap(r.colors, `${where}.colors`), enabled: r.enabled };
+  const colors = parseColorMap(r.colors, `${where}.colors`);
+  const labels = r.labels === undefined ? undefined : parseLabelMap(r.labels, colors, `${where}.labels`);
+  return { colors, ...(labels === undefined ? {} : { labels }), enabled: r.enabled };
 }
 
 /** Perspective's form of a series palette: colours without stop positions. */
