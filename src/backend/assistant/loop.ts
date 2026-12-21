@@ -235,7 +235,7 @@ export class Assistant {
     signal: AbortSignal,
   ) {
     const definitions = this.tools.map((t) => t.definition);
-    const system = systemPrompt(this.host.plugins());
+    const system = systemPrompt(this.host.plugins(), this.host.instructions());
     let calls = 0;
     let cut = false;
     let askedSummary = false;

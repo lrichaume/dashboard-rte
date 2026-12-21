@@ -2,6 +2,7 @@
 // The Perspective protocol stays on WS_PATH; this channel carries everything else: data sources, and
 // the application state and its actions.
 import type { ActionOutput } from "./actions.ts";
+import type { InstructionProfiles, InstructionsInfo } from "./instructions.ts";
 import type { OpenSessionReport, SessionInfo } from "./session.ts";
 import type { AppState } from "./state.ts";
 
@@ -168,6 +169,12 @@ export type ApiMethods = {
   saveSession: { params: { saveAs: boolean }; result: { saved: boolean; outsideRoot: boolean } };
   /** Description of the current session (an unsaved change until the session is saved). */
   setSessionDescription: { params: { description: string }; result: null };
+  /** Instructions for the assistant in the current session (an unsaved change until the session is saved). */
+  setSessionInstructions: { params: { instructions: string }; result: null };
+  /** Instruction profiles of this computer, and the built-in default profile. */
+  getInstructions: { params: Record<string, never>; result: InstructionsInfo };
+  /** Replaces all the profiles and the active one (checked entirely; nothing changes if refused). */
+  setInstructions: { params: InstructionProfiles; result: InstructionsInfo };
   /** Opens a session file (native dialog; asks first if there are unsaved changes); null = cancelled. */
   openSession: { params: Record<string, never>; result: OpenSessionReport | null };
   /** Empty dashboard (asks first if there are unsaved changes); false = cancelled. */
@@ -188,5 +195,6 @@ export type ApiEvent =
   | { event: "state"; data: AppState }
   | { event: "history"; data: HistoryInfo }
   | { event: "assistant"; data: AssistantInfo }
-  | { event: "session"; data: SessionInfo };
+  | { event: "session"; data: SessionInfo }
+  | { event: "instructions"; data: InstructionsInfo };
 export type ApiMessage = ApiResponse | ApiEvent;

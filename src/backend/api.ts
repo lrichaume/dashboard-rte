@@ -15,6 +15,7 @@ import { ProviderStore, type ProviderProfiles } from "./llm/settings.ts";
 import type { FetchFn } from "./llm/types.ts";
 import { SessionManager, type SessionDialogs } from "./session.ts";
 import type { SourceRegistry } from "./sources.ts";
+import { InstructionsStore } from "./instructions.ts";
 import { UiPrefsStore } from "./uiPrefs.ts";
 
 /** What the control channel needs from the backend. The source registry changes with the data root. */
@@ -38,6 +39,8 @@ export type ApiBackend = {
   appVersion: string;
   /** File of the interface preferences (Electron); in memory when undefined. */
   uiPrefsFile: string | undefined;
+  /** File of the instruction profiles (Electron); in memory when undefined. */
+  instructionsFile: string | undefined;
 };
 
 /** Computed columns of the assistant's charts are run on the first rows of the table before being accepted. */
@@ -87,10 +90,12 @@ export class ApiServer {
   /** Plugin catalog sent by the UI (the latest one). */
   private plugins: PluginCatalog | undefined;
   private readonly uiPrefs: UiPrefsStore;
+  private readonly instructions: InstructionsStore;
 
   constructor(backend: ApiBackend) {
     this.llm = new ProviderStore(backend.llmFetch, backend.initialProvider, backend.providerProfiles);
     this.uiPrefs = new UiPrefsStore(backend.uiPrefsFile);
+    this.instructions = new InstructionsStore(backend.instructionsFile);
     const sources = (): Sources => ({ ...backend.sources().get(), epoch: backend.epoch(), canChooseRoot: backend.chooseDataRoot !== undefined });
     this.state = new AppStateStore(
       () => backend.sources().tables(),
@@ -112,6 +117,7 @@ export class ApiServer {
       dispatch: (action) => this.state.dispatch(action, this.assistant.changeSource()),
       chartContext: (table) => chartContext(backend.sources(), backend.handler(), table, this.plugins),
       plugins: () => this.plugins,
+      instructions: () => ({ profile: this.instructions.active(), session: this.session.currentInstructions() }),
       outsideChanges: () => this.state.outsideChanges(),
     };
     this.assistant = new Assistant(ALL_TOOLS, this.toolHost, () => this.llm.provider(), (data) => this.broadcast({ event: "assistant", data }));
@@ -180,6 +186,13 @@ export class ApiServer {
       getSession: () => Promise.resolve(this.session.info()),
       saveSession: (p) => this.session.save({ saveAs: p.saveAs === true }),
       setSessionDescription: (p) => Promise.resolve(this.session.setDescription(p.description)).then(() => null),
+      setSessionInstructions: (p) => Promise.resolve(this.session.setInstructions(p.instructions)).then(() => null),
+      getInstructions: () => Promise.resolve(this.instructions.info()),
+      setInstructions: (p) => {
+        const info = this.instructions.set(p);
+        this.broadcast({ event: "instructions", data: info });
+        return Promise.resolve(info);
+      },
       openSession: () => this.session.open(),
       newSession: () => this.session.startNew(),
       setPluginCatalog: (p) => {

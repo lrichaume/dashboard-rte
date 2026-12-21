@@ -4,6 +4,7 @@
 // A session file may come from someone else: parseSessionFile checks it entirely (shape, limits) and rebuilds
 // the state from the checked values only, with new identifiers. The backend then checks the SQL expressions.
 import { ActionError, viewerConfig } from "./actions.ts";
+import { parseSessionInstructions } from "./instructions.ts";
 import { initialState, isTextRow, LAYOUT, MAX_TEXT, STATE_VERSION, type AppState, type Block, type Row, type Tab } from "./state.ts";
 
 export const SESSION_FORMAT = "dashboard-rte-session";
@@ -24,6 +25,8 @@ export type SessionFile = {
   version: typeof SESSION_VERSION;
   name: string;
   description: string;
+  /** Instructions for the assistant in this session (absent before 0.5.0: none). */
+  instructions?: string;
   /** ISO date. */
   savedAt: string;
   appVersion: string;
@@ -33,13 +36,15 @@ export type SessionFile = {
 };
 
 /** A checked session, ready to be applied. */
-export type LoadedSession = { name: string; description: string; savedAt: string | undefined; folders: string[]; state: AppState };
+export type LoadedSession = { name: string; description: string; instructions: string; savedAt: string | undefined; folders: string[]; state: AppState };
 
 /** Current session, as shown to the UI. */
 export type SessionInfo = {
   /** Null: never saved and not opened from a file. */
   name: string | null;
   description: string;
+  /** Instructions for the assistant in this session. */
+  instructions: string;
   /** File name of the session (no folder), null if none. */
   file: string | null;
   /** The dashboard has changed since it was saved or opened (or it is not empty and was never saved). */
@@ -51,6 +56,8 @@ export type SessionInfo = {
 /** What happened when a session was opened. */
 export type OpenSessionReport = {
   name: string;
+  /** The session has instructions for the assistant (they may come from someone else: the UI shows them). */
+  hasInstructions: boolean;
   /** Folders of the session not found in the data root (their charts show "Unknown table"). */
   missingFolders: string[];
   /** Computed columns removed because they did not pass the checks. */
@@ -65,12 +72,13 @@ export function isFolderName(name: unknown): name is string {
 }
 
 /** File contents of the current session. */
-export function serializeSession(meta: { name: string; description: string; appVersion: string }, folders: string[], state: AppState): string {
+export function serializeSession(meta: { name: string; description: string; instructions: string; appVersion: string }, folders: string[], state: AppState): string {
   const file: SessionFile = {
     format: SESSION_FORMAT,
     version: SESSION_VERSION,
     name: meta.name,
     description: meta.description,
+    ...(meta.instructions === "" ? {} : { instructions: meta.instructions }),
     savedAt: new Date().toISOString(),
     appVersion: meta.appVersion,
     folders,
@@ -141,6 +149,12 @@ export function parseSessionFile(text: string, newId: () => string): LoadedSessi
   if (raw.version !== SESSION_VERSION) fail("session file", `version ${String(raw.version)} is not supported (this application reads version ${SESSION_VERSION})`);
   const name = str(raw.name, "name", MAX_NAME);
   const description = raw.description === undefined ? "" : str(raw.description, "description", MAX_DESCRIPTION, true);
+  let instructions: string;
+  try {
+    instructions = parseSessionInstructions(raw.instructions);
+  } catch (e) {
+    fail("instructions", e instanceof Error ? e.message : "invalid");
+  }
   const savedAt = typeof raw.savedAt === "string" && raw.savedAt.length <= 40 ? raw.savedAt : undefined;
 
   if (!Array.isArray(raw.folders) || raw.folders.length > MAX_FOLDERS) fail("folders", `must be a list of at most ${MAX_FOLDERS} folder names`);
@@ -161,5 +175,5 @@ export function parseSessionFile(text: string, newId: () => string): LoadedSessi
     if (t.id !== undefined && t.id === st.activeTabId) activeTabId = tab.id;
     return tab;
   });
-  return { name, description, savedAt, folders, state: { ...initialState(), version: STATE_VERSION, tabs, activeTabId: activeTabId ?? tabs[0]?.id ?? null } };
+  return { name, description, instructions, savedAt, folders, state: { ...initialState(), version: STATE_VERSION, tabs, activeTabId: activeTabId ?? tabs[0]?.id ?? null } };
 }

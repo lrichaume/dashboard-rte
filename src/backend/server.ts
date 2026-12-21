@@ -45,6 +45,8 @@ export type BackendOptions = {
   appVersion?: string;
   /** File of the interface preferences (Electron: in the user data folder); kept in memory when omitted. */
   uiPrefsFile?: string;
+  /** File of the instruction profiles (Electron: in the user data folder); kept in memory when omitted. */
+  instructionsFile?: string;
   /** `fetch` for the LLM requests (Electron: net.fetch, with the system proxy); Node's fetch by default. */
   llmFetch?: FetchFn;
   /** LLM provider at startup (development only); the user sets it in the app otherwise. */
@@ -180,6 +182,7 @@ export async function startBackend(options: BackendOptions): Promise<Backend> {
     sessionDialogs: options.sessionDialogs,
     appVersion: options.appVersion ?? "dev",
     uiPrefsFile: options.uiPrefsFile,
+    instructionsFile: options.instructionsFile,
   });
 
   const httpServer = http.createServer((req, res) => {

@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile, realpath, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { parseSessionInstructions } from "../shared/instructions.ts";
 import type { OpenSessionReport, SessionInfo } from "../shared/session.ts";
 import { MAX_DESCRIPTION, MAX_SESSION_BYTES, parseSessionFile, SESSION_EXTENSION, SessionError, serializeSession } from "../shared/session.ts";
 import { initialState, type AppState, type Block, type Tab, type ViewerConfig } from "../shared/state.ts";
@@ -67,11 +68,13 @@ function withoutColumns(config: ViewerConfig, names: Set<string>): ViewerConfig 
 export class SessionManager {
   private name: string | null = null;
   private description = "";
+  private instructions = "";
   /** Full path of the session file (never sent to the UI). */
   private file: string | null = null;
   /** Tabs as saved or opened (reference of the unsaved-changes check), and the description saved with them. */
   private savedTabs: Tab[] = [];
   private savedDescription = "";
+  private savedInstructions = "";
   private lastSent = "";
   private busy = false;
   private readonly host: SessionHost;
@@ -81,12 +84,13 @@ export class SessionManager {
   }
 
   dirty(): boolean {
-    return this.description !== this.savedDescription || snapshot(this.host.state.get().tabs) !== snapshot(this.savedTabs);
+    return this.description !== this.savedDescription || this.instructions !== this.savedInstructions || snapshot(this.host.state.get().tabs) !== snapshot(this.savedTabs);
   }
 
   private markSaved(state: AppState) {
     this.savedTabs = structuredClone(state.tabs);
     this.savedDescription = this.description;
+    this.savedInstructions = this.instructions;
   }
 
   /**
@@ -112,10 +116,22 @@ export class SessionManager {
     this.stateChanged();
   }
 
+  /** Instructions for the assistant in this session: part of the session, like the description. */
+  setInstructions(instructions: unknown) {
+    this.instructions = parseSessionInstructions(instructions);
+    this.stateChanged();
+  }
+
+  /** Read by the assistant at each request. */
+  currentInstructions(): string {
+    return this.instructions;
+  }
+
   info(): SessionInfo {
     return {
       name: this.name,
       description: this.description,
+      instructions: this.instructions,
       file: this.file === null ? null : path.basename(this.file),
       dirty: this.dirty(),
       available: this.host.dialogs !== undefined,
@@ -156,6 +172,7 @@ export class SessionManager {
     return this.exclusive(async () => {
       const dialogs = this.dialogs();
       const description = this.description;
+      const instructions = this.instructions;
       const sources = this.host.sources();
       let file = this.file;
       if (params.saveAs || file === null) {
@@ -166,7 +183,7 @@ export class SessionManager {
       }
       const name = path.basename(file, path.extname(file));
       const state = this.host.state.get();
-      const text = serializeSession({ name, description, appVersion: this.host.appVersion }, sources.get().folders.map((f) => f.name), state);
+      const text = serializeSession({ name, description, instructions, appVersion: this.host.appVersion }, sources.get().folders.map((f) => f.name), state);
       // a temporary file then a rename: an interrupted save does not leave a truncated session
       const tmp = `${file}.${newId()}.tmp`;
       await writeFile(tmp, text, "utf8");
@@ -236,9 +253,10 @@ export class SessionManager {
       this.file = file;
       this.name = path.basename(file, path.extname(file));
       this.description = loaded.description;
+      this.instructions = loaded.instructions;
       this.markSaved(state);
       this.stateChanged();
-      return { name: this.name, missingFolders, removedExpressions };
+      return { name: this.name, hasInstructions: loaded.instructions.trim() !== "", missingFolders, removedExpressions };
     });
   }
 
@@ -251,6 +269,7 @@ export class SessionManager {
       this.file = null;
       this.name = null;
       this.description = "";
+      this.instructions = "";
       this.markSaved(initialState());
       this.stateChanged();
       return true;

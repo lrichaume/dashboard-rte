@@ -6,6 +6,7 @@
 import type { Action, ActionOutput } from "../../shared/actions.ts";
 import type { FolderInfo } from "../../shared/api.ts";
 import type { PluginCatalog } from "../../shared/plugins.ts";
+import type { UserInstructions } from "./prompt.ts";
 import { LAYOUT, MAX_TEXT, type AppState, type Block, type ChartBlock } from "../../shared/state.ts";
 import type { ToolDefinition } from "../llm/types.ts";
 import { isMeasureType, type DateRange, type SourceRegistry } from "../sources.ts";
@@ -27,6 +28,8 @@ export type ToolHost = {
   chartContext: (table: string) => Promise<ChartContext>;
   /** Plugin catalog sent by the UI (undefined until a UI has connected). */
   plugins: () => PluginCatalog | undefined;
+  /** The user's instructions (active profile, session), read at each request for the system prompt. */
+  instructions: () => UserInstructions;
   /** Count of the dashboard changes not made by the assistant (UI, undo, rejected preview, session opened). */
   outsideChanges: () => number;
 };
