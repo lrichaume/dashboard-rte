@@ -14,8 +14,10 @@ function openNotice(report: OpenSessionReport): Notice {
   const lines = [`Session "${report.name}" opened.`];
   if (report.missingFolders.length > 0)
     lines.push(`Folders not found next to the session file: ${report.missingFolders.join(", ")}. Their charts show "Unknown table".`);
+  // they may come from a colleague: the user should know what the assistant will follow
+  if (report.hasInstructions) lines.push(`This session has instructions for the assistant: read them in the assistant panel (Instructions).`);
   for (const r of report.removedExpressions) lines.push(`Computed column "${r.name}" (tab "${r.tab}") removed: ${r.reason}`);
-  return { kind: lines.length > 1 ? "warning" : "info", lines };
+  return { kind: report.missingFolders.length > 0 || report.removedExpressions.length > 0 ? "warning" : "info", lines };
 }
 
 const OUTSIDE_ROOT: Notice = {

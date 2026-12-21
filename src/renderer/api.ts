@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 import type { Action, ActionOutput } from "../shared/actions.ts";
 import type { ApiEvent, ApiMessage, ApiMethod, ApiMethods, AssistantInfo, HistoryInfo, Sources } from "../shared/api.ts";
+import type { InstructionsInfo } from "../shared/instructions.ts";
 import type { SessionInfo } from "../shared/session.ts";
 import type { AppState } from "../shared/state.ts";
 import { API_PATH } from "../shared/protocol.ts";
@@ -24,6 +25,7 @@ class ApiClient {
   private assistant: AssistantInfo | undefined;
   private history: HistoryInfo | undefined;
   private sessionInfo: SessionInfo | undefined;
+  private instructions: InstructionsInfo | undefined;
   /** Number of the current backend connection (a reconnection means the backend may have restarted). */
   private session = 0;
   private readonly listeners = new Set<() => void>();
@@ -48,6 +50,7 @@ class ApiClient {
   getAssistant = () => this.assistant;
   getHistory = () => this.history;
   getSessionInfo = () => this.sessionInfo;
+  getInstructions = () => this.instructions;
   /** Backend connection and data root: a new Perspective client is needed when either changes. */
   getSession = () => `${this.session}:${this.sources?.epoch ?? 0}`;
 
@@ -72,6 +75,10 @@ class ApiClient {
         });
         void this.request("getSession", {}).then((s) => {
           this.sessionInfo = s;
+          this.notify();
+        });
+        void this.request("getInstructions", {}).then((i) => {
+          this.instructions = i;
           this.notify();
         });
         void this.request("getAssistant", {}).then((a) => {
@@ -113,6 +120,9 @@ class ApiClient {
       this.notify();
     } else if (event.event === "session") {
       this.sessionInfo = event.data;
+      this.notify();
+    } else if (event.event === "instructions") {
+      this.instructions = event.data;
       this.notify();
     } else {
       this.assistant = event.data;
@@ -168,6 +178,11 @@ export function useHistory(): HistoryInfo | undefined {
 /** Saved session: name, unsaved changes (undefined until the backend has answered). */
 export function useSessionInfo(): SessionInfo | undefined {
   return useSyncExternalStore(api.subscribe, api.getSessionInfo);
+}
+
+/** Instruction profiles of this computer (undefined until the backend has answered). */
+export function useInstructions(): InstructionsInfo | undefined {
+  return useSyncExternalStore(api.subscribe, api.getInstructions);
 }
 
 /**

@@ -2,7 +2,8 @@
 // happens in the backend; this panel sends messages and shows the entries pushed by the backend.
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from "react";
 import type { AttachmentInfo, ChatEntry, ProviderInfo, TokenUsage } from "../shared/api.ts";
-import { api, useAssistant } from "./api.ts";
+import { api, useAssistant, useInstructions, useSessionInfo } from "./api.ts";
+import { InstructionsDialog } from "./InstructionsDialog.tsx";
 import { Markdown } from "./markdown.tsx";
 import { ProviderSettings } from "./ProviderSettings.tsx";
 
@@ -181,6 +182,9 @@ export function ChatPanel() {
   const assistant = useAssistant();
   const [provider, setProvider] = useState<ProviderInfo | null | undefined>(undefined);
   const [showSettings, setShowSettings] = useState(false);
+  const [showInstructions, setShowInstructions] = useState(false);
+  const instructions = useInstructions();
+  const session = useSessionInfo();
   const [text, setText] = useState("");
   const [error, setError] = useState<string | undefined>(undefined);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -375,6 +379,14 @@ export function ChatPanel() {
             Σ {short(usage.input + usage.output)} tokens
           </span>
         )}
+        <button
+          className="link"
+          title={`Instructions the assistant follows: profile ${instructions?.active === null ? "none" : `"${instructions?.active ?? ""}"`}${session?.instructions.trim() ? ", and this session's" : ""}`}
+          disabled={instructions === undefined || session === undefined}
+          onClick={() => setShowInstructions(true)}
+        >
+          Instructions
+        </button>
         <button className="link" title="LLM provider settings" onClick={() => setShowSettings(!showSettings)}>
           Settings
         </button>
@@ -447,6 +459,9 @@ export function ChatPanel() {
           onView={() => run(api.request("assistantAttachmentText", { paragraphs }).then(setViewText))}
           onRemove={() => run(api.request("assistantDetach", {}))}
         />
+      )}
+      {showInstructions && instructions !== undefined && session !== undefined && (
+        <InstructionsDialog info={instructions} session={session} onClose={() => setShowInstructions(false)} />
       )}
       {viewText !== undefined && <AttachmentView text={viewText} onClose={() => setViewText(undefined)} />}
       <div className="chat-input">

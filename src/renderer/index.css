@@ -942,3 +942,137 @@ body.resizing-chat perspective-viewer {
   padding: 0;
   font-size: inherit;
 }
+
+/* Instructions for the assistant (profiles of this computer, session instructions) */
+.instructions-dialog {
+  width: min(960px, 92vw);
+  height: 86vh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 25%);
+}
+.instructions-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 auto 0 24px;
+}
+.instructions-tabs button {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  padding: 2px 10px;
+}
+.instructions-tabs button.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.instructions-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px;
+  overflow: auto;
+}
+.instructions-body > .hint {
+  margin: 0;
+}
+.instructions-profile-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+button.link.danger {
+  color: var(--error);
+}
+.instructions-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-weight: 600;
+  font-size: 12px;
+}
+.instructions-field input {
+  max-width: 320px;
+  font: 13px var(--sans);
+}
+.instructions-field.grow {
+  flex: 1;
+  min-height: 140px;
+}
+.instructions-field textarea {
+  flex: 1;
+  font: 12px/145% var(--sans);
+  font-weight: normal;
+  resize: none;
+}
+.instructions-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: none;
+}
+.instructions-colors-title {
+  font-weight: 600;
+  font-size: 12px;
+}
+.instructions-colors-title .hint {
+  font-weight: normal;
+}
+.instructions-colors-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 3px 16px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+.instructions-color {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.instructions-color input.label {
+  flex: 1;
+  min-width: 0;
+}
+.instructions-color input[type='color'] {
+  width: 32px;
+  height: 22px;
+  padding: 0 1px;
+  border: 1px solid var(--border);
+}
+.instructions-color input.code {
+  width: 120px;
+  font-family: monospace;
+}
+.instructions-color input.invalid {
+  border-color: var(--error);
+  background: #fdecea;
+}
+.instructions-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+}
+.instructions-footer .warning {
+  color: var(--preview);
+}
+.instructions-footer button.primary {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  color: #fff;
+  padding: 3px 14px;
+}
+.instructions-footer button.primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
