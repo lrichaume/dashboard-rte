@@ -225,7 +225,8 @@ function RowView({ row, previous, labels, contents, marks, act, dragging, setDra
             block.kind === "chart" && block.seriesColors !== undefined
               ? {
                   enabled: block.seriesColors.enabled,
-                  count: Object.keys(block.seriesColors.colors).length,
+                  colors: block.seriesColors.colors,
+                  labels: block.seriesColors.labels ?? {},
                   onChange: (enabled) => act({ type: "set_series_colors", blockId: block.id, enabled }),
                 }
               : undefined
@@ -304,7 +305,7 @@ type MenuProps = {
   onBesidePrevious: (() => void) | undefined;
   onOwnRow: (() => void) | undefined;
   /** A chart with series colours: whether they are applied (see shared/seriesColors.ts). */
-  seriesColors?: { enabled: boolean; count: number; onChange: (enabled: boolean) => void };
+  seriesColors?: { enabled: boolean; colors: Record<string, string>; labels: Record<string, string>; onChange: (enabled: boolean) => void };
 };
 
 /** Layout menu of a block: precise sizes, and placement. */
@@ -412,8 +413,29 @@ function BlockMenu({ size, pair, index, onResize, onFitWindow, onFitContent, min
           {seriesColors && (
             <label className="checkbox" title="Colours of the series given by the colour codes (assistant); unticked: the chart keeps its own colours">
               <input type="checkbox" checked={seriesColors.enabled} onChange={(e) => seriesColors.onChange(e.target.checked)} />
-              Use colour codes ({seriesColors.count})
+              Use colour codes ({Object.keys(seriesColors.colors).length})
             </label>
+          )}
+          {seriesColors && (
+            // which label of the colour codes each value got: to check the assistant's matching
+            <table className="series-colors">
+              <tbody>
+                {Object.entries(seriesColors.colors).map(([value, color]) => (
+                  <tr key={value}>
+                    <td className="value" title={value}>
+                      {value}
+                    </td>
+                    <td>→</td>
+                    <td className="label" title={seriesColors.labels[value] ?? "colour asked for"}>
+                      {seriesColors.labels[value] ?? color}
+                    </td>
+                    <td>
+                      <span className="swatch" style={{ background: color }} title={color} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
           {onBesidePrevious && (
             <button
