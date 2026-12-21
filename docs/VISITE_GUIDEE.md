@@ -362,7 +362,7 @@ Essayer les graphes et les questions qui vous seraient utiles au quotidien.
 1. Le profil décrit les colonnes habituelles, la moyenne sur les scénarios et les libellés des filières. Les couleurs (63) sont celles du rapport d'exemple : filières, échanges, pays.
 2. Le code tapé devient `#0066cc` et le carré prend cette couleur. Un code invalide (par exemple `bleu`) s'affiche en rouge, et **Save** le refuse avec un message.
 3. Un point suit **This session**. Les instructions de session seront enregistrées avec la session (étape 26).
-4. Le titre du graphe est en majuscules. L'assistant donne à chaque simu sa couleur, avec une colonne calculée par simu (une couleur se règle par colonne). Il fait la moyenne sur les scénarios et le dit.
+4. Le titre du graphe est en majuscules. L'assistant donne à chaque simu sa couleur avec une colonne calculée par simu (une couleur se règle par colonne), ou explique pourquoi il ne peut pas. Il fait la moyenne sur les scénarios et le dit.
 5. Sans profil, l'assistant ne sait plus ce qu'est un scénario : le graphe additionne ou mélange les scénarios, ou l'assistant le signale. C'est ce que le profil lui apprend.
 
 - [ ] Fait
