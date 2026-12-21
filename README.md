@@ -54,7 +54,7 @@ To release: set the version in `package.json` (`npm version <x.y.z> --no-git-tag
 ## Scripts
 
 - `scripts/probe-llm.mjs`: probes an LLM server (protocol, tool calling).
-- `scripts/check-exe-assistant.mjs`: drives the running exe through `/api` (`--demo`, `--prompts`).
+- `scripts/check-exe-assistant.mjs`: drives the running exe through `/api` (`--demo`, `--prompts`; `--fresh` starts a new conversation before each request).
 - `scripts/measure-volume.mjs`: volume test.
 - `scripts/render-diagram.mjs`: architecture diagram to PNG.
 
