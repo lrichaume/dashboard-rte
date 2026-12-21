@@ -5,6 +5,7 @@
 // the state from the checked values only, with new identifiers. The backend then checks the SQL expressions.
 import { ActionError, viewerConfig } from "./actions.ts";
 import { parseSessionInstructions } from "./instructions.ts";
+import { parseSeriesColors, SeriesColorsError } from "./seriesColors.ts";
 import { initialState, isTextRow, LAYOUT, MAX_TEXT, STATE_VERSION, type AppState, type Block, type Row, type Tab } from "./state.ts";
 
 export const SESSION_FORMAT = "dashboard-rte-session";
@@ -112,7 +113,13 @@ function block(v: unknown, where: string, newId: () => string): Block {
     } catch (e) {
       fail(where, e instanceof ActionError ? e.message : "invalid chart configuration");
     }
-    return { id: newId(), kind: "chart", table: str(v.table, `${where}.table`, MAX_TABLE), config, revision: 0 };
+    let seriesColors;
+    try {
+      seriesColors = v.seriesColors === undefined ? undefined : parseSeriesColors(v.seriesColors, `${where}.seriesColors`);
+    } catch (e) {
+      fail(where, e instanceof SeriesColorsError ? e.message : "invalid series colours");
+    }
+    return { id: newId(), kind: "chart", table: str(v.table, `${where}.table`, MAX_TABLE), config, revision: 0, ...(seriesColors === undefined ? {} : { seriesColors }) };
   }
   if (v.kind === "text") return { id: newId(), kind: "text", text: str(v.text, `${where}.text`, MAX_TEXT, true) };
   fail(`${where}.kind`, `must be "chart" or "text"`);

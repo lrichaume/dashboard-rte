@@ -1,6 +1,8 @@
 // Application state: one serializable JSON object, owned by the backend, changed only by actions
 // (actions.ts). The UI displays it; the assistant (J3) changes it with the same actions.
 
+import type { SeriesColors } from "./seriesColors.ts";
+
 export const STATE_VERSION = 1;
 
 /**
@@ -20,6 +22,8 @@ export type ChartBlock = {
    * the UI calls `viewer.restore()` only when it changes, to avoid a viewer -> state -> viewer loop.
    */
   revision: number;
+  /** Colours of the series, by value (see seriesColors.ts); absent: the chart's own colours. */
+  seriesColors?: SeriesColors;
 };
 
 /** Free text written by the user or the assistant: a small Markdown subset, rendered without any HTML. */

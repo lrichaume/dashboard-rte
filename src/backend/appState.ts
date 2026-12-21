@@ -42,6 +42,7 @@ const LABELS: Record<Action["type"], string> = {
   remove_block: "remove block",
   resize_row: "resize",
   move_block: "move block",
+  set_series_colors: "series colours",
 };
 
 function shortPrompt(text: string): string {
@@ -57,7 +58,7 @@ function allBlocks(state: AppState): Map<string, Block> {
 
 /** What the user sees of a block (its revision only drives the viewer's rebuild). */
 function blockContent(b: Block): string {
-  return b.kind === "chart" ? JSON.stringify([b.table, b.config]) : JSON.stringify(b.text);
+  return b.kind === "chart" ? JSON.stringify([b.table, b.config, b.seriesColors ?? null]) : JSON.stringify(b.text);
 }
 
 /** A tab as the user sees it: title, layout and blocks, without the revisions. */
@@ -217,7 +218,8 @@ export class AppStateStore {
       this.base ??= before;
     } else {
       this.outside++;
-      const viewer = action.type === "update_chart" && action.origin === "ui" && action.table === undefined;
+      // a colour change made in a viewer (series colours turned off) goes with that viewer's change
+      const viewer = (action.type === "update_chart" && action.origin === "ui" && action.table === undefined) || action.type === "set_series_colors";
       key = viewer ? `viewer:${action.blockId}${source.group === undefined ? "" : `:${source.group}`}` : undefined;
       label = LABELS[action.type];
     }
