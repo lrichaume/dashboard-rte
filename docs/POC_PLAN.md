@@ -108,6 +108,7 @@
 - Heatmap : infobulles absentes avec un axe vertical numérique (l'assistant écrit l'axe en texte ; limite notée dans le mode d'emploi pour les heatmaps faites à la main).
 - Codes couleur : seulement pour les séries d'un `split_by` (pas de couleur par catégorie de `group_by`). À la main dans Perspective, une couleur se règle par colonne.
 - Qwen, production par filière avec les codes couleur (21/12) : couleurs justes, mais scénarios additionnés sans filtre ni moyenne (avertissement ignoré).
+- Codes couleur invisibles en facettes (`facet_mode: grid` : Perspective donne la 1re couleur à chaque petit graphe) ; avertissement de l'outil. Qwen (essai de l'utilisatrice, 21/12) a décrit une disposition qu'il n'avait pas faite et inventé une cause aux couleurs absentes.
 - En dev dans un navigateur, les profils d'instructions restent en mémoire (perdus au redémarrage du backend), comme `ui-prefs.json`.
 - Qwen confond parfois puissance et énergie, et peut deviner une valeur de filtre (graphe vide, désormais signalé par un avertissement) ; moyenne sur les scénarios vérifiée sur deux demandes seulement. Monotone demandée (21/12) : courbe chronologique tracée sans dire que le tri est impossible (règle 6 de la consigne non suivie).
 - Graphes d'un rapport avec Qwen : 68 % justes (banc du 10/12). Défauts restants : mesure voisine (LOAD pour DEMAND_BY_TECHNOLOGY), courbes au lieu de barres, réponse vide, emballement jusqu'à la pause des 60 appels (cher avec Claude).

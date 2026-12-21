@@ -297,12 +297,18 @@ function seriesColorsOf(input: Record<string, unknown>): { colors?: Record<strin
   return out;
 }
 
-/** A note for the model when series colours cannot show (no split_by). */
+/** A note for the model when series colours cannot show (no split_by, facets). */
 function seriesColorsNote(config: Record<string, unknown>, block: { seriesColors?: { enabled: boolean } } | undefined): string | undefined {
   if (block?.seriesColors?.enabled !== true) return undefined;
   const split = Array.isArray(config.split_by) ? config.split_by : [];
-  if (split.length > 0) return undefined;
-  return "series_colors only colour the series of a split_by: this chart has none, so they do not show (a category of group_by cannot have its own colour: put it in split_by instead).";
+  if (split.length === 0)
+    return "series_colors only colour the series of a split_by: this chart has none, so they do not show (a category of group_by cannot have its own colour: put it in split_by instead).";
+  const pluginConfig = (typeof config.plugin_config === "object" && config.plugin_config !== null ? config.plugin_config : {}) as Record<string, unknown>;
+  const facets = pluginConfig.facet_mode;
+  // in facets, the charting library gives every small chart the first colour of the palette (checked on 21/12)
+  if (facets === "grid" || facets === "last_group_by_grid")
+    return `with plugin_config.facet_mode "${String(facets)}" (one small chart per series), every series takes the same colour: series_colors do not show. Use the default facet_mode (overlay) for the colours, or tell the user that facets and colour codes do not go together.`;
+  return undefined;
 }
 
 function specOf(input: Record<string, unknown>): Record<string, unknown> {
