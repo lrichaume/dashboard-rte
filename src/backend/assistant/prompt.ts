@@ -78,6 +78,8 @@ export type UserInstructions = { profile: InstructionProfile | null; session: st
 const COLOR_NOTE =
   "Give these colours to the series they name, by mapping each label to the data's values like any other name (e.g. \"Nuclear\" to the value \"nuclear\" of a computed technology column): " +
   "series_colors of add_chart / update_chart, {\"<value of the split_by column>\": \"#rrggbb\"}, for every value that has a code; the application applies them. " +
+  "A value is matched only when a label clearly names it (a code in brackets must be the value's own code): a value without such a label is left out of series_colors " +
+  "(it keeps a default colour) and you say so; never give it the code of another label because it is close, similar or unused. " +
   "Only the series of a split_by can have their own colour, and not in facets (facet_mode grid): for one colour per category, put the category in split_by (e.g. stacked bars by technology). " +
   "A chart has one colour per series only: if the user wants the coded categories side by side for several places or simulations, say which dimension takes the colours. " +
   "A single shown column takes its code through columns_config (see get_style_schema). Do not use the codes on a chart where the user asked for other colours (use_series_colors false).";
