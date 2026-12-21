@@ -4,6 +4,8 @@
 // --demo: sets the provider from this script's environment (.env.local, never printed) through /api, like the
 // settings screen (LLM_KIND = openai or claude), then runs the demo scenario (requests go through Electron's
 // net.fetch). --prompts: JSON file with an array of follow-up requests, sent one by one after the demo.
+// --fresh: starts a new conversation before each of these requests (the dashboard stays), so that each one is
+// answered on its own; the charts each request adds are printed in full.
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -68,7 +70,14 @@ if (flags.includes("--demo")) {
   console.log(`answer: ${entries.filter((e) => e.kind === "assistant").at(-1)?.text}`);
   const promptsFlag = flags.find((f) => f.startsWith("--prompts="));
   const prompts = promptsFlag ? JSON.parse(readFileSync(promptsFlag.slice("--prompts=".length), "utf8")) : [];
+  const freshConversation = flags.includes("--fresh");
+  const blockIds = (s) => new Set(s.tabs.flatMap((tab) => tab.rows.flatMap((r) => r.blocks.map((b) => b.id))));
   for (const text of prompts) {
+    if (freshConversation) {
+      await call("assistantReset");
+      await sleep(300);
+    }
+    const knownBlocks = blockIds(await call("getState"));
     const before = assistant.entries.length;
     const t = performance.now();
     await call("assistantSend", { text });
@@ -87,14 +96,22 @@ if (flags.includes("--demo")) {
     for (const tab of (await call("getState")).tabs) {
       const rows = tab.rows.map((r) => {
         const size = r.blocks.length === 2 ? `split ${r.split}%` : r.width === null ? "full" : `width ${r.width}%`;
-        return `[${r.blocks.map((b) => b.config.title ?? b.config.plugin).join(" + ")} | ${r.height}px, ${size}]`;
+        return `[${r.blocks.map((b) => (b.config ? b.config.title ?? b.config.plugin : "text")).join(" + ")} | ${r.height}px, ${size}]`;
       });
       console.log(`  layout "${tab.title}": ${rows.join(" / ") || "(empty)"}`);
     }
+    // the charts this request added, in full (to check the table, filters and aggregates chosen)
+    if (freshConversation)
+      for (const tab of (await call("getState")).tabs)
+        for (const b of tab.rows.flatMap((r) => r.blocks))
+          if (!knownBlocks.has(b.id) && b.config) {
+            const { theme: _t, settings: _s, ...shown } = b.config;
+            console.log(`  new [${tab.title}] ${b.table} ${JSON.stringify(shown)}`);
+          }
   }
   const final = await call("getState");
   for (const tab of final.tabs.slice(-4))
-    for (const c of tab.rows.flatMap((r) => r.blocks)) {
+    for (const c of tab.rows.flatMap((r) => r.blocks).filter((b) => b.config)) {
       const { theme: _t, settings: _s, ...shown } = c.config;
       console.log(`  [${tab.title}] ${c.table} ${JSON.stringify(shown).slice(0, 900)}`);
     }
