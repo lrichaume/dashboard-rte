@@ -4,7 +4,7 @@
 
 ## État (21/12)
 - **0.4.0 livrée** (zip du 14/12, avec `Documentation`). Démo du 11/12 devant DIA² (RTE) réussie : le projet continue. CI et Release GitHub faites le 16/12.
-- **Comparatif Lumen AI terminé** : essai arrêté par la cliente le 18/12, piste abandonnée (pas de tableau de bord, graphes non modifiables à la main, difficultés avec Qwen) ; `docs/COMPARATIF_LUMEN.md`. Reste à effacer `C:\lumen-test` et son cache (procédure : `C:\lumen-test\ESSAI_LUMEN.md`, section 7).
+- **Comparatif Lumen AI terminé** : essai arrêté par la cliente le 18/12, piste abandonnée (pas de tableau de bord, graphes non modifiables à la main, difficultés avec Qwen) ; `docs/COMPARATIF_LUMEN.md`. `C:\lumen-test` effacé (21/12).
 - **Rapport d'exemple de la cliente** (HTML R Markdown, hors dépôt : `..\..\RapportHTML\RapportHTML\Rapport analyse MonEtude.html`) : environ 45 graphes sur 59 faisables ; impossibles : jointures, monotones, épisodes par durée, quantiles (`ARCHITECTURE.md`, section 4.2).
 - **Correspondances (cliente, 07/12)** : `FLOW_LIN` de `xx_yy_link` positif de xx vers yy. H2 : `p2g` = électrolyse, `gas` = imports bateau, `long_term_storage` = stockage long terme, `echanges` = importations (production) ou exportations (consommation), `consoelec` = consommation des centrales à H2, `load` = usages propres, `UNSP_ENRG` = énergie non distribuée, `SPIL_ENRG` = énergie non évacuée.
 - **Jeu de volume** dans `C:\rte-volume` (7,05 milliards de lignes et 1 220 scénarios par simu, 18 Go par simu) ; vues annuelles calculées depuis les horaires (`npm run gen:year`).
@@ -25,7 +25,7 @@
 4. **Vidéo** (0,5 j, le dernier jour, une fois les fonctionnalités prêtes) : moins de 1 min 30, sans voix, cartons titres entre les fonctionnalités ; scénario et session de démo préparés par Claude, enregistrement par l'utilisatrice.
 
 **Après le 08/01, ou si le temps le permet** (à confirmer) :
-- **Sessions et dossiers** : la session enregistre les chemins des simulations (plus le dossier du fichier comme racine) ; simulations ouvertes depuis des dossiers différents ; **enregistrement comme modèle**, pour recréer la session sur d'autres données (rejoint « correspondance de dossiers à l'ouverture »). Questions en cours.
+- **Sessions et dossiers** : la session enregistre les chemins des simulations (plus le dossier du fichier comme racine) ; simulations ouvertes depuis des dossiers différents ; **enregistrement comme modèle**, pour recréer la session sur d'autres données Décisions (21/12) : simu introuvable → l'utilisateur indique son chemin ; deux simus de même nom → renommage par défaut (« Simu 1 (2) »), modifiable ; ouverture d'un modèle → correspondances de simus pré-remplies, modifiables. Les clients listeront a priori des chemins d'un serveur interne.
 - **Accès de l'assistant aux données** : case à cocher « envoi des données au LLM », décidée par l'utilisateur (décoché par défaut) ; outil de requête construit à partir de paramètres validés (jamais de SQL libre) ; dossier de **comparaison** de la puissance d'analyse des LLM (questions inventées ou demandées à la cliente en janvier).
 - **View config dans le contexte** : fichiers `view_config_*.yml` du [GEMS-ViewsBuilder](https://github.com/AntaresSimulatorTeam/GEMS-ViewsBuilder) (exemples hors dépôt : `..\..\visualisation_sorties`) : mesures retenues, granularité, scénarios, lieux par vue ; les définitions (agrégation, unités) sont dans les catalogues du dépôt. Peut-être via les instructions de profil ou de session.
 - **Images de graphes jointes** (Claude seulement ; budget 2 $, au plus 5 $).
@@ -44,6 +44,7 @@
 - Cartes (Map Scatter, Map Line, Map Density) : points par longitude et latitude ; fond de carte chargé depuis Internet, à valider. Pas de choroplèthe.
 
 ## Questions ouvertes
+- **À poser à la cliente le 08/01** : des vues équivalentes peuvent-elles porter des noms différents d'une simu à l'autre (correspondance de vues pour les modèles de session) ?
 - LLM du client : a priori son propre serveur avec **Qwen 3.8** (« compatible OpenAI »), non testé.
 - Exe non signé : alerte SmartScreen, sans blocage chez la cliente (10/12).
 - Format des fichiers de vues (CSV, Parquet) : séparateurs, dates, décimales.
