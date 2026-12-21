@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from "react";
 import type { AttachmentInfo, ChatEntry, ProviderInfo, TokenUsage } from "../shared/api.ts";
 import { api, useAssistant, useInstructions, useSessionInfo } from "./api.ts";
+import { useBackdropClose } from "./backdrop.ts";
 import { InstructionsDialog } from "./InstructionsDialog.tsx";
 import { Markdown } from "./markdown.tsx";
 import { ProviderSettings } from "./ProviderSettings.tsx";
@@ -141,8 +142,9 @@ function AttachmentView({ text, onClose }: { text: string; onClose: () => void }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+  const backdrop = useBackdropClose(onClose);
   return (
-    <div className="attachment-view-backdrop" onClick={onClose}>
+    <div className="attachment-view-backdrop" {...backdrop}>
       <div className="attachment-view" onClick={(e) => e.stopPropagation()}>
         <div className="attachment-view-header">
           <strong>Sent to the model with your message</strong>

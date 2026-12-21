@@ -16,6 +16,7 @@ import {
 } from "../shared/instructions.ts";
 import type { SessionInfo } from "../shared/session.ts";
 import { api } from "./api.ts";
+import { useBackdropClose } from "./backdrop.ts";
 
 /** A colour row being edited: `input` is what the user typed (hexadecimal or rgb), checked by parseColor. */
 type ColorRow = { label: string; input: string };
@@ -111,8 +112,9 @@ export function InstructionsDialog({ info, session, onClose }: Props) {
     }
   };
 
+  const backdrop = useBackdropClose(close);
   return (
-    <div className="attachment-view-backdrop" onClick={close}>
+    <div className="attachment-view-backdrop" {...backdrop}>
       <div className="instructions-dialog" onClick={(e) => e.stopPropagation()}>
         <div className="attachment-view-header">
           <strong>Instructions for the assistant</strong>
@@ -121,7 +123,7 @@ export function InstructionsDialog({ info, session, onClose }: Props) {
               Profile{current !== undefined ? `: ${current.name}` : ""}
             </button>
             <button className={tab === "session" ? "selected" : ""} onClick={() => setTab("session")}>
-              This session{sessionText.trim() !== "" ? " •" : ""}
+              This session{sessionText.trim() !== "" ? " (in use)" : ""}
             </button>
           </div>
           <button onClick={close}>Close</button>
