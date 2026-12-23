@@ -3,8 +3,9 @@
 import type { WebSocket } from "ws";
 import type { ApiEvent, ApiMethod, ApiMethods, ApiResponse, ProviderInput, Sources } from "../shared/api.ts";
 import type { PluginCatalog } from "../shared/plugins.ts";
-import { parseAction } from "../shared/actions.ts";
-import { AppStateStore } from "./appState.ts";
+import { parseAction, type Action, type ActionOutput } from "../shared/actions.ts";
+import { parseDerivedSpec } from "../shared/derived.ts";
+import { AppStateStore, type ChangeSource } from "./appState.ts";
 import { parseCatalog } from "./assistant/catalog.ts";
 import type { ChartContext } from "./assistant/chartSpec.ts";
 import { ToolError } from "./assistant/errors.ts";
@@ -14,7 +15,7 @@ import type { HybridHandler } from "./hybridHandler.ts";
 import { ProviderStore, type ProviderProfiles } from "./llm/settings.ts";
 import type { FetchFn } from "./llm/types.ts";
 import { SessionManager, type SessionDialogs } from "./session.ts";
-import type { SourceRegistry } from "./sources.ts";
+import { isDateType, isMeasureType, type SourceRegistry } from "./sources.ts";
 import { InstructionsStore } from "./instructions.ts";
 import { UiPrefsStore } from "./uiPrefs.ts";
 
@@ -78,6 +79,11 @@ function stringParam(params: Record<string, unknown>, key: string): string {
   return v;
 }
 
+const tableParam = stringParam;
+/** Values listed in the forms of the derived tables. */
+const FORM_VALUES = 200;
+const FORM_VALUES_TIMEOUT_MS = 15_000;
+
 export class ApiServer {
   private readonly clients = new Set<WebSocket>();
   private readonly handlers: Handlers;
@@ -91,6 +97,8 @@ export class ApiServer {
   private plugins: PluginCatalog | undefined;
   private readonly uiPrefs: UiPrefsStore;
   private readonly instructions: InstructionsStore;
+  /** Makes the current source registry follow the derived tables of the state. */
+  private readonly syncDerived: () => void;
 
   constructor(backend: ApiBackend) {
     this.llm = new ProviderStore(backend.llmFetch, backend.initialProvider, backend.providerProfiles);
@@ -100,11 +108,24 @@ export class ApiServer {
     this.state = new AppStateStore(
       () => backend.sources().tables(),
       (data) => {
+        this.syncDerived();
         this.broadcast({ event: "state", data });
         this.broadcast({ event: "history", data: this.state.history() });
         this.session.stateChanged();
       },
     );
+    this.syncDerived = () => {
+      const registry = backend.sources();
+      registry.onDerivedChange = () => {
+        if (backend.sources() === registry) this.broadcast({ event: "sources", data: sources() });
+      };
+      registry.setDerived(this.state.get().derived);
+    };
+    /** The parameters are checked against the tables first: the state only takes derived tables that can be made. */
+    const dispatchDerived = async (action: Action, source: ChangeSource): Promise<ActionOutput> => {
+      if (action.type === "add_derived" || action.type === "update_derived") await backend.sources().checkDerived(action.spec);
+      return this.state.dispatch(action, source);
+    };
     const openFolder = async (name: string) => {
       const result = await backend.sources().openFolder(name);
       this.broadcast({ event: "sources", data: sources() });
@@ -115,6 +136,7 @@ export class ApiServer {
       openFolder,
       state: () => this.state.get(),
       dispatch: (action) => this.state.dispatch(action, this.assistant.changeSource()),
+      dispatchDerived: (action) => dispatchDerived(action, this.assistant.changeSource()),
       chartContext: (table) => chartContext(backend.sources(), backend.handler(), table, this.plugins),
       plugins: () => this.plugins,
       instructions: () => ({ profile: this.instructions.active(), session: this.session.currentInstructions() }),
@@ -126,6 +148,7 @@ export class ApiServer {
       sources: backend.sources,
       switchRoot: async (root) => {
         await backend.switchRoot(root);
+        this.syncDerived();
         this.broadcast({ event: "sources", data: sources() });
       },
       openFolder,
@@ -145,12 +168,30 @@ export class ApiServer {
       chooseDataRoot: async () => {
         if (backend.chooseDataRoot === undefined) throw new Error("the data root cannot be changed here");
         const changed = await backend.chooseDataRoot();
+        this.syncDerived();
         // charts keep their table name: they show "Unknown table" until a folder providing it is opened
         if (changed) this.broadcast({ event: "sources", data: sources() });
         return changed;
       },
       getState: () => Promise.resolve(this.state.get()),
-      dispatch: (p) => Promise.resolve(this.dispatch(p.action, typeof p.group === "string" && p.group.length <= 40 ? p.group : undefined)),
+      getTableColumns: async (p) =>
+        (await backend.sources().schema(tableParam(p, "table"))).map((c) => ({ ...c, role: isMeasureType(c.type) ? "measure" : isDateType(c.type) ? "date" : "dimension" })),
+      getColumnValues: async (p) => {
+        const where = parseDerivedSpec({ kind: "duration_curve", table: "-", measure: "-", filter: p.where }).filter;
+        const equal = where.flatMap((f) => (f.op === "==" && f.value !== undefined && !Array.isArray(f.value) ? [{ column: f.column, value: f.value }] : []));
+        const { values } = await backend.sources().distinctValues(tableParam(p, "table"), stringParam(p, "column"), equal, FORM_VALUES, FORM_VALUES_TIMEOUT_MS);
+        return values.filter((v) => v !== null).map((v) => (typeof v === "string" ? v : JSON.stringify(v)));
+      },
+      suggestJoinKeys: (p) => {
+        const { filter } = parseDerivedSpec({ kind: "duration_curve", table: "-", measure: "-", filter: p.filter });
+        return backend.sources().suggestJoinKeys(tableParam(p, "table"), tableParam(p, "other"), filter);
+      },
+      derivedWarnings: (p) => backend.sources().derivedWarnings(parseDerivedSpec(p.spec)),
+      dispatch: (p) => {
+        const type = (p.action as { type?: unknown } | null)?.type;
+        if (type === "add_derived" || type === "update_derived") return dispatchDerived(parseAction(p.action), { kind: "ui" });
+        return Promise.resolve(this.dispatch(p.action, typeof p.group === "string" && p.group.length <= 40 ? p.group : undefined));
+      },
       getHistory: () => Promise.resolve(this.state.history()),
       undo: () =>
         this.history(() => {

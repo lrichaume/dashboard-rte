@@ -6,7 +6,9 @@
 // View names are safe identifiers ([a-z0-9_]); Perspective exposes them as `memory.<name>`.
 import { readdirSync, realpathSync, type Dirent } from "node:fs";
 import path from "node:path";
-import type { CombinedInfo, FolderInfo, Sources } from "../shared/api.ts";
+import type { CombinedInfo, DerivedInfo, FolderInfo, Sources } from "../shared/api.ts";
+import { DERIVED_PREFIX, DerivedError, derivedSources, derivedTableName, type DerivedSpec, type DerivedTable } from "../shared/derived.ts";
+import { commonDimensions, derivedSql, equalities, readableSource, type Column, type Schemas } from "./derived.ts";
 import type { Json } from "@duckdb/node-api";
 import { sqlIdent, sqlString, type NodeApiConnection } from "./duckdb.ts";
 
@@ -50,6 +52,12 @@ function dataFiles(dir: string): Dirent[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** A derived table in DuckDB. `key`: its parameters and the content of its sources; it is rebuilt when they change. */
+type DerivedEntry = { info: DerivedInfo; spec: DerivedSpec; key: string; relation?: "VIEW" | "TABLE"; build: Promise<void>; conn?: NodeApiConnection; readable?: string };
+
+/** Checks of a join before it is made (counts under its filters): beyond this, no suggestion nor warning. */
+const DERIVED_CHECK_TIMEOUT_MS = 10_000;
+
 export class SourceRegistry {
   readonly root: string;
   private readonly conn: NodeApiConnection;
@@ -59,6 +67,15 @@ export class SourceRegistry {
   private readonly ranges = new Map<string, Promise<Record<string, DateRange>>>();
   /** DDL statements are serialized: two concurrent openFolder calls would race on the combined views. */
   private queue: Promise<unknown> = Promise.resolve();
+
+  private derivedWanted: DerivedTable[] = [];
+  private readonly derived = new Map<string, DerivedEntry>();
+  /** One derived table is computed at a time (each one uses all the cores). */
+  private derivedQueue: Promise<unknown> = Promise.resolve();
+  private derivedVersion = 0;
+  private closed = false;
+  /** Called when the state of a derived table changes (computing, ready, error). */
+  onDerivedChange: () => void = () => undefined;
 
   private readonly connect: () => Promise<NodeApiConnection>;
 
@@ -106,8 +123,8 @@ export class SourceRegistry {
     limit: number,
     timeoutMs: number,
   ): Promise<{ values: Json[]; truncated: boolean; total: number }> {
-    const view = this.viewOf(table);
-    const columns = await this.schema(table);
+    const source = this.readable(table);
+    const columns = (await this.schema(table)).filter((c) => !this.computedColumns(table).has(c.name));
     const typeOf = (name: string) => {
       const col = columns.find((c) => c.name === name);
       if (col === undefined) throw new Error(`column "${name}" does not exist in ${table} (columns: ${columns.map((c) => c.name).join(", ")})`);
@@ -121,7 +138,7 @@ export class SourceRegistry {
     });
     // the number of distinct values comes with them (window over the distinct values: one read of the data)
     const sql =
-      `SELECT v, count(*) OVER () AS total FROM (SELECT DISTINCT ${sqlIdent(column)} AS v FROM ${sqlIdent(view)}` +
+      `SELECT v, count(*) OVER () AS total FROM (SELECT DISTINCT ${sqlIdent(column)} AS v FROM ${source}` +
       (conditions.length > 0 ? ` WHERE ${conditions.join(" AND ")}` : "") +
       `) ORDER BY 1 NULLS LAST LIMIT ${limit}`;
     const rows = await this.read((c) => c.rows(sql, where.map((w) => String(w.value))), timeoutMs);
@@ -142,11 +159,11 @@ export class SourceRegistry {
     timeoutMs: number,
     samplePercent?: number,
   ): Promise<{ counts: Record<string, number>; rows: number }> {
-    const view = this.viewOf(table);
+    const view = this.readable(table);
     const conditions = where.map((w) => `CAST(${sqlIdent(w.column)} AS VARCHAR) IN (${w.values.map(() => "?").join(", ")})`);
     // samplePercent: a sample of the row groups (a very large table; files are often sorted, so the first rows
     // would hold one place only): counts are then lower bounds
-    const source = samplePercent === undefined ? sqlIdent(view) : `(SELECT * FROM ${sqlIdent(view)} TABLESAMPLE ${Number(samplePercent)}% (system))`;
+    const source = samplePercent === undefined ? view : `(SELECT * FROM ${view} TABLESAMPLE ${Number(samplePercent)}% (system))`;
     const sql =
       `SELECT ${[...columns.map((c, i) => `count(DISTINCT ${sqlIdent(c)}) AS c${i}`), "count(*) AS n"].join(", ")} FROM ${source}` +
       (conditions.length > 0 ? ` WHERE ${conditions.join(" AND ")}` : "");
@@ -178,6 +195,9 @@ export class SourceRegistry {
    * file is open; a combined table merges the ranges of its files.
    */
   async dateRanges(table: string): Promise<Record<string, DateRange>> {
+    const spec = this.derivedOf(table)?.spec;
+    // a join has the dates of its first table (its own could depend on measure values); the others have no date
+    if (spec !== undefined) return spec.kind === "join" ? this.dateRanges(spec.table) : {};
     const view = this.viewOf(table);
     // a combined table: the files of the same name in the opened folders (its label is that name)
     const combined = this.combined.find((c) => c.table === table);
@@ -234,6 +254,8 @@ export class SourceRegistry {
 
   /** DuckDB view of an exposed Perspective table (`memory.<view>`); throws if it is not exposed. */
   private viewOf(table: string): string {
+    const derived = this.derivedOf(table);
+    if (derived !== undefined && derived.info.status !== "ready") throw new Error(`table "${table}" is not available: ${derived.info.error ?? "it is being computed"}`);
     if (!this.tables().has(table)) throw new Error(`table "${table}" does not exist (is its folder open? see list_sources)`);
     return table.slice(PERSPECTIVE_SCHEMA.length);
   }
@@ -252,6 +274,7 @@ export class SourceRegistry {
       available: this.available(),
       folders: this.folders.map((f) => this.folderInfo(f)),
       combined: this.combined,
+      derived: this.derivedWanted.flatMap((d) => this.derived.get(d.id)?.info ?? []),
     };
   }
 
@@ -262,7 +285,7 @@ export class SourceRegistry {
       const existing = this.folders.find((f) => f.name === name);
       if (existing) return this.folderInfo(existing);
 
-      const folder: OpenFolder = { name, id: unique(identPart(name), new Set(this.folders.map((f) => f.id))), files: [] };
+      const folder: OpenFolder = { name, id: unique(identPart(name), new Set([COMBINED_PREFIX, DERIVED_PREFIX, ...this.folders.map((f) => f.id)])), files: [] };
       const views = new Set<string>();
       try {
         for (const entry of dataFiles(dir)) {
@@ -279,6 +302,7 @@ export class SourceRegistry {
       }
       this.folders.push(folder);
       await this.rebuildCombined();
+      this.refreshDerived();
       return this.folderInfo(folder);
     });
   }
@@ -294,16 +318,225 @@ export class SourceRegistry {
         await this.conn.run(`DROP VIEW IF EXISTS ${sqlIdent(f.view)}`);
         this.ranges.delete(f.view);
       }
+      this.refreshDerived();
       return null;
     });
   }
 
-  /** Names of all the tables exposed to Perspective (per file and combined). */
-  tables(): Set<string> {
+  /** Names of the tables of the data files (per file and combined). */
+  dataTables(): Set<string> {
     return new Set([
       ...this.folders.flatMap((f) => f.files.map((x) => perspectiveTable(x.view))),
       ...this.combined.map((c) => c.table),
     ]);
+  }
+
+  /** Names of all the tables exposed to Perspective (per file, combined, and the derived ones without error). */
+  tables(): Set<string> {
+    const tables = this.dataTables();
+    for (const d of this.derived.values()) if (d.info.status !== "error") tables.add(d.info.table);
+    return tables;
+  }
+
+  // --- derived tables (state.derived): created, rebuilt and dropped to follow the state and the open folders
+
+  /** The derived tables the state holds now. Returns at once: they are computed one after the other. */
+  setDerived(tables: DerivedTable[]) {
+    if (tables === this.derivedWanted) return;
+    this.derivedWanted = tables;
+    this.refreshDerived();
+  }
+
+  /** Resolves when the derived table is ready; rejects with its error. */
+  async derivedReady(id: string): Promise<void> {
+    await this.derived.get(id)?.build;
+    const info = this.derived.get(id)?.info;
+    if (info?.status !== "ready") throw new Error(info?.error ?? "the derived table was removed");
+  }
+
+  /** Stops the running computation (data root change, shutdown). */
+  async close() {
+    this.closed = true;
+    for (const d of this.derived.values()) d.conn?.interrupt();
+    await this.derivedQueue;
+  }
+
+  /** Checks parameters against the open tables, without computing anything. Throws a DerivedError. */
+  async checkDerived(spec: DerivedSpec): Promise<void> {
+    const { sql } = derivedSql(spec, await this.derivedSchemas(spec));
+    await this.read((c) => c.rows(`DESCRIBE ${sql}`), DESCRIBE_TIMEOUT_MS);
+  }
+
+  /** Common columns with several values in `other` under the filter: the keys a join needs. Null: too long to say. */
+  async suggestJoinKeys(table: string, other: string, filter: Extract<DerivedSpec, { kind: "join" }>["filter"]): Promise<string[] | null> {
+    const [a, b] = [await this.schema(table), await this.schema(other)];
+    const common = commonDimensions(a, b, table);
+    try {
+      const { counts } = await this.distinctCounts(other, common.map((c) => c.name), equalities(filter, b), DERIVED_CHECK_TIMEOUT_MS);
+      return common.map((c) => c.name).filter((c) => counts[c] > 1);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * What the user (or the LLM) should know about the parameters: cases mixed together, keys that do not match. Based
+   * on dimension columns and dimension filters only: nothing here depends on a measure value. Never throws.
+   */
+  async derivedWarnings(spec: DerivedSpec): Promise<string[]> {
+    const out: string[] = [];
+    const quoted = (names: [string, number][]) => names.map(([c, n]) => `"${c}" (${n} values)`).join(", ");
+    try {
+      const source = spec.kind === "join" ? spec.other : spec.table;
+      const columns = await this.schema(source);
+      const where = equalities(spec.filter, columns);
+      const used = new Set(spec.kind === "join" ? ["simu", ...spec.on] : ["simu", ...spec.series, ...(spec.kind === "episodes" ? spec.runs : [])]);
+      const candidates = columns.filter((c) => !isMeasureType(c.type) && !isDateType(c.type) && !used.has(c.name)).map((c) => c.name);
+      const { counts, rows } = await this.distinctCounts(source, candidates, where, DERIVED_CHECK_TIMEOUT_MS);
+      if (rows === 0) return [`no row of ${source} matches the filter: check its values`];
+      const mixed = Object.entries(counts).filter(([, n]) => n > 1);
+      if (spec.kind === "join") {
+        const own = new Set((await this.schema(spec.table)).map((c) => c.name));
+        const keys = mixed.filter(([c]) => own.has(c));
+        const others = mixed.filter(([c]) => !own.has(c));
+        if (keys.length > 0)
+          out.push(`${quoted(keys)}: also in ${spec.table}, but not in the join columns: the ${spec.aggregate} mixes these values, and every row gets the same one. Join on it (e.g. scenarios), or filter one value.`);
+        if (others.length > 0) out.push(`the ${spec.aggregate} mixes several values of ${quoted(others)} of ${spec.other}: filter one value if they are different cases.`);
+        const dates = columns.filter((c) => isDateType(c.type) && !spec.on.includes(c.name) && own.has(c.name)).map((c) => c.name);
+        if (dates.length > 0) out.push(`the join does not use the date ${dates.map((d) => `"${d}"`).join(", ")}: all the time steps of ${spec.other} are aggregated together.`);
+        out.push(...(await this.timeStepWarning(spec.table, spec.other, columns.filter((c) => isDateType(c.type) && spec.on.includes(c.name)).map((c) => c.name), where)));
+      } else if (mixed.length > 0)
+        out.push(
+          spec.kind === "duration_curve"
+            ? `the rows of ${quoted(mixed)} are ${spec.averagePer === null ? "sorted together in one curve" : "averaged before the sort"}: right for scenarios, not for different cases (places, technologies, statistics): filter one value or add the column to the series.`
+            : `several values of ${quoted(mixed)} are taken as one history: put the scenarios in "runs", and filter one value (or add a series) for different cases (places, technologies).`,
+        );
+    } catch {
+      // too long to check, or a table closed meanwhile: no warning
+    }
+    return out;
+  }
+
+  /** The date of the join has other time steps in the two tables (e.g. a daily and an hourly table). */
+  private async timeStepWarning(table: string, other: string, dates: string[], where: { column: string; values: (string | number | boolean)[] }[]): Promise<string[]> {
+    if (dates.length === 0) return [];
+    try {
+      const [a, b] = await Promise.all([this.distinctCounts(table, dates, [], DERIVED_CHECK_TIMEOUT_MS), this.distinctCounts(other, dates, where, DERIVED_CHECK_TIMEOUT_MS)]);
+      return dates
+        .filter((d) => Math.max(a.counts[d], b.counts[d]) >= 2 * Math.min(a.counts[d], b.counts[d]))
+        .map((d) => `"${d}" has ${a.counts[d]} different dates in ${table} and ${b.counts[d]} in ${other}: different time steps or periods, so only the dates they share are joined.`);
+    } catch {
+      return [];
+    }
+  }
+
+  private derivedOf(table: string): DerivedEntry | undefined {
+    for (const d of this.derived.values()) if (d.info.table === table) return d;
+    return undefined;
+  }
+
+  /** Columns of a derived table that depend on measure values without being measures (added by a join). */
+  computedColumns(table: string): Set<string> {
+    const spec = this.derivedOf(table)?.spec;
+    return new Set(spec?.kind === "join" ? [spec.as] : []);
+  }
+
+  /** What the reads whose result goes to the LLM read for a table: see readableSource (derived.ts). */
+  private readable(table: string): string {
+    const view = this.viewOf(table);
+    return this.derivedOf(table)?.readable ?? sqlIdent(view);
+  }
+
+  private async derivedSchemas(spec: DerivedSpec): Promise<Schemas> {
+    const data = this.dataTables();
+    const columns = new Map<string, Column[]>();
+    for (const t of new Set(derivedSources(spec))) {
+      if (!data.has(t)) throw new DerivedError(t.startsWith(`${PERSPECTIVE_SCHEMA}${DERIVED_PREFIX}__`) ? `a derived table cannot be computed from another one (${t})` : `table "${t}" is not open`);
+      columns.set(t, await this.schema(t));
+    }
+    const folderOf = (t: string) => this.folders.find((f) => f.files.some((x) => perspectiveTable(x.view) === t))?.name;
+    return {
+      columns: (t) => columns.get(t) ?? [],
+      view: (t) => t.slice(PERSPECTIVE_SCHEMA.length),
+      group: (t) => folderOf(t) ?? COMBINED_PREFIX,
+    };
+  }
+
+  /** The content of a source as far as derived tables are concerned: closed, open, or its list of simus. */
+  private sourceKey(table: string): string {
+    const c = this.combined.find((x) => x.table === table);
+    return c !== undefined ? c.simus.join("|") : this.dataTables().has(table) ? "open" : "closed";
+  }
+
+  private refreshDerived() {
+    const wanted = new Set(this.derivedWanted.map((d) => d.id));
+    let changed = false;
+    for (const [id, entry] of this.derived)
+      if (!wanted.has(id)) {
+        changed = true;
+        this.derived.delete(id);
+        entry.conn?.interrupt();
+        void this.enqueueDerived(() => this.dropDerived(id, entry));
+      }
+    for (const { id, name, spec } of this.derivedWanted) {
+      const old = this.derived.get(id);
+      const key = JSON.stringify([spec, derivedSources(spec).map((t) => this.sourceKey(t))]);
+      if (old?.key === key) {
+        if (old.info.name !== name) {
+          old.info = { ...old.info, name };
+          changed = true;
+        }
+        continue;
+      }
+      changed = true;
+      old?.conn?.interrupt();
+      const entry: DerivedEntry = { info: { id, table: derivedTableName(id), name, kind: spec.kind, status: "computing", version: ++this.derivedVersion }, spec, key, build: Promise.resolve() };
+      this.derived.set(id, entry);
+      entry.build = this.enqueueDerived(async () => {
+        if (old !== undefined) await this.dropDerived(id, old);
+        if (this.derived.get(id) === entry) await this.buildDerived(id, entry);
+      });
+    }
+    if (changed) this.onDerivedChange();
+  }
+
+  private enqueueDerived(fn: () => Promise<void>): Promise<void> {
+    const run = this.derivedQueue.then(() => (this.closed ? undefined : fn())).catch((e: unknown) => console.error("[backend] derived table:", e));
+    this.derivedQueue = run;
+    return run;
+  }
+
+  private async dropDerived(id: string, entry: DerivedEntry) {
+    if (entry.relation === undefined) return;
+    const { relation } = entry;
+    entry.relation = undefined;
+    const c = await this.connect();
+    try {
+      await c.run(`DROP ${relation} IF EXISTS ${sqlIdent(`${DERIVED_PREFIX}__${id}`)}`);
+    } finally {
+      c.close();
+    }
+  }
+
+  private async buildDerived(id: string, entry: DerivedEntry) {
+    const c = await this.connect();
+    entry.conn = c;
+    try {
+      const schemas = await this.derivedSchemas(entry.spec);
+      const { sql, stored } = derivedSql(entry.spec, schemas);
+      const relation = stored ? "TABLE" : "VIEW";
+      if (this.derived.get(id) !== entry || this.closed) return;
+      await c.run(`CREATE ${relation} ${sqlIdent(`${DERIVED_PREFIX}__${id}`)} AS ${sql}`);
+      entry.relation = relation;
+      entry.readable = readableSource(entry.spec, schemas);
+      entry.info = { ...entry.info, status: "ready" };
+    } catch (e) {
+      entry.info = { ...entry.info, status: "error", error: e instanceof Error ? e.message.split("\n")[0] : String(e) };
+    } finally {
+      entry.conn = undefined;
+      c.close();
+    }
+    if (this.derived.get(id) === entry) this.onDerivedChange();
   }
 
   private serialize<T>(fn: () => Promise<T>): Promise<T> {

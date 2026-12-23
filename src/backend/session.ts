@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile, realpath, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { derivedTableName, type DerivedTable } from "../shared/derived.ts";
 import { parseSessionInstructions } from "../shared/instructions.ts";
 import type { OpenSessionReport, SessionInfo } from "../shared/session.ts";
 import { MAX_DESCRIPTION, MAX_SESSION_BYTES, parseSessionFile, SESSION_EXTENSION, SessionError, serializeSession } from "../shared/session.ts";
@@ -38,9 +39,9 @@ export type SessionHost = {
 const newId = () => randomUUID().slice(0, 8);
 const EXT = `.${SESSION_EXTENSION}`;
 
-/** What "unsaved changes" compares: the tabs, without the revisions (a viewer rebuild is not a change). */
-function snapshot(tabs: Tab[]): string {
-  return JSON.stringify(tabs, (key, value: unknown) => (key === "revision" ? undefined : value));
+/** What "unsaved changes" compares: the tabs and derived tables, without the revisions (a viewer rebuild is not a change). */
+function snapshot(tabs: Tab[], derived: DerivedTable[]): string {
+  return JSON.stringify([tabs, derived], (key, value: unknown) => (key === "revision" ? undefined : value));
 }
 
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -73,6 +74,7 @@ export class SessionManager {
   private file: string | null = null;
   /** Tabs as saved or opened (reference of the unsaved-changes check), and the description saved with them. */
   private savedTabs: Tab[] = [];
+  private savedDerived: DerivedTable[] = [];
   private savedDescription = "";
   private savedInstructions = "";
   private lastSent = "";
@@ -84,11 +86,12 @@ export class SessionManager {
   }
 
   dirty(): boolean {
-    return this.description !== this.savedDescription || this.instructions !== this.savedInstructions || snapshot(this.host.state.get().tabs) !== snapshot(this.savedTabs);
+    return this.description !== this.savedDescription || this.instructions !== this.savedInstructions || snapshot(this.host.state.get().tabs, this.host.state.get().derived) !== snapshot(this.savedTabs, this.savedDerived);
   }
 
   private markSaved(state: AppState) {
     this.savedTabs = structuredClone(state.tabs);
+    this.savedDerived = state.derived;
     this.savedDescription = this.description;
     this.savedInstructions = this.instructions;
   }
@@ -234,7 +237,8 @@ export class SessionManager {
       const parse = (sql: string) => sources.parseSql(sql);
       const checkBlock = async (block: Block, tab: string): Promise<Block> => {
         if (block.kind !== "chart" || block.config.expressions === undefined) return block;
-        const columns = tables.has(block.table) ? (await sources.schema(block.table)).map((c) => c.name) : undefined;
+        // a derived table is not computed yet: only the form of its charts' expressions is checked
+        const columns = tables.has(block.table) && !loaded.state.derived.some((d) => derivedTableName(d.id) === block.table) ? (await sources.schema(block.table)).map((c) => c.name) : undefined;
         const { expressions, removed } = await checkSessionExpressions(block.config.expressions, columns, parse);
         for (const r of removed) removedExpressions.push({ tab, ...r });
         const config = { ...block.config, expressions };

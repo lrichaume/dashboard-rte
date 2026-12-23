@@ -10,7 +10,7 @@
 // re-check on every Perspective update.
 import { wasmModule, type VirtualServerHandler } from "@perspective-dev/client";
 import { DuckDBHandler } from "@perspective-dev/client/virtual_servers/duckdb";
-import { sqlIdent, type NodeApiConnection } from "./duckdb.ts";
+import { QUANTILE_AGGREGATES, sqlIdent, type NodeApiConnection } from "./duckdb.ts";
 
 type SqlBuilder = InstanceType<typeof wasmModule.GenericSQLVirtualServerModel>;
 type Internals = { sqlBuilder: SqlBuilder };
@@ -172,7 +172,13 @@ export class HybridHandler implements VirtualServerHandler {
     return p;
   }
 
-  getFeatures() { return this.tables.getFeatures(); }
+  /** DuckDBHandler's features, plus the quantile aggregates on numbers (macros: see duckdb.ts). */
+  getFeatures() {
+    const features = this.tables.getFeatures();
+    const quantiles = ["median", ...Object.keys(QUANTILE_AGGREGATES)];
+    const { integer = [], float = [] } = features.aggregates ?? {};
+    return { ...features, aggregates: { ...features.aggregates, integer: [...integer, ...quantiles], float: [...float, ...quantiles] } };
+  }
   getHostedTables() { return this.tables.getHostedTables(); }
   // the virtual server also calls these with a view id (schema of a view): its temporary relation only
   // exists on the view's connection

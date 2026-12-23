@@ -4,6 +4,7 @@
 // A session file may come from someone else: parseSessionFile checks it entirely (shape, limits) and rebuilds
 // the state from the checked values only, with new identifiers. The backend then checks the SQL expressions.
 import { ActionError, viewerConfig } from "./actions.ts";
+import { DerivedError, MAX_DERIVED, parseDerivedTable, type DerivedTable } from "./derived.ts";
 import { parseSessionInstructions } from "./instructions.ts";
 import { parseSeriesColors, SeriesColorsError } from "./seriesColors.ts";
 import { initialState, isTextRow, LAYOUT, MAX_TEXT, STATE_VERSION, type AppState, type Block, type Row, type Tab } from "./state.ts";
@@ -33,7 +34,8 @@ export type SessionFile = {
   appVersion: string;
   /** Simulation folders opened when the session was saved (subfolders of the data root), in opening order. */
   folders: string[];
-  state: Pick<AppState, "tabs" | "activeTabId">;
+  /** `derived`: absent before 0.5.0 (none). */
+  state: Pick<AppState, "tabs" | "activeTabId"> & { derived?: DerivedTable[] };
 };
 
 /** A checked session, ready to be applied. */
@@ -83,7 +85,7 @@ export function serializeSession(meta: { name: string; description: string; inst
     savedAt: new Date().toISOString(),
     appVersion: meta.appVersion,
     folders,
-    state: { tabs: state.tabs, activeTabId: state.activeTabId },
+    state: { tabs: state.tabs, activeTabId: state.activeTabId, ...(state.derived.length === 0 ? {} : { derived: state.derived }) },
   };
   return JSON.stringify(file, null, 2) + "\n";
 }
@@ -182,5 +184,19 @@ export function parseSessionFile(text: string, newId: () => string): LoadedSessi
     if (t.id !== undefined && t.id === st.activeTabId) activeTabId = tab.id;
     return tab;
   });
-  return { name, description, instructions, savedAt, folders, state: { ...initialState(), version: STATE_VERSION, tabs, activeTabId: activeTabId ?? tabs[0]?.id ?? null } };
+  const derived: DerivedTable[] = [];
+  if (st.derived !== undefined) {
+    if (!Array.isArray(st.derived) || st.derived.length > MAX_DERIVED) fail("state.derived", `must be a list of at most ${MAX_DERIVED} derived tables`);
+    for (const [i, raw] of st.derived.entries()) {
+      let d;
+      try {
+        d = parseDerivedTable(raw);
+      } catch (e) {
+        fail(`state.derived[${i}]`, e instanceof DerivedError ? e.message : "invalid");
+      }
+      if (derived.some((x) => x.id === d.id || x.name.toLowerCase() === d.name.toLowerCase())) fail(`state.derived[${i}]`, "duplicate derived table");
+      derived.push(d);
+    }
+  }
+  return { name, description, instructions, savedAt, folders, state: { ...initialState(), version: STATE_VERSION, tabs, activeTabId: activeTabId ?? tabs[0]?.id ?? null, derived } };
 }

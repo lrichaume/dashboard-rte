@@ -9,6 +9,8 @@ import type { PluginCatalog } from "../../shared/plugins.ts";
 import { parseColor } from "../../shared/instructions.ts";
 import { parseColorMap, SeriesColorsError } from "../../shared/seriesColors.ts";
 import type { UserInstructions } from "./prompt.ts";
+import { DEFAULT_POINTS, DERIVED_FILTER_OPS, DERIVED_KIND_LABELS, isCombinedTable, JOIN_AGGREGATES, parseDerivedSpec, POINTS_RANGE, withSimu, type DerivedSpec } from "../../shared/derived.ts";
+import { QUANTILE_AGGREGATES } from "../duckdb.ts";
 import { LAYOUT, MAX_TEXT, type AppState, type Block, type ChartBlock } from "../../shared/state.ts";
 import type { ToolDefinition } from "../llm/types.ts";
 import { isMeasureType, type DateRange, type SourceRegistry } from "../sources.ts";
@@ -26,6 +28,8 @@ export type ToolHost = {
   state: () => AppState;
   /** Applies a state action, like the UI does; throws an Error with a readable message if it is refused. */
   dispatch: (action: Action) => ActionOutput;
+  /** Same, for the actions on derived tables (their parameters are first checked against the tables). */
+  dispatchDerived: (action: Action) => Promise<ActionOutput>;
   /** What the chart checks need about a table (schema and virtual server features, dry run). */
   chartContext: (table: string) => Promise<ChartContext>;
   /** Plugin catalog sent by the UI (undefined until a UI has connected). */
@@ -78,13 +82,20 @@ async function withPeriods(host: ToolHost, tables: { table: string; file?: strin
   );
 }
 
+/** Parameters of a derived table, for the model. */
+function derivedSummary(host: ToolHost, id: string): Record<string, unknown> {
+  const spec = host.state().derived.find((d) => d.id === id)?.spec;
+  return spec === undefined ? {} : { ...spec, kind: DERIVED_KIND_LABELS[spec.kind].toLowerCase() };
+}
+
 const listSources: Tool = {
   definition: {
     name: "list_sources",
     description:
       "Lists the simulation folders that can be opened, the opened ones with their tables (one per data file), and the " +
       'combined tables ("all__<view>"): the same view type across all opened folders, with an extra "simu" column holding the folder name. ' +
-      "Use a combined table only to compare simulations in one chart; a chart about one simulation uses that folder's own table.",
+      "Use a combined table only to compare simulations in one chart; a chart about one simulation uses that folder's own table. " +
+      "Also the derived tables made before (joins, duration curves, episodes) with their parameters.",
     parameters: object({}),
   },
   run: async (_input, host) => {
@@ -93,6 +104,7 @@ const listSources: Tool = {
       available_folders: s.available,
       open_folders: await Promise.all(s.folders.map(async (f) => ({ folder: f.name, tables: await withPeriods(host, f.tables.map((t) => ({ table: t.table, file: t.file }))) }))),
       combined_tables: s.combined.map((c) => ({ table: c.table, view_type: c.label, simus: c.simus })),
+      ...(s.derived.length === 0 ? {} : { derived_tables: s.derived.map((d) => ({ table: d.table, name: d.name, ...derivedSummary(host, d.id), ...(d.status === "ready" ? {} : { status: d.error ?? d.status }) })) }),
     };
   },
 };
@@ -396,9 +408,10 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
     const expressions = (typeof config.expressions === "object" && config.expressions !== null ? config.expressions : {}) as Record<string, unknown>;
     for (const name of [...used, ...list("columns").map(String)])
       if (typeof expressions[name] === "string") for (const c of inTable) if (mentions(expressions[name], c)) used.add(c);
+    const computed = host.sources().computedColumns(table);
     // dates are a time axis, not different cases: summing over them is a total over the period
     const isTime = (type: string) => /^(DATE|TIME)/i.test(type);
-    const candidates = schema.filter((c) => !isMeasureType(c.type) && !isTime(c.type) && !used.has(c.name) && !single.has(c.name)).map((c) => c.name);
+    const candidates = schema.filter((c) => !isMeasureType(c.type) && !isTime(c.type) && !used.has(c.name) && !single.has(c.name) && !computed.has(c.name)).map((c) => c.name);
     // a very large table (billions of rows) is not counted in time: then a sample of it, which still shows a
     // column with several values (seen on 10/12: countries mixed, no warning on a 7-billion-row table)
     let sampled = false;
@@ -426,12 +439,12 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
     // right fix for a mistake and undoes it); with several, the others are other cases (places, technologies,
     // statistics) averaged together, which an average hid before (seen on 10/12: profiles of all countries)
     const averages = (c: string) =>
-      ["avg", "mean"].includes(String(aggregates[c])) ||
+      ["avg", "mean", "median", ...Object.keys(QUANTILE_AGGREGATES)].includes(String(aggregates[c])) ||
       (aggregates[c] === "sum" && typeof expressions[c] === "string" && /\/\s*\(?\s*\d/.test(expressions[c]));
     if (list("columns").length > 0 && list("columns").map(String).every(averages)) {
       if (mixed.length < 2) return undefined;
       return (
-        `each point of this chart averages over ${mixed.map(([c, n]) => `"${c}" (${n} values)`).join(", ")}. ` +
+        `each point of this chart averages (or takes a quantile) over ${mixed.map(([c, n]) => `"${c}" (${n} values)`).join(", ")}. ` +
         "Averaging over the scenarios is right, but averaging over other cases (places, technologies, statistics...) mixes them: " +
         "for each of these columns that does not hold scenarios, filter one value (see distinct_values) or add it to group_by or split_by, with update_chart. " +
         "Tell the user what the chart shows."
@@ -793,7 +806,158 @@ const resizeBlock: Tool = {
   },
 };
 
-export const WRITE_TOOLS: Tool[] = [createTab, renameTab, selectTab, removeTab, addChart, updateChart, addText, updateText, removeBlock, moveBlock, resizeBlock];
+// --- derived tables: the model gives parameters, the backend writes the SQL (backend/derived.ts)
+
+const filterParam = (table: string) => ({
+  type: "array",
+  description: `Conditions on the columns of ${table}, all required (AND), e.g. [{"column": "metric_id", "op": "==", "value": "LOAD"}]. Dates as "YYYY-MM-DD" or "YYYY-MM-DD HH:MM".`,
+  items: object({ column: { type: "string" }, op: { type: "string", enum: DERIVED_FILTER_OPS }, value: { description: 'A list for "in" / "not in"; omitted for "is null".' } }, ["column", "op"]),
+});
+const columnList = (description: string) => ({ type: "array", items: { type: "string" }, description });
+const nameParam = { type: "string", description: "Readable name, shown to the user in the Sources panel; not the name of another derived table." };
+const replaceParam = { type: "boolean", description: "true: change the derived table that already has this name (e.g. to fix its filter); its charts follow." };
+const sourceParam = { ...tableParam, description: `${tableParam.description} Not a derived table.` };
+
+/** Creates (or replaces) a derived table, waits until it is computed, and describes it to the model. */
+async function makeDerived(input: Record<string, unknown>, raw: Record<string, unknown>, host: ToolHost, use: (spec: DerivedSpec) => string): Promise<unknown> {
+  const name = str(input, "name", 60);
+  const spec = parseDerivedSpec(raw);
+  const existing = host.state().derived.find((d) => d.name.toLowerCase() === name.toLowerCase());
+  if (existing !== undefined && input.replace !== true) throw new ToolError(`a derived table named "${name}" already exists (see list_sources): use it, or choose another name, or give replace: true to change it`);
+  const out = await host.dispatchDerived(existing === undefined ? { type: "add_derived", name, spec } : { type: "update_derived", id: existing.id, name: existing.name, spec });
+  const id = out.derivedId ?? "";
+  try {
+    await host.sources().derivedReady(id);
+  } catch (e) {
+    // a table that cannot be computed is not left behind
+    if (existing === undefined && host.state().derived.some((d) => d.id === id)) await host.dispatchDerived({ type: "remove_derived", id });
+    throw e;
+  }
+  const table = out.table ?? "";
+  const warnings = await host.sources().derivedWarnings(spec);
+  return {
+    table,
+    columns: (await host.sources().schema(table)).map((c) => `${c.name} (${c.type})`),
+    how_to_use: use(spec),
+    ...(warnings.length === 0 ? {} : { warning: warnings.join(" Also: ") }),
+  };
+}
+
+const createJoin: Tool = {
+  definition: {
+    name: "create_join",
+    description:
+      "Makes a derived table that combines two tables of the same simulation: the rows of `table`, with one more column computed from `other` for the same key (e.g. same date and scenario). " +
+      "Use it to show a measure of one table in the situation described by another one. By default only the rows of `table` whose key is found in `other` under its filter are kept: " +
+      'e.g. the flows at the times when a place is in failure: {name: "Flows during failures", table: "memory.simu_1__view_hour_link", other: "memory.simu_1__view_hour_area", ' +
+      'filter: [{column: "metric_id", op: "==", value: "LOLD"}, {column: "metric_location", op: "==", value: "fr_node"}, {column: "metric_value", op: ">", value: 0}], column: "metric_value", aggregate: "max", as: "failure"}. ' +
+      "Then make charts on the returned table, with filters on the columns of `table` as usual. Use tables with the same time step (hourly with hourly).",
+    parameters: object(
+      {
+        name: nameParam,
+        table: { ...sourceParam, description: `The table whose rows are shown. ${sourceParam.description}` },
+        other: { ...sourceParam, description: "The table that gives the condition or the extra column; same folder as `table` (or both combined tables). May be the same table." },
+        on: columnList(
+          "Columns with the same value in both tables. Leave it out: the application takes every common column that has several values in `other` under the filter (the date, the scenario...). If you give it, include the date and the scenario.",
+        ),
+        filter: filterParam("`other`"),
+        column: { type: "string", description: "Column of `other` added to each row." },
+        aggregate: { type: "string", enum: JOIN_AGGREGATES, description: "One value per key when `other` has several rows for it. Default avg." },
+        as: { type: "string", description: 'Name of the added column, e.g. "failure"; not a column of `table`.' },
+        keep: { type: "string", enum: ["matched", "all"], description: '"matched" (default): only the rows of `table` whose key is found in `other` under the filter; "all": every row, the added column being empty when not found.' },
+        replace: replaceParam,
+      },
+      ["name", "table", "other", "filter", "column", "as"],
+    ),
+  },
+  run: async (input, host) => {
+    const raw: Record<string, unknown> = { ...input, kind: "join", on: input.on ?? ["-"] };
+    if (input.on === undefined) {
+      const draft = parseDerivedSpec(raw);
+      if (draft.kind !== "join") throw new ToolError("not a join");
+      const keys = await host.sources().suggestJoinKeys(draft.table, draft.other, draft.filter);
+      if (keys === null) throw new ToolError(`the join columns could not be found in time: give "on" (the date column and every common column that identifies a case, such as the scenario)`);
+      if (keys.length === 0 && !isCombinedTable(draft.table)) throw new ToolError(`no common column has several values in ${draft.other} under this filter: check its values with distinct_values, or give "on"`);
+      raw.on = keys.length === 0 ? ["simu"] : keys;
+    }
+    return makeDerived(input, raw, host, (spec) =>
+      spec.kind === "join"
+        ? `Joined on ${withSimu(spec.table, spec.on).join(", ")}. Chart it like ${spec.table}: same columns, plus "${spec.as}"${spec.keep === "matched" ? "; only the matching rows are in it, so no filter on the situation is needed" : ""}.`
+        : "",
+    );
+  },
+};
+
+const createDurationCurve: Tool = {
+  definition: {
+    name: "create_duration_curve",
+    description:
+      'Makes a derived table with the values of a measure in decreasing order (duration curve, "monotone" in French), sampled at `points` ranks, one curve per combination of `series`. ' +
+      "Its columns: the series, percent (0 to 100: share of the values at or above the point) and the measure. By default the values of all the scenarios are sorted together (each hour of each scenario is one value). " +
+      'E.g. {name: "Load duration curve FR", table: "memory.simu_1__view_hour_area", measure: "metric_value", filter: [{column: "metric_id", op: "==", value: "LOAD"}, {column: "metric_location", op: "==", value: "fr_node"}]}.',
+    parameters: object(
+      {
+        name: nameParam,
+        table: sourceParam,
+        measure: { type: "string", description: "Measure column to sort." },
+        filter: filterParam("the table"),
+        series: columnList('One curve per value of these columns (e.g. ["metric_location"]); a combined table always has one per simu.'),
+        average_per: { type: "string", description: "Optional, only if the user asks for the curve of the average scenario: the date column; the values are then averaged per date (over the scenarios) before the sort, which flattens the peaks." },
+        points: { type: "integer", minimum: POINTS_RANGE.min, maximum: POINTS_RANGE.max, description: `Points per curve, default ${DEFAULT_POINTS}.` },
+        replace: replaceParam,
+      },
+      ["name", "table", "measure", "filter"],
+    ),
+  },
+  run: (input, host) =>
+    makeDerived(input, { ...input, kind: "duration_curve", averagePer: input.average_per }, host, (spec) =>
+      spec.kind === "duration_curve"
+        ? `Y Line, group_by ["percent"], columns ["${spec.measure}"], aggregates {"${spec.measure}": "avg"}${withSimu(spec.table, spec.series).length > 0 ? `, split_by ${JSON.stringify(withSimu(spec.table, spec.series))}` : ""}. The filters are already applied: none on the chart.`
+        : "",
+    ),
+};
+
+const createEpisodes: Tool = {
+  definition: {
+    name: "create_episodes",
+    description:
+      "Makes a derived table counting the episodes (runs of consecutive time steps) where a measure meets a condition, by duration. Its columns: the series, duration (number of time steps: hours for an hourly table), " +
+      "episodes (total count) and episodes_avg (count / number of runs, i.e. the mean per scenario). " +
+      'E.g. {name: "Failure episodes FR", table: "memory.simu_1__view_hour_area", measure: "metric_value", op: ">", value: 0, date: "view_date", runs: ["scenario_id"], filter: [{column: "metric_id", op: "==", value: "LOLD"}, {column: "metric_location", op: "==", value: "fr_node"}]}.',
+    parameters: object(
+      {
+        name: nameParam,
+        table: sourceParam,
+        measure: { type: "string", description: "Measure column tested at each time step." },
+        op: { type: "string", enum: [">", ">=", "<", "<=", "==", "!="] },
+        value: { type: "number", description: "Threshold of the condition." },
+        date: { type: "string", description: "Date column that orders the time steps." },
+        runs: columnList("Columns that identify independent histories: the scenario column. An episode never spans two of them."),
+        filter: filterParam("the table"),
+        series: columnList("One result per value of these columns; a combined table always has one per simu."),
+        replace: replaceParam,
+      },
+      ["name", "table", "measure", "op", "value", "date", "runs", "filter"],
+    ),
+  },
+  run: (input, host) =>
+    makeDerived(input, { ...input, kind: "episodes" }, host, (spec) =>
+      `Y Bar, group_by ["duration"] (or a computed column that groups durations into classes), columns ["episodes_avg"], aggregates {"episodes_avg": "sum"}${spec.kind === "episodes" && withSimu(spec.table, spec.series).length > 0 ? `, split_by ${JSON.stringify(withSimu(spec.table, spec.series))}` : ""}. The filters are already applied: none on the chart.`,
+    ),
+};
+
+const removeDerived: Tool = {
+  definition: { name: "remove_derived_table", description: "Removes a derived table made before (its charts would then show no data: change or remove them too).", parameters: object({ table: { type: "string", description: "Table name, as given by list_sources." } }, ["table"]) },
+  run: async (input, host) => {
+    const table = str(input, "table");
+    const d = host.sources().get().derived.find((x) => x.table === table);
+    if (d === undefined) throw new ToolError(`"${table}" is not a derived table (see list_sources)`);
+    await host.dispatchDerived({ type: "remove_derived", id: d.id });
+    return { done: true };
+  },
+};
+
+export const WRITE_TOOLS: Tool[] = [createJoin, createDurationCurve, createEpisodes, removeDerived, createTab, renameTab, selectTab, removeTab, addChart, updateChart, addText, updateText, removeBlock, moveBlock, resizeBlock];
 export const ALL_TOOLS: Tool[] = [...READ_TOOLS, ...WRITE_TOOLS];
 
 /** Result of a tool call, as sent back to the LLM (JSON text). */

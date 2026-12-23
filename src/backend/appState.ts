@@ -43,6 +43,9 @@ const LABELS: Record<Action["type"], string> = {
   resize_row: "resize",
   move_block: "move block",
   set_series_colors: "series colours",
+  add_derived: "new derived table",
+  update_derived: "change derived table",
+  remove_derived: "remove derived table",
 };
 
 function shortPrompt(text: string): string {
@@ -119,6 +122,9 @@ function previewInfo(base: AppState, current: AppState): PreviewInfo {
     else if (tabContent(old) !== tabContent(t)) changedTabs.push(t.id);
   }
   const ids = new Set(current.tabs.map((t) => t.id));
+  const baseDerived = new Map(base.derived.map((d) => [d.id, d]));
+  const changedDerived = current.derived.filter((d) => baseDerived.get(d.id) !== d).length;
+  const removedDerived = base.derived.filter((d) => !current.derived.some((x) => x.id === d.id)).length;
   return {
     addedTabs,
     changedTabs,
@@ -126,6 +132,7 @@ function previewInfo(base: AppState, current: AppState): PreviewInfo {
     addedBlocks,
     changedBlocks,
     removedBlocks: [...before.keys()].filter((id) => !after.has(id)).length,
+    derivedTables: changedDerived + removedDerived,
   };
 }
 

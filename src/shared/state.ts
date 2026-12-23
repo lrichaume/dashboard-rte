@@ -1,6 +1,7 @@
 // Application state: one serializable JSON object, owned by the backend, changed only by actions
 // (actions.ts). The UI displays it; the assistant (J3) changes it with the same actions.
 
+import type { DerivedTable } from "./derived.ts";
 import type { SeriesColors } from "./seriesColors.ts";
 
 export const STATE_VERSION = 1;
@@ -77,10 +78,12 @@ export type AppState = {
   version: typeof STATE_VERSION;
   tabs: Tab[];
   activeTabId: string | null;
+  /** Tables computed by the backend from the data files (see derived.ts), in creation order. */
+  derived: DerivedTable[];
 };
 
 export function initialState(): AppState {
-  return { version: STATE_VERSION, tabs: [], activeTabId: null };
+  return { version: STATE_VERSION, tabs: [], activeTabId: null, derived: [] };
 }
 
 /** Title given by nextTabTitle (the user or the assistant has not named the tab). */

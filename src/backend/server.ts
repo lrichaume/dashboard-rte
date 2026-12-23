@@ -86,6 +86,7 @@ async function openDataLayer(root: string, options: BackendOptions): Promise<Dat
 async function closeDataLayer(layer: DataLayer) {
   layer.handler.interrupt();
   layer.ddl.interrupt();
+  await layer.sources.close();
   await layer.handler.close();
   layer.ddl.close();
   layer.db.connection.close();

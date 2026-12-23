@@ -15,6 +15,7 @@ function previewSummary(p: PreviewInfo): string {
     ...count(p.addedBlocks.length, "block", "added"),
     ...count(p.changedBlocks.length, "block", "changed"),
     ...count(p.removedBlocks, "block", "removed"),
+    ...count(p.derivedTables, "derived table", "changed"),
   ];
   // only the layout or a tab title changed
   if (parts.length === 0 && p.changedTabs.length > 0) parts.push(...count(p.changedTabs.length, "tab", "changed"));

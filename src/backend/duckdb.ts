@@ -96,6 +96,12 @@ export class NodeApiConnection {
 export const sqlString = (s: string) => `'${s.replaceAll("\\", "/").replaceAll("'", "''")}'`;
 export const sqlIdent = (s: string) => `"${s.replaceAll('"', '""')}"`;
 
+/**
+ * Quantile aggregates added to those of Perspective: DuckDB macros, since the SQL builder writes `name(column)`.
+ * "p95": the value that 95 % of the rows do not exceed (interpolated). `median` is DuckDB's own.
+ */
+export const QUANTILE_AGGREGATES: Record<string, number> = { p1: 0.01, p5: 0.05, p10: 0.1, p25: 0.25, p75: 0.75, p90: 0.9, p95: 0.95, p99: 0.99 };
+
 export type Database = { instance: DuckDBInstance; connection: NodeApiConnection };
 
 /**
@@ -117,6 +123,7 @@ export async function openDatabase(options: DuckDBOptions): Promise<Database> {
     "SET enable_external_access = false",
     "SET autoinstall_known_extensions = false",
     "SET autoload_known_extensions = false",
+    ...Object.entries(QUANTILE_AGGREGATES).map(([name, q]) => `CREATE MACRO ${name}(x) AS quantile_cont(x, ${q})`),
     // same null ordering as Perspective (from the spike)
     "SET default_null_order = 'NULLS_FIRST_ON_ASC_LAST_ON_DESC'",
     "SET lock_configuration = true",

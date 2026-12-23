@@ -2,6 +2,7 @@
 // The Perspective protocol stays on WS_PATH; this channel carries everything else: data sources, and
 // the application state and its actions.
 import type { ActionOutput } from "./actions.ts";
+import type { DerivedKind, DerivedSpec } from "./derived.ts";
 import type { InstructionProfiles, InstructionsInfo } from "./instructions.ts";
 import type { OpenSessionReport, SessionInfo } from "./session.ts";
 import type { AppState } from "./state.ts";
@@ -15,6 +16,15 @@ export type FolderInfo = { name: string; tables: TableInfo[] };
 /** Same view type across the opened folders, with a `simu` column (folder name). */
 export type CombinedInfo = { table: string; label: string; simus: string[] };
 
+/**
+ * A derived table (state.derived) as it is in DuckDB. "error": a source is not open, or its parameters do not fit the
+ * open files. `version` changes when its content does (charts are then rebuilt).
+ */
+export type DerivedInfo = { id: string; table: string; name: string; kind: DerivedKind; status: "computing" | "ready" | "error"; error?: string; version: number };
+
+/** A column of a table; "measure" columns hold values (never listed), "date" columns the time axis. */
+export type TableColumn = { name: string; type: string; role: "measure" | "date" | "dimension" };
+
 export type Sources = {
   /** Data root: only its subfolders can be opened (DuckDB cannot read anything else). */
   root: string;
@@ -22,6 +32,7 @@ export type Sources = {
   available: string[];
   folders: FolderInfo[];
   combined: CombinedInfo[];
+  derived: DerivedInfo[];
   /** Changes with the data root (new DuckDB instance): Perspective clients must reconnect. */
   epoch: number;
   /** The data root can be changed from the UI (Electron: folder dialog). */
@@ -105,6 +116,8 @@ export type PreviewInfo = {
   addedBlocks: string[];
   changedBlocks: string[];
   removedBlocks: number;
+  /** Derived tables added, changed or removed. */
+  derivedTables: number;
 };
 
 /** Undo / redo: what the next undo (redo) would undo (redo), absent if nothing; the assistant's preview, if any. */
@@ -120,6 +133,17 @@ export type ApiMethods = {
   closeFolder: { params: { name: string }; result: null };
   /** Asks the user for a new data root (native dialog, the path never comes from the UI); false = cancelled. */
   chooseDataRoot: { params: Record<string, never>; result: boolean };
+  /** Columns of a table (forms of the derived tables). */
+  getTableColumns: { params: { table: string }; result: TableColumn[] };
+  /** Values of a dimension column under the given conditions (first ones only), for the forms. */
+  getColumnValues: { params: { table: string; column: string; where: unknown }; result: string[] };
+  /**
+   * Columns a join needs as keys: common columns that take several values in `other` under `filter`. Null: not known
+   * (too long to compute).
+   */
+  suggestJoinKeys: { params: { table: string; other: string; filter: unknown }; result: string[] | null };
+  /** What the user should know about the parameters of a derived table (e.g. scenarios mixed); nothing is changed. */
+  derivedWarnings: { params: { spec: DerivedSpec }; result: string[] };
   getState: { params: Record<string, never>; result: AppState };
   getHistory: { params: Record<string, never>; result: HistoryInfo };
   /** Undoes the last change (refused while the assistant works). */

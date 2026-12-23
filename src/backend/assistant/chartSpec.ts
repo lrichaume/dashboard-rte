@@ -14,6 +14,7 @@
 // == are therefore added to `partition_by` (same result for the rows kept, and DuckDB then applies the
 // filters while reading the files instead of computing the window over the whole table). So are the group_by
 // and split_by columns (except the order column): one window per series, never two series mixed.
+import { QUANTILE_AGGREGATES } from "../duckdb.ts";
 import { validate } from "@perspective-dev/client";
 import type { PluginCatalog, PluginInfo } from "../../shared/plugins.ts";
 import type { ViewerConfig } from "../../shared/state.ts";
@@ -49,7 +50,7 @@ export type ChartContext = {
 /** Plugins accepted before the UI has sent its catalog. */
 const FALLBACK_PLUGINS = ["Datagrid", "Y Line", "Y Bar", "X Bar", "Y Area", "Y Scatter", "X/Y Line", "X/Y Scatter", "Heatmap", "Treemap", "Sunburst"];
 /** Aggregates offered to the LLM (the virtual server supports more; those are checked per type). */
-export const AGGREGATES = ["sum", "avg", "min", "max", "count", "any_value", "last"];
+export const AGGREGATES = ["sum", "avg", "min", "max", "count", "any_value", "last", "median", ...Object.keys(QUANTILE_AGGREGATES)];
 const SORT_DIRECTIONS = ["asc", "desc", "col asc", "col desc", "asc abs", "desc abs", "col asc abs", "col desc abs"];
 const NO_VALUE_OPS = new Set(["is null", "is not null"]);
 const LIST_OPS = new Set(["in", "not in"]);
@@ -101,7 +102,7 @@ export const SPEC_PROPERTIES: Record<string, unknown> = {
   aggregates: {
     type: "object",
     additionalProperties: { type: "string", enum: AGGREGATES },
-    description: 'Aggregate per shown column, REQUIRED for every column when group_by is set, e.g. {"metric_value": "avg"}.',
+    description: 'Aggregate per shown column, REQUIRED for every column when group_by is set, e.g. {"metric_value": "avg"}. Quantiles over the rows of each point: "median", "p1", "p5", "p10", "p25", "p75", "p90", "p95", "p99".',
   },
   sort: {
     type: "array",
