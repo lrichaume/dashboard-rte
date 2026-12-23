@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DuckDBInstance } from "@duckdb/node-api";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { derivedSql, readableSource, sqlText, type Schemas } from "../src/backend/derived.ts";
 import { NodeApiConnection, openDatabase, sqlString, type Database } from "../src/backend/duckdb.ts";
 import { SourceRegistry } from "../src/backend/sources.ts";
@@ -55,6 +55,7 @@ describe("parameters", () => {
     expect(derivedId("Échanges (défaillance)", new Set())).toBe("echanges_defaillance");
     expect(derivedId("Échanges (défaillance)", new Set(["echanges_defaillance"]))).toBe("echanges_defaillance_2");
     expect(derivedId("2026", new Set())).toBe("t_2026");
+    expect(derivedId("→", new Set())).toBe("table");
   });
 });
 
@@ -247,7 +248,8 @@ describe("registry", () => {
     expect(await count("j")).toBe(8);
 
     sources.setDerived([]);
-    await sources.close();
     expect(info()).toEqual([]);
+    const left = () => db.connection.rows("SELECT table_name FROM information_schema.tables WHERE table_name LIKE 'derived%'");
+    await vi.waitFor(async () => expect(await left()).toEqual([]));
   });
 });

@@ -55,6 +55,11 @@ function dataFiles(dir: string): Dirent[] {
 /** A derived table in DuckDB. `key`: its parameters and the content of its sources; it is rebuilt when they change. */
 type DerivedEntry = { info: DerivedInfo; spec: DerivedSpec; key: string; relation?: "VIEW" | "TABLE"; build: Promise<void>; conn?: NodeApiConnection; readable?: string };
 
+/** Keys of a join (one row per key of its second table under the filter), kept in memory: at most this many. */
+const MAX_JOIN_KEYS = 50_000_000;
+/** Two underscores: no identifier of a derived table has them. */
+const keysTableOf = (id: string) => `${DERIVED_PREFIX}__${id}__keys`;
+
 /** Checks of a join before it is made (counts under its filters): beyond this, no suggestion nor warning. */
 const DERIVED_CHECK_TIMEOUT_MS = 10_000;
 
@@ -512,6 +517,7 @@ export class SourceRegistry {
     entry.relation = undefined;
     const c = await this.connect();
     try {
+      await c.run(`DROP TABLE IF EXISTS ${sqlIdent(keysTableOf(id))}`);
       await c.run(`DROP ${relation} IF EXISTS ${sqlIdent(`${DERIVED_PREFIX}__${id}`)}`);
     } finally {
       c.close();
@@ -523,9 +529,18 @@ export class SourceRegistry {
     entry.conn = c;
     try {
       const schemas = await this.derivedSchemas(entry.spec);
-      const { sql, stored } = derivedSql(entry.spec, schemas);
+      const { sql, stored, keys } = derivedSql(entry.spec, schemas, keysTableOf(id));
       const relation = stored ? "TABLE" : "VIEW";
       if (this.derived.get(id) !== entry || this.closed) return;
+      if (keys !== undefined) {
+        const table = sqlIdent(keysTableOf(id));
+        await c.run(`CREATE OR REPLACE TABLE ${table} AS ${keys} LIMIT ${MAX_JOIN_KEYS + 1}`);
+        const [{ n }] = await c.rows(`SELECT count(*) AS n FROM ${table}`);
+        if (Number(n) > MAX_JOIN_KEYS) {
+          await c.run(`DROP TABLE ${table}`);
+          throw new DerivedError(`the other table has more than ${MAX_JOIN_KEYS / 1e6} million keys under the filter: add conditions (e.g. one measure, one place)`);
+        }
+      }
       await c.run(`CREATE ${relation} ${sqlIdent(`${DERIVED_PREFIX}__${id}`)} AS ${sql}`);
       entry.relation = relation;
       entry.readable = readableSource(entry.spec, schemas);

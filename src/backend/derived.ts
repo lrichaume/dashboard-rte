@@ -1,7 +1,9 @@
 // SQL of the derived tables (shared/derived.ts). The parameters come from the UI, the LLM or a session file: every
 // column is checked against the schema of its table and quoted, every value is converted to the type of its column
 // and written as a literal (a view cannot have bound parameters). Nothing else of the input reaches the SQL.
-// - join: a view (nothing is copied; the filters of the charts are pushed down to the files);
+// - join: a view on the first table (nothing is copied; the filters of the charts are pushed down to the files) and a
+//   small table of its keys: one row per key of the other table under the filter, with the added value. Computed once:
+//   reading the other table again for every chart took 11 s instead of 1 s on 14 billion rows (23/12);
 // - duration curve, episodes: a table (small result, computed once).
 import { DerivedError, isCombinedTable, withSimu, type DerivedFilter, type DerivedSpec, type FilterValue } from "../shared/derived.ts";
 import { sqlIdent } from "./duckdb.ts";
@@ -96,9 +98,10 @@ function kindOf(type: string): string {
 
 /**
  * Checks the parameters against the tables and writes the SELECT of the derived table. Throws a DerivedError.
- * `stored`: the result is stored in a table; otherwise it is a view.
+ * `stored`: the result is stored in a table; otherwise it is a view. `keys` (join): the SELECT of its keys, to be
+ * stored in the table `keysTable`; without `keysTable`, `sql` holds it as a subquery (check of the parameters).
  */
-export function derivedSql(spec: DerivedSpec, schemas: Schemas): { sql: string; stored: boolean } {
+export function derivedSql(spec: DerivedSpec, schemas: Schemas, keysTable?: string): { sql: string; stored: boolean; keys?: string } {
   const find = finder(spec.table, schemas.columns(spec.table));
   const from = sqlIdent(schemas.view(spec.table));
 
@@ -122,9 +125,9 @@ export function derivedSql(spec: DerivedSpec, schemas: Schemas): { sql: string; 
       `SELECT ${[...keys.map((k, i) => `${k.right} AS k${i}`), `${value} AS v`].join(", ")} FROM ${sqlIdent(schemas.view(spec.other))}` +
       `${whereOf(conditions(spec.filter, findOther))} GROUP BY ${keys.map((_, i) => i + 1).join(", ")}`;
     const sql =
-      `SELECT a.*, b.v AS ${sqlIdent(spec.as)} FROM ${from} a ${spec.keep === "all" ? "LEFT JOIN" : "JOIN"} (${inner}) b ` +
+      `SELECT a.*, b.v AS ${sqlIdent(spec.as)} FROM ${from} a ${spec.keep === "all" ? "LEFT JOIN" : "JOIN"} ${keysTable === undefined ? `(${inner})` : sqlIdent(keysTable)} b ` +
       `ON ${keys.map((k, i) => `${k.left} = b.k${i}`).join(" AND ")}`;
-    return { sql, stored: false };
+    return { sql, stored: false, keys: inner };
   }
 
   const series = dimensions(withSimu(spec.table, spec.series), "series", find).map((c) => sqlIdent(c.name));
@@ -158,15 +161,21 @@ export function derivedSql(spec: DerivedSpec, schemas: Schemas): { sql: string; 
   const runs = dimensions(spec.runs.filter((r) => !withSimu(spec.table, spec.series).includes(r)), "runs", find).map((c) => sqlIdent(c.name));
   for (const reserved of ["duration", "episodes", "episodes_avg"]) if (spec.series.includes(reserved)) throw new DerivedError(`a column named "${reserved}" cannot be used in "series"`);
   const keys = [...series, ...runs];
-  // consecutive = with no other time step of the same run in between: the difference between the rank among all the
-  // steps and the rank among those in the state is constant within an episode
+  // The time steps that meet the condition are few: only they are sorted. Each one gets the rank of its date in the
+  // calendar of its series (all the dates under the filter); within an episode, this rank minus the rank among the
+  // run's own hits is constant.
+  const d = sqlIdent(date.name);
+  const hit = `${m} ${SQL_OPS[spec.op]} (${String(spec.value)})`;
+  const sameSeries = (a: string, b: string) => series.map((s) => `${a}.${s} IS NOT DISTINCT FROM ${b}.${s}`);
+  const grouped = (names: string[]) => (names.length === 0 ? "" : ` GROUP BY ${names.join(", ")}`);
   const sql =
-    `WITH steps AS (SELECT ${list(keys)}${sqlIdent(date.name)} AS __d, coalesce(bool_or(${m} ${SQL_OPS[spec.op]} (${String(spec.value)})), FALSE) AS __hit FROM ${from}${whereOf(filter)} GROUP BY ${[...keys, sqlIdent(date.name)].join(", ")}), ` +
-    `marked AS (SELECT ${list(keys)}__hit, row_number() OVER (${partition(keys)}ORDER BY __d) - row_number() OVER (${partition([...keys, "__hit"])}ORDER BY __d) AS __g FROM steps), ` +
-    `found AS (SELECT ${list(keys)}count(*) AS __len FROM marked WHERE __hit GROUP BY ${[...keys, "__g"].join(", ")}), ` +
-    `total AS (SELECT ${list(series)}${runs.length === 0 ? "1" : `count(DISTINCT (${runs.map((r) => `coalesce(CAST(${r} AS VARCHAR), '')`).join(", ")}))`} AS __n FROM steps${series.length === 0 ? "" : ` GROUP BY ${series.join(", ")}`}) ` +
+    `WITH calendar AS (SELECT *, row_number() OVER (${partition(series)}ORDER BY __d) AS __i FROM (SELECT DISTINCT ${list(series)}${d} AS __d FROM ${from}${whereOf(filter)})), ` +
+    `hits AS (SELECT DISTINCT ${list(keys)}${d} AS __d FROM ${from}${whereOf([...filter, hit])}), ` +
+    `marked AS (SELECT ${keys.map((k) => `h.${k}, `).join("")}c.__i - row_number() OVER (${partition(keys.map((k) => `h.${k}`))}ORDER BY h.__d) AS __g FROM hits h JOIN calendar c ON ${["h.__d = c.__d", ...sameSeries("h", "c")].join(" AND ")}), ` +
+    `found AS (SELECT ${list(keys)}count(*) AS __len FROM marked GROUP BY ${[...keys, "__g"].join(", ")}), ` +
+    `total AS (SELECT ${list(series)}count(*) AS __n FROM (SELECT DISTINCT ${keys.length === 0 ? "1" : keys.join(", ")} FROM ${from}${whereOf(filter)})${grouped(series)}) ` +
     `SELECT ${series.map((s) => `f.${s}, `).join("")}CAST(f.__len AS DOUBLE) AS duration, CAST(count(*) AS DOUBLE) AS episodes, CAST(count(*) AS DOUBLE) / any_value(t.__n) AS episodes_avg ` +
-    `FROM found f JOIN total t ON ${series.length === 0 ? "TRUE" : series.map((s) => `f.${s} IS NOT DISTINCT FROM t.${s}`).join(" AND ")} GROUP BY ${[...series.map((s) => `f.${s}`), "f.__len"].join(", ")} ORDER BY ALL`;
+    `FROM found f JOIN total t ON ${series.length === 0 ? "TRUE" : sameSeries("f", "t").join(" AND ")} GROUP BY ${[...series.map((s) => `f.${s}`), "f.__len"].join(", ")} ORDER BY ALL`;
   return { sql, stored: true };
 }
 

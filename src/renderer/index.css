@@ -1105,3 +1105,114 @@ button.link.danger {
   border: 1px solid #0003;
   vertical-align: middle;
 }
+
+/* Derived tables: list in the Sources panel, form */
+.sources .derived li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sources .derived li > .link {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sources .derived li .hint {
+  flex: none;
+}
+.derived-buttons {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+}
+.derived-buttons .icon {
+  border: none;
+  background: none;
+  padding: 0 4px;
+  color: var(--muted);
+}
+.derived-buttons .icon:hover:enabled {
+  color: var(--accent);
+}
+.derived-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 8px;
+}
+.derived-add button {
+  padding: 1px 6px;
+  font-size: 12px;
+}
+.derived-dialog {
+  width: min(760px, 92vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 25%);
+}
+.derived-body {
+  padding: 4px 16px 12px;
+  overflow-y: auto;
+}
+.derived-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 8px;
+  margin: 8px 0;
+}
+.derived-field > span:first-child {
+  flex: 0 0 130px;
+  font-weight: 600;
+  font-size: 12px;
+}
+.derived-field > input:not(.short) {
+  flex: 1;
+  min-width: 120px;
+}
+.derived-field .short {
+  width: 90px;
+}
+.derived-dialog .hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+.derived-field > .hint {
+  flex: 0 0 100%;
+  padding-left: 138px;
+}
+.derived-field > .hint:empty {
+  display: none;
+}
+.derived-filters {
+  flex: 1;
+}
+.derived-filter {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.derived-filter input {
+  flex: 1;
+  min-width: 80px;
+}
+.derived-checks {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.derived-warnings {
+  margin: 0 16px;
+  padding: 6px 10px;
+  border: 1px solid #d9a400;
+  border-radius: 4px;
+  background: #fff8e0;
+  font-size: 13px;
+}
+.derived-warnings ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}

@@ -185,14 +185,14 @@ export function parseDerivedName(v: unknown): string {
 /** A stored derived table (session file). */
 export function parseDerivedTable(raw: unknown): DerivedTable {
   if (!isObject(raw)) throw new DerivedError("a derived table must be an object");
-  if (typeof raw.id !== "string" || !/^[a-z][a-z0-9_]{0,79}$/.test(raw.id)) throw new DerivedError("invalid identifier of a derived table");
+  if (typeof raw.id !== "string" || raw.id.length > 80 || !/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/.test(raw.id)) throw new DerivedError("invalid identifier of a derived table");
   return { id: raw.id, name: parseDerivedName(raw.name), spec: parseDerivedSpec(raw.spec) };
 }
 
 /** Identifier for a new derived table, from its name: [a-z0-9_], not in `taken`. */
 export function derivedId(name: string, taken: ReadonlySet<string>): string {
-  const plain = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60);
-  const base = /^[a-z]/.test(plain) ? plain : `t_${plain}`;
+  const plain = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60).replace(/_$/, "");
+  const base = plain === "" ? "table" : /^[a-z]/.test(plain) ? plain : `t_${plain}`;
   let id = base;
   for (let k = 2; taken.has(id); k++) id = `${base}_${k}`;
   return id;
