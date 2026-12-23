@@ -1,13 +1,14 @@
 # Dashboard RTE : visite guidée
 
-Ce parcours fait le tour des fonctionnalités de l'application en une heure et demie environ, sur les **données d'exemple** livrées avec elle (dossiers `Simu 1` et `Simu 2`, valeurs factices heure par heure sur l'année 2026, 2 scénarios). L'installation, la configuration et les limites de cette version sont décrites dans le mode d'emploi (`MODE_EMPLOI.md`).
+Ce parcours fait le tour des fonctionnalités de l'application en un peu moins de deux heures, sur les **données d'exemple** livrées avec elle (dossiers `Simu 1` et `Simu 2`, valeurs factices heure par heure sur l'année 2026, 2 scénarios). L'installation, la configuration et les limites de cette version sont décrites dans le mode d'emploi (`MODE_EMPLOI.md`).
 
 Le parcours suit l'usage habituel de l'outil :
 - **A. À la main** : ouvrir des simulations, construire un tableau de bord, annuler, l'enregistrer ;
 - **B. Avec l'assistant** : demander des graphes en langage courant, vérifier et valider ses modifications ;
 - **C. Le panneau de l'assistant** : tokens consommés, taille du panneau, instructions et codes couleur ;
 - **D. Joindre un rapport** : retrouver les graphes d'un rapport d'étude sur ses propres données ;
-- **E. Retrouver et partager son travail** : sessions.
+- **E. Retrouver et partager son travail** : sessions ;
+- **F. Aller plus loin qu'un graphe** : jointure de deux tables, monotone, épisodes, quantiles.
 
 Pour chaque étape : ce qu'il faut faire, ce qu'on doit voir, une case à cocher et une zone de remarques. Vos remarques nous aident à améliorer l'application : ce qui ne marche pas, ce qui surprend, ce qui manque, ce qui serait plus pratique autrement.
 
@@ -433,6 +434,50 @@ La partie E ne dépend pas de cette étape.
 **Attendu** : la racine de données devient `Partage test`, `Simu 2` est rouvert, et un message signale que `Simu 1` est introuvable. Les graphes de **All simus** n'ont plus que `Simu 2`. Ceux faits sur la table de `Simu 1` seule, s'il y en a (ceux de l'étape 25, par exemple), affichent « Unknown table ». Le message d'ouverture rappelle aussi que la session contient des instructions pour l'assistant (celles de l'étape 24) : on les retrouve dans **Instructions**, onglet **This session**.
 
 En pratique, on transmet la session avec les dossiers de simulation qu'elle utilise (ou on indique où les trouver) : la session ne contient aucune donnée, seulement la description du tableau de bord.
+
+- [ ] Fait
+- Remarques :
+
+---
+
+## F. Aller plus loin qu'un graphe
+
+Avant de commencer : ouvrir `Simu 1` et `Simu 2` (si l'étape 27 a été faite, rouvrir d'abord `Visite.rtedash` par **Session**, **Open...**), puis créer un onglet avec `+`.
+
+### 28. Monotone, à la main
+
+1. En bas du panneau Sources, rubrique **Derived tables**, cliquer sur **+ Duration curve**.
+2. Nom : « Monotone France ». Table : `All simus / view_hour_area`. Conditions : `metric_id == LOAD`, puis **+ Add a condition** et `metric_location == fr_node`.
+3. **Create**, lire le message, puis **Close**.
+4. Cliquer sur « Monotone France » dans la liste.
+5. Supprimer la table avec `×`, puis **Ctrl+Z**.
+
+**Attendu** :
+- Le message rappelle que les 2 scénarios sont triés ensemble.
+- Le graphe montre une courbe décroissante par simulation, de 0 à 100 % du temps ; celle de la Simu 2 est au-dessus.
+- À la suppression, le graphe affiche « Unknown table » ; **Ctrl+Z** ramène la table et la courbe.
+
+- [ ] Fait
+- Remarques :
+
+### 29. Échanges pendant les défaillances
+
+> Dans la Simu 1, montre le profil horaire moyen des échanges entre la France et ses voisins aux heures où la France est en défaillance.
+
+**Attendu** : l'assistant crée une table dérivée (visible dans **Derived tables**), puis un graphe par heure et par liaison. Les défaillances n'ont lieu que de 17 h à 23 h : 3 040 MW sur `ch_fr_link`, 2 850 sur `de_fr_link`, 2 660 sur `es_fr_link` et −3 800 sur `fr_uk_link`. Le signe est positif du premier pays vers le second : la France importe donc sur les quatre liaisons. **Reject** retire le graphe et la table.
+
+La même jointure se fait à la main avec **+ Join** (mode d'emploi, section 3).
+
+- [ ] Fait
+- Remarques :
+
+### 30. Épisodes et quantiles
+
+> Combien d'épisodes de défaillance la France connaît-elle en moyenne, selon leur durée ? Un graphe qui compare les deux simus.
+
+> Pour la consommation de la France dans la Simu 1, montre heure par heure la médiane et les quantiles 5 % et 95 % sur les scénarios, en janvier.
+
+**Attendu** : pour les épisodes, des barres par durée en heures, une par simulation, côte à côte. Moyennes par scénario dans la Simu 1 : 3,5 épisodes d'une heure, 0,5 de 4 heures, 2,5 de 5 heures et 0,5 de 7 heures. Pour les quantiles, trois courbes proches : les données d'exemple n'ont que 2 scénarios.
 
 - [ ] Fait
 - Remarques :

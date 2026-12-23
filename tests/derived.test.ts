@@ -5,11 +5,12 @@ import os from "node:os";
 import path from "node:path";
 import { DuckDBInstance } from "@duckdb/node-api";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { stackedSimusWarning } from "../src/backend/assistant/tools.ts";
 import { derivedSql, readableSource, sqlText, type Schemas } from "../src/backend/derived.ts";
 import { NodeApiConnection, openDatabase, sqlString, type Database } from "../src/backend/duckdb.ts";
 import { SourceRegistry } from "../src/backend/sources.ts";
 import { applyAction, parseAction } from "../src/shared/actions.ts";
-import { DerivedError, derivedId, parseDerivedSpec, type DerivedSpec } from "../src/shared/derived.ts";
+import { defaultChart, DerivedError, derivedId, parseDerivedSpec, type DerivedSpec } from "../src/shared/derived.ts";
 import { parseSessionFile, serializeSession } from "../src/shared/session.ts";
 import { initialState } from "../src/shared/state.ts";
 
@@ -185,6 +186,19 @@ describe("state and session", () => {
     expect(() => parseSessionFile(text.replace('"id": "failures"', '"id": "x\\"; DROP"'), () => "x")).toThrow(/derived/);
     expect(() => parseSessionFile(text.replace('"matched"', '"some"'), () => "x")).toThrow(/keep/);
     expect(parseSessionFile(serializeSession({ name: "s", description: "", instructions: "", appVersion: "dev" }, [], initialState()), () => "x").state.derived).toEqual([]);
+  });
+});
+
+describe("charts of simulations as bars", () => {
+  it("warns when the simulations are stacked, not when they are side by side", () => {
+    const bars = { plugin: "Y Bar", group_by: ["duration"], split_by: ["simu"] };
+    expect(stackedSimusWarning(bars)).toMatch(/\["duration","simu"\]/);
+    expect(stackedSimusWarning({ ...bars, group_by: ["duration", "simu"] })).toBeUndefined();
+    expect(stackedSimusWarning({ ...bars, plugin: "Y Line" })).toBeUndefined();
+    expect(stackedSimusWarning({ ...bars, split_by: ["technology"] })).toBeUndefined();
+    const chart = defaultChart("E", episodes({ table: "memory.all__area" }));
+    expect(chart).toMatchObject({ group_by: ["duration", "simu"], split_by: ["simu"], columns: ["episodes_avg"] });
+    expect(stackedSimusWarning(chart ?? {})).toBeUndefined();
   });
 });
 

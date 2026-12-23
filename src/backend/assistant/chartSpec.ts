@@ -102,7 +102,7 @@ export const SPEC_PROPERTIES: Record<string, unknown> = {
   aggregates: {
     type: "object",
     additionalProperties: { type: "string", enum: AGGREGATES },
-    description: 'Aggregate per shown column, REQUIRED for every column when group_by is set, e.g. {"metric_value": "avg"}. Quantiles over the rows of each point: "median", "p1", "p5", "p10", "p25", "p75", "p90", "p95", "p99".',
+    description: 'Aggregate per shown column, REQUIRED for every column when group_by is set, e.g. {"metric_value": "avg"}. Quantiles over the rows of each point: "median", "p1", "p5", "p10", "p25", "p75", "p90", "p95", "p99". One aggregate per column: to show several aggregates of the same measure, one computed column per aggregate, e.g. expressions {"P5": "\\"metric_value\\"", "Median": "\\"metric_value\\"", "P95": "\\"metric_value\\""}, columns ["P5", "Median", "P95"], aggregates {"P5": "p5", "Median": "median", "P95": "p95"}.',
   },
   sort: {
     type: "array",

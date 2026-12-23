@@ -9,7 +9,7 @@ Dashboard RTE est une application de bureau Windows qui construit des tableaux d
 - **Application de bureau** : Electron (Chromium pour l'interface, Node.js pour le moteur), livrée en dossier zippé.
 - **Interface** : React et TypeScript, construite par Vite ; graphes et grilles **Perspective**.
 - **Moteur de données** : **DuckDB** natif dans le processus Node, qui lit les fichiers sur place, sans import. Perspective lui délègue tous les calculs par son mécanisme de **serveur virtuel**.
-- **Assistant** : boucle d'appels d'outils (*tool calling*) écrite dans le moteur, compatible avec l'API Claude et avec tout serveur compatible OpenAI. Le LLM n'agit que par 17 outils contrôlés.
+- **Assistant** : boucle d'appels d'outils (*tool calling*) écrite dans le moteur, compatible avec l'API Claude et avec tout serveur compatible OpenAI. Le LLM n'agit que par 21 outils contrôlés.
 - **Tout tourne sur le poste** : seule la requête au LLM sort, et elle ne contient jamais les valeurs mesurées.
 
 Cette version est un démonstrateur (POC) : elle montre que l'approche fonctionne de bout en bout sur des données factices. Environ 5 500 lignes de TypeScript.
@@ -93,13 +93,21 @@ Les choix structurants ont été faits **après mesure** sur des données factic
 
 Le handler corrige aussi les filtres de date (millisecondes converties en littéraux SQL), le min et max des barres de la grille avec `split_by`, et le générateur SQL utilisé pour les fenêtres et pour un `split_by` sans `group_by` (`rowid` absent des vues sur fichiers).
 
-**Limite : un seul niveau de calcul par graphe.** Une vue Perspective lit **une seule table**, la regroupe (`group_by`, `split_by`) et applique **un agrégat** par colonne. Ses fenêtres (cumul, rang, `lag`, moyenne glissante) sont calculées ligne par ligne, et on ne peut pas regrouper ensuite sur leur résultat. Les calculs qui demandent deux tables ou plusieurs niveaux enchaînés sont donc hors de portée, à la main comme pour l'assistant (qui le dit au lieu de faire un autre graphe). Exemples tirés d'un rapport d'étude du client :
-- **combiner deux tables** : « Profil moyen horaire des échanges entre la France et les pays voisins, en situation de défaillance » (échanges d'une table, gardés aux heures et scénarios où la France est en défaillance, d'après une autre table) ;
-- **monotone** : « Monotone de LOAD » (valeurs triées puis échantillonnées : il faudrait regrouper par tranche de rang, donc sur une fenêtre) ;
-- **épisodes par durée** : « Nombre moyen d'épisodes de défaillance en fonction de leur durée » (repérer les heures consécutives, mesurer chaque épisode, puis compter par durée : trois niveaux) ;
-- **quantiles** : la médiane existe en fenêtre mais pas en agrégat, et aucun agrégat de quantile n'est déclaré par le handler.
+**Un seul niveau de calcul par graphe, et les tables dérivées.** Une vue Perspective lit **une seule table**, la regroupe (`group_by`, `split_by`) et applique **un agrégat** par colonne. Ses fenêtres (cumul, rang, `lag`, moyenne glissante) sont calculées ligne par ligne, et on ne peut pas regrouper ensuite sur leur résultat. Les calculs qui demandent deux tables ou plusieurs niveaux enchaînés passent par une **table dérivée** (0.5.0) : le moteur la construit à partir de paramètres contrôlés, et elle apparaît dans les sources comme les autres tables.
 
-Piste (non commencée) : des **tables dérivées** construites par le backend à partir de paramètres validés (table, filtres, mesure, seuil, nombre de points), le SQL restant écrit par nous et jamais par le LLM ; elles apparaîtraient dans les sources comme les autres tables. Les quantiles seraient plutôt des agrégats supplémentaires déclarés par le handler. Estimation : 4 à 5 jours en tout, dont 1,5 à 2 jours pour l'infrastructure commune (état et sessions, panneau Sources, outil de l'assistant). Ces chiffres viennent d'une lecture du code, sans essai.
+| Type | Paramètres | Colonnes obtenues | Stockage |
+| --- | --- | --- | --- |
+| **Jointure** (`join`) | tables A et B de la même simulation, colonnes de jointure, filtre sur B, colonne et agrégat | celles de A, plus une colonne tirée de B ; une seule valeur par clé, donc aucune ligne dupliquée | vue SQL sur A, et petite table des clés de B sous le filtre (50 millions de clés au plus) |
+| **Monotone** (`duration_curve`) | mesure, filtre, séries, nombre de points (1 000 par défaut), moyenne préalable en option | séries, `percent` (part des valeurs supérieures ou égales, de 0 à 100), mesure | table |
+| **Épisodes** (`episodes`) | mesure, condition, date, filtre, séries, scénarios (`runs`) | séries, `duration` (en pas de temps), `episodes`, `episodes_avg` (par scénario) | table |
+
+- **État** : les paramètres sont dans l'état du tableau de bord (`derived`), modifiés par des actions typées ; annuler, aperçu de l'assistant et sessions les prennent en compte. Le registre des sources suit cet état et les dossiers ouverts : il calcule, recalcule ou supprime les tables, une à la fois. Chaque table garde son identifiant quand on la renomme.
+- **SQL** : écrit par `backend/derived.ts` seulement. Chaque colonne est vérifiée dans le schéma, chaque valeur convertie au type de sa colonne puis écrite en littéral (une vue n'accepte pas de paramètre lié).
+- **All simus** : `simu` est toujours une colonne de jointure ou une série, donc deux simulations ne se mélangent jamais.
+- **Monotone** : les valeurs de tous les scénarios sont triées ensemble. Le point *b* prend le rang `1 + b × (n − 1) / (points − 1)` : toutes les courbes ont les mêmes abscisses, et gardent leur maximum et leur minimum.
+- **Limite** : une table dérivée ne peut pas être calculée à partir d'une autre.
+
+**Quantiles** : `median`, `p1`, `p5`, `p10`, `p25`, `p75`, `p90`, `p95` et `p99` sont des agrégats de tous les graphes. Le générateur SQL de Perspective écrit `nom(colonne)` : ce sont donc de simples macros DuckDB, déclarées par le handler. Le calcul est exact et garde les valeurs de chaque point en mémoire : à filtrer sur une très grande table.
 
 **Alternatives écartées** : outils de BI (Superset, Grafana, Power BI) : serveur à déployer, ou pas de pilotage fin par un assistant ; bibliothèque de graphes seule : tout le panneau de configuration à écrire.
 
@@ -148,7 +156,7 @@ Piste (non commencée) : des **tables dérivées** construites par le backend à
 **Pourquoi pas de serveur MCP** : MCP (*Model Context Protocol*) est un protocole ouvert qui standardise l'accès d'une application à LLM (client MCP) à des outils et des données exposés par un serveur MCP, en JSON-RPC. Son intérêt est de brancher un même serveur sur plusieurs clients. L'application n'en utilise pas : elle s'appuie directement sur le *tool calling* de l'API du modèle, le mécanisme sur lequel MCP repose lui aussi.
 - L'assistant et ses outils sont dans la même application : il n'y a pas d'autre client à qui exposer les outils.
 - Chaque appel passe sans intermédiaire par les mêmes actions typées et les mêmes contrôles que l'interface.
-- Aucun serveur ni processus supplémentaire n'est ouvert sur le poste, et le LLM ne peut rien faire en dehors des 17 outils.
+- Aucun serveur ni processus supplémentaire n'est ouvert sur le poste, et le LLM ne peut rien faire en dehors des 21 outils.
 - Les deux types de fournisseurs (API Claude, serveur compatible OpenAI) acceptent directement des outils dans la requête.
 
 MCP deviendrait utile pour piloter les tableaux de bord depuis un autre assistant (les outils et leurs contrôles existent déjà, il suffirait de les exposer), ou pour donner à l'assistant l'accès à d'autres sources de l'entreprise. Il faudrait alors vérifier que les valeurs de mesure ne partent toujours pas vers un LLM, puisqu'un client MCP externe utiliserait son propre modèle.
@@ -170,7 +178,8 @@ src/
     server.ts        HTTP, WebSocket /ws et /api, contrôle Origin/Host
     duckdb.ts        instance DuckDB restreinte, adaptateur @duckdb/node-api → Arrow
     hybridHandler.ts serveur virtuel Perspective sur DuckDB (variante hybride)
-    sources.ts       dossiers, une vue par fichier, vues combinées
+    sources.ts       dossiers, une vue par fichier, vues combinées, tables dérivées
+    derived.ts       SQL des tables dérivées (jointure, monotone, épisodes)
     appState.ts      état du tableau de bord, historique (annuler, rétablir), aperçu de l'assistant
     session.ts       enregistrement et ouverture des sessions
     api.ts           méthodes du canal /api
@@ -193,7 +202,7 @@ scripts/       données factices, mesures de volume, tests de l'exe
 ### Parcours d'une demande à l'assistant
 
 1. Le message part au moteur par `/api` (`assistantSend`), avec le plan du fichier joint s'il y en a un (lu auparavant par `assistantAttach`).
-2. Le moteur appelle le LLM avec le prompt système, l'historique et les schémas JSON des 17 outils. À chaque nouveau message, les résultats d'outils des demandes précédentes sont raccourcis à leur début (identifiants compris) : la conversation entière est renvoyée à chaque tour, et d'anciennes listes de valeurs la rendaient plus lente et plus coûteuse.
+2. Le moteur appelle le LLM avec le prompt système, l'historique et les schémas JSON des 21 outils. À chaque nouveau message, les résultats d'outils des demandes précédentes sont raccourcis à leur début (identifiants compris) : la conversation entière est renvoyée à chaque tour, et d'anciennes listes de valeurs la rendaient plus lente et plus coûteuse.
 3. Le LLM répond par des appels d'outils. Le moteur les exécute dans l'ordre, chacun après contrôle, et renvoie les résultats (erreurs comprises) au LLM.
 4. Chaque action réussie modifie l'état, diffusé aussitôt : les onglets et les graphes apparaissent au fil de l'exécution.
 5. La boucle s'arrête à la réponse texte du LLM. Tous les 30 tours ou 60 appels d'outils, elle se met en pause et demande à l'utilisateur de continuer ou d'arrêter (pas de limite fixe). Le bouton Stop l'interrompt à tout moment, jusqu'à la requête HTTP en cours.
@@ -214,17 +223,26 @@ scripts/       données factices, mesures de volume, tests de l'exe
 | Mémoire de l'application | 1 à 2 Go, quelle que soit la taille des fichiers |
 | Fichiers temporaires de DuckDB | aucun |
 
+Tables dérivées, sur les mêmes données (« All simus », poste limité à 8 threads et 4 Go) :
+
+| Table dérivée | Création | Graphe |
+| --- | --- | --- |
+| Jointure : échanges aux heures de défaillance de la France | 1,5 s | 1,4 s |
+| Monotone de la consommation de la France (21 millions d'heures) | 4,8 s | moins de 0,1 s |
+| Épisodes de défaillance de la France | 3,1 s | immédiat |
+
 La valeur de 40 s simulait un poste de 16 Go (DuckDB limité à 8 threads et 4 Go de mémoire).
 
 ## 7. L'assistant
 
-L'assistant traduit une demande en langage naturel (« un onglet par pays avec la consommation des deux simus ») en une suite d'actions. Il n'agit que par **17 outils** :
+L'assistant traduit une demande en langage naturel (« un onglet par pays avec la consommation des deux simus ») en une suite d'actions. Il n'agit que par **21 outils** :
 
 | Famille | Outils |
 | --- | --- |
 | Exploration | `list_sources`, `open_folder`, `get_schema`, `distinct_values`, `get_dashboard`, `get_style_schema` |
 | Onglets | `create_tab`, `rename_tab`, `select_tab`, `remove_tab` |
 | Graphes | `add_chart`, `update_chart` |
+| Tables dérivées | `create_join`, `create_duration_curve`, `create_episodes`, `remove_derived_table` |
 | Textes | `add_text`, `update_text` |
 | Agencement | `move_block`, `resize_block`, `remove_block` |
 
@@ -266,6 +284,7 @@ Les valeurs des simulations ne quittent jamais le poste : le LLM ne voit que la 
 - **Aucun serveur ouvert sur le réseau** : écoute sur 127.0.0.1 uniquement, contrôle des en-têtes `Origin` et `Host` (section 4.5).
 - **DuckDB confiné** au dossier de données : `allowed_directories` = la racine choisie, `enable_external_access = false`, extensions jamais téléchargées ni chargées automatiquement, `lock_configuration = true` (aucune requête ne peut lever ces restrictions). Changer de racine crée une nouvelle instance DuckDB. Le chemin vient du dialogue Windows, jamais de l'interface ni du LLM ; les dossiers s'ouvrent par leur nom (`..`, chemins absolus et liens sortant de la racine refusés).
 - **Pas de SQL libre venant du LLM** : le moteur écrit les requêtes à partir de paramètres validés ; noms vérifiés contre le schéma, valeurs passées en **paramètres liés**. Seule exception, les colonnes calculées, contrôlées par liste blanche (section 7). Leurs valeurs ne sont jamais renvoyées au LLM : elles ne servent qu'à l'affichage.
+- **Tables dérivées** : leurs lignes peuvent dépendre de mesures (par exemple les heures où `LOLD > 0`). Les lectures dont le résultat part au LLM (`distinct_values`, comptages des avertissements) portent donc sur la table d'origine, sans les conditions sur les mesures ; durées et nombres d'épisodes sont traités comme des mesures.
 - **Pas de lecture indirecte des mesures** : `distinct_values` refuse les colonnes de mesure, et aucune information renvoyée au LLM ne dépend d'un filtre sur une mesure. La version 0.2.1 a corrigé une exception : un avertissement de contrôle pouvait apparaître ou non selon un tel filtre.
 - **Clé d'API** : saisie dans l'application, gardée en mémoire par le moteur, jamais renvoyée à l'interface, effacée si l'adresse ou le type de fournisseur change. Le SDK Claude ne lit aucune clé de l'environnement ni du disque. Elle est à ressaisir à chaque lancement.
 - **Contenu des fichiers** : les noms et valeurs lus dans les fichiers sont traités comme des données non fiables, jamais comme des instructions pour l'assistant (consigne du prompt système). De même pour un **fichier joint** : il est lu par le moteur (`assistant/attachment.ts`), qui n'extrait d'un rapport HTML que sa structure (aucune valeur Y, aucun nombre de cellule, aucune infobulle ; nombres des paragraphes remplacés par `#`) et le présente au LLM comme une donnée, pas comme une consigne. **View** montre à l'utilisateur exactement ce qui part. Même si le LLM était trompé, il ne pourrait agir que par les outils contrôlés ci-dessus.

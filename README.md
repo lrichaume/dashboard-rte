@@ -56,8 +56,9 @@ To release: set the version in `package.json` (`npm version <x.y.z> --no-git-tag
 - `scripts/probe-llm.mjs`: probes an LLM server (protocol, tool calling).
 - `scripts/check-exe-assistant.mjs`: drives the running exe through `/api` (`--demo`, `--prompts`; `--fresh` starts a new conversation before each request).
 - `scripts/measure-volume.mjs`: volume test.
+- `scripts/check-derived.mjs`: derived tables and quantiles compared with direct DuckDB queries, with times (`node scripts/check-derived.mjs [dataRoot] [areaView] [threads] [memoryLimit]`).
 - `scripts/render-diagram.mjs`: architecture diagram to PNG.
 
 ## Checks
 
-`npm run typecheck`, `npm run lint` and `npm test` (Vitest, `tests/`: actions, computed column allowlist against a real DuckDB, attached files; no LLM). Assistant and end-to-end checks are one-off Node scripts, described in `docs/JOURNAL.md`, and `scripts/check-exe-assistant.mjs`. A Perspective client under Node sends no `Origin` header: such scripts add `""` to the backend's `extraOrigins`.
+`npm run typecheck`, `npm run lint` and `npm test` (Vitest, `tests/`: actions, computed column allowlist against a real DuckDB, attached files, derived tables; no LLM). Assistant and end-to-end checks are one-off Node scripts, described in `docs/JOURNAL.md`, and `scripts/check-exe-assistant.mjs`. A Perspective client under Node sends no `Origin` header: such scripts add `""` to the backend's `extraOrigins`.

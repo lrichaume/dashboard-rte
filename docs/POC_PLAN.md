@@ -2,10 +2,10 @@
 
 État, décisions en vigueur et reste à faire, en bref. Le détail de chaque fonctionnalité (essais, mesures, vérifications, défauts corrigés) est dans `docs/JOURNAL.md`.
 
-## État (21/12)
+## État (23/12)
 - **0.4.0 livrée** (zip du 14/12, avec `Documentation`). Démo du 11/12 devant DIA² (RTE) réussie : le projet continue. CI et Release GitHub faites le 16/12.
 - **Comparatif Lumen AI terminé** : essai arrêté par la cliente le 18/12, piste abandonnée (pas de tableau de bord, graphes non modifiables à la main, difficultés avec Qwen) ; `docs/COMPARATIF_LUMEN.md`. `C:\lumen-test` effacé (21/12).
-- **Rapport d'exemple de la cliente** (HTML R Markdown, hors dépôt : `..\..\RapportHTML\RapportHTML\Rapport analyse MonEtude.html`) : environ 45 graphes sur 59 faisables ; impossibles : jointures, monotones, épisodes par durée, quantiles (`ARCHITECTURE.md`, section 4.2).
+- **Rapport d'exemple de la cliente** (HTML R Markdown, hors dépôt : `..\..\RapportHTML\RapportHTML\Rapport analyse MonEtude.html`) : environ 45 graphes sur 59 faisables avec la 0.4.0 ; jointures, monotones, épisodes et quantiles le sont devenus avec les tables dérivées (compte à refaire).
 - **Correspondances (cliente, 07/12)** : `FLOW_LIN` de `xx_yy_link` positif de xx vers yy. H2 : `p2g` = électrolyse, `gas` = imports bateau, `long_term_storage` = stockage long terme, `echanges` = importations (production) ou exportations (consommation), `consoelec` = consommation des centrales à H2, `load` = usages propres, `UNSP_ENRG` = énergie non distribuée, `SPIL_ENRG` = énergie non évacuée.
 - **Jeu de volume** dans `C:\rte-volume` (7,05 milliards de lignes et 1 220 scénarios par simu, 18 Go par simu) ; vues annuelles calculées depuis les horaires (`npm run gen:year`).
 - **Serveur Qwen interne** : contexte de 100k tokens, refuse les images. C'est bien Qwen 3.6, même si le serveur s'annonce `qwen3.5` (confirmé par l'équipe du serveur, 21/12). On n'ajuste plus l'assistant à Qwen (10/12).
@@ -15,13 +15,13 @@
 - **0.1.0** : sources (une table par fichier, tables combinées « All simus »), onglets et graphes Perspective, agencement en rangées, assistant par tool calling (Qwen ou Claude).
 - **0.2.x** : blocs de texte, hauteur automatique, « Fit to window height / content ».
 - **0.3.0** : sessions `.rtedash`.
-- **0.5.0** (en cours, non livrée) : **instructions** de l'assistant (21/12) : profils du poste (texte et codes couleur), instructions de session dans le `.rtedash`, panneau **Instructions** ; consigne du code générique, partie Antares dans le profil par défaut. **Codes couleur des séries** appliqués par l'application (21/12).
+- **0.5.0** (en cours, non livrée) : **instructions** de l'assistant (21/12) : profils du poste (texte et codes couleur), instructions de session dans le `.rtedash`, panneau **Instructions** ; consigne du code générique, partie Antares dans le profil par défaut. **Codes couleur des séries** appliqués par l'application (21/12). **Tables dérivées** (jointure, monotone, épisodes) et **quantiles** (23/12).
 - **0.4.0** : annuler / rétablir, aperçu des modifications de l'assistant (Validate / Reject), compteur de tokens, panneau de l'assistant redimensionnable, fichier joint avec plan à valider pour un rapport, réponses en Markdown, retours de la visite guidée (14/12).
 
 ## Reste à faire
 **Backlog de la cliente (réunion du 18/12)**. Prochaine réunion le **vendredi 08/01** ; 7 jours de travail d'ici là (21, 23, 24/12 ; 04, 06, 07, 08/01). Priorités de l'utilisatrice : instructions, graphes impossibles, vidéo, puis export si le temps le permet. Ordre proposé (à valider) :
 1. ~~Instructions~~ : fait le 21/12 (voir « Décisions »).
-2. **Graphes impossibles** (environ 3 j) : tables dérivées construites par le backend à partir de paramètres validés (`ARCHITECTURE.md`, section 4.2) : infrastructure commune, **jointure** entre deux tables de la même simu (ancien « tables croisées »), **monotone**, **quantiles** ; épisodes par durée si le temps le permet. Remplace le document des graphes impossibles.
+2. ~~Graphes impossibles~~ : fait le 23/12 (tables dérivées et quantiles, voir « Décisions »).
 3. **Export** (1 j) : tableau de bord en HTML, **interactif** (rapport interne, données dans le fichier) ou **figé** (rapport diffusable, images) ; graphes en PNG (méthode `plugin` de Perspective) ; SVG non fourni par Perspective, à étudier.
 4. **Vidéo** (0,5 j, le dernier jour, une fois les fonctionnalités prêtes) : moins de 1 min 30, sans voix, cartons titres entre les fonctionnalités ; scénario et session de démo préparés par Claude, enregistrement par l'utilisatrice.
 
@@ -62,6 +62,9 @@
 - **Table d'un graphe** : un graphe sur une seule simu utilise la table de cette simu, jamais la table combinée, même si elle est seule ouverte (une simu ouverte plus tard s'y mélangerait) ; table combinée seulement pour comparer.
 - **Instructions** (21/12) : la consigne du code (`prompt.ts`) est générique ; le métier vient des instructions de l'utilisateur, ajoutées à la consigne à chaque demande : **profil** actif (`instruction-profiles.json` du dossier de l'application ; texte et codes couleur `#rrggbb`, saisis au sélecteur, en hexadécimal ou en RGB) puis instructions de **session** (`.rtedash`, prioritaires). Profil par défaut « Antares » (`defaultProfile.ts`) : ancienne partie métier de la consigne et couleurs Plotly du rapport d'exemple. L'assistant ne les modifie pas. Avertissements des outils (scénarios) laissés dans le code.
 - **Codes couleur des séries** (21/12) : l'assistant donne des couleurs par **valeur** (`series_colors`), gardées dans le graphe (`seriesColors`, sessions, annulation) ; l'interface refait la palette de Perspective (couleurs par rang) après chaque dessin, d'après `view.column_paths()`, sans nouvelle agrégation. Palette changée à la main = codes désactivés sur ce graphe ; case **Use colour codes** du menu **⋯**.
+- **Tables dérivées** (23/12) : jointure (même simu, une valeur par clé), monotone (toutes les heures de tous les scénarios triées ensemble ; moyenne d'abord en option), épisodes par durée. Paramètres dans l'état (`derived` : annuler, aperçu, sessions), SQL écrit par `backend/derived.ts`. Une table par définition ; sur « All simus », `simu` toujours en clé ou en série. Table supprimée : ses graphes restent en « Unknown table ». Pas de table dérivée d'une autre.
+- **Jointure sans la clé de scénario** : colonnes de jointure proposées d'après les données (colonnes communes qui varient sous le filtre), avertissement s'il en manque une.
+- **Quantiles** (23/12) : agrégats `median`, `p1`… `p99` (macros DuckDB déclarées par le handler).
 - **Consigne de l'assistant** courte (règles essentielles en tête, chacune une fois ; résultats d'outils des demandes précédentes raccourcis). Une règle que Qwen ne suit pas se place plutôt près de la demande (note après le plan d'un rapport, avertissements des outils).
 - **Demande longue** : pas de limite fixe de tours ; pause tous les 30 tours ou 60 appels d'outils, avec **Continue** / **Stop** dans le panneau (comme « Attendre / Fin de tâche » de Windows).
 - **Fichier joint** (`assistant/attachment.ts`) : HTML, `.txt`, `.md` (30 Mo), un seul, pour le message suivant ; pas d'image. Rapport HTML → plan sans valeurs (titres, graphes Plotly, tableaux DataTables) ; paragraphes en option, nombres masqués par `#`. Après le plan d'un rapport, une note rappelle les règles de reproduction. **View** montre ce qui part ; avertissement avec Claude. Gardé dans la conversation, pas dans les sessions.
@@ -88,6 +91,9 @@
 - **Min/max des barres d'un Datagrid avec `split_by`** : calculé par le handler sur les colonnes scindées (`viewGetMinMax`).
 - **Fenêtres** : Perspective les calcule avant les filtres ; le backend ajoute à `partition_by` les colonnes filtrées par `==` et celles de `group_by`/`split_by`.
 - **Tri sur une colonne de `group_by` non affichée** : le générateur trie les groupes par l'agrégat de la colonne (`count` par défaut pour une date : ordre arbitraire). Le handler retire cet agrégat ; avec un `split_by`, il retire le tri (`withGroupSort`).
+- **Tables dérivées** : les clés d'une jointure sont stockées (`derived__<id>__keys`) ; en sous-requête, chaque graphe relisait la seconde table (11 s au lieu de 1 s). `quantile_disc` avec 1 000 quantiles est très lent : monotone par `row_number`.
+- **Barres côte à côte** : mettre la série dans `group_by` et `split_by` (avec `group_rollup_mode: "flat"`) ; `stack: false` les superpose et en cache.
+- **Lectures du LLM sur une table dérivée** : passer par `Sources.readable` (table d'origine, sans les conditions sur les mesures), sinon une valeur distincte ou un comptage révélerait des mesures.
 - `filter_op: "or"` est ignoré par le générateur SQL (il fait un ET) ; `group_rollup_mode: "total"` échoue avec un `group_by`. L'agrégat par défaut d'un `group_by` n'est pas une somme : toujours le préciser.
 - Format de nombre : `notation: "compact"` exige `compactDisplay`, et une seule borne de décimales peut donner une paire invalide (le backend complète).
 - **Viewer** : il émet sa configuration complétée par ses défauts après `restore()`. `ChartBlock` ignore les événements pendant `restore()`, puis l'envoie en `update_chart` avec `baseline: true`, qui ne compte pas comme une modification de session. Une modification venant du viewer porte sa révision : refusée si le graphe a changé depuis. Événements d'un viewer démonté ignorés.
@@ -105,13 +111,14 @@
 - **CSV dont le type est déduit d'un échantillon** : entiers au début puis décimales → BIGINT, décimales arrondies sans erreur, colonne traitée comme une dimension.
 - Gros CSV : relu en entier à chaque requête (Parquet conseillé).
 - Grille à plat : seulement les 100 premiers millions de lignes (plafond du backend, 11/12 : au-delà de quelques milliards, la grille restait vide) ; taille de table affichée plafonnée à 2³²−1 ; défilement lointain lent (`LIMIT/OFFSET`).
+- Quantile exact sur une très grande table sans filtre : plus de 20 s et 4 Go (577 millions de lignes), interrompu si on ferme le graphe.
 - Heatmap : infobulles absentes avec un axe vertical numérique (l'assistant écrit l'axe en texte ; limite notée dans le mode d'emploi pour les heatmaps faites à la main).
 - Codes couleur : seulement pour les séries d'un `split_by` (pas de couleur par catégorie de `group_by`). À la main dans Perspective, une couleur se règle par colonne.
 - Qwen, production par filière avec les codes couleur (21/12) : couleurs justes, mais scénarios additionnés sans filtre ni moyenne (avertissement ignoré).
 - Codes couleur invisibles en facettes (`facet_mode: grid` : Perspective donne la 1re couleur à chaque petit graphe) ; avertissement de l'outil. Qwen (essai de l'utilisatrice, 21/12) a décrit une disposition qu'il n'avait pas faite et inventé une cause aux couleurs absentes.
 - Codes couleur : l'assistant nomme le libellé du profil (refusé s'il n'existe pas), l'application prend la couleur ; liste « valeur → libellé → couleur » dans le menu **⋯**. Avant (21/12) : 4 graphes sur 8 avec une valeur mal associée (SMR, Belgique) ; après : 0 sur 4, mais `long_term_storage` → « Hydrogene » une fois (discutable). Langue du profil : pas d'effet net (12 demandes).
 - En dev dans un navigateur, les profils d'instructions restent en mémoire (perdus au redémarrage du backend), comme `ui-prefs.json`.
-- Qwen confond parfois puissance et énergie, et peut deviner une valeur de filtre (graphe vide, désormais signalé par un avertissement) ; moyenne sur les scénarios vérifiée sur deux demandes seulement. Monotone demandée (21/12) : courbe chronologique tracée sans dire que le tri est impossible (règle 6 de la consigne non suivie).
+- Qwen confond parfois puissance et énergie, et peut deviner une valeur de filtre (graphe vide, désormais signalé par un avertissement) ; moyenne sur les scénarios vérifiée sur deux demandes seulement.
 - Graphes d'un rapport avec Qwen : 68 % justes (banc du 10/12). Défauts restants : mesure voisine (LOAD pour DEMAND_BY_TECHNOLOGY), courbes au lieu de barres, réponse vide, emballement jusqu'à la pause des 60 appels (cher avec Claude).
 - Reproduction d'une section de rapport avec Qwen **variable d'un essai à l'autre** : capacités bien refusées, mais libellés parfois bruts (`{(fe_type,…)}`), tableaux choisis différemment, titres en « TWh » alors que l'unité est inconnue. **Avec Claude** (10/12, un essai) : section propre du premier coup (voir le journal) ; la limite vient surtout du modèle.
 - Qwen se trompe plus souvent que Claude au premier appel, mais se corrige après le refus ; temps par tour croissant avec la longueur de la conversation (pas d'élagage).
@@ -131,6 +138,8 @@
 | Même série par simu, table combinée | 1,6 s | 1,9 s |
 | `group_by simu, metric_id` sur 13,5 milliards de lignes | 25,5 s | 40 s |
 | Pic de mémoire du processus principal | 1,85 Gio | 1,08 Gio |
+
+Tables dérivées, « All simus », 8 threads et 4 Go (23/12) : jointure 1,5 s puis 1,4 s par graphe ; monotone 4,8 s ; épisodes 3,1 s ; pic 1,8 Gio (`scripts/check-derived.mjs`).
 
 Depuis la connexion par vue, une série lancée pendant un gros `group_by` répond en quelques secondes. Gros CSV (1,8 Go, 30 M lignes) : 1,4 à 2,3 s par requête.
 

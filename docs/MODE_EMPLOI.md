@@ -70,6 +70,27 @@ La racine choisie n'est pas mémorisée : elle est à choisir de nouveau à chaq
   - Dans un champ de saisie (texte en cours de modification, titre d'onglet, message à l'assistant), **Ctrl+Z** annule la saisie, pas le tableau de bord.
   - L'historique repart de zéro à l'ouverture d'une session et avec **New** ; il n'est pas enregistré dans la session. Pendant que l'assistant travaille, annuler attend la fin de sa demande (ou **Stop**).
 
+### Tables dérivées : jointure, monotone, épisodes
+
+Un graphe lit une seule table et la résume une seule fois. Pour aller plus loin, la rubrique **Derived tables**, en bas du panneau Sources, crée une table calculée à partir des fichiers ouverts. Un clic sur son nom ajoute un graphe, comme pour les autres tables.
+
+- **+ Join** (jointure) : garde les lignes d'une table aux dates et scénarios où une autre table remplit une condition, et leur ajoute une colonne de cette autre table. Exemple : les échanges aux heures où la France est en défaillance.
+  - **Rows of** : la table à montrer (`view_hour_link`). **Joined with** : celle qui donne la condition (`view_hour_area`), dans la même simulation. Prendre deux tables de même pas de temps.
+  - **where** : la condition (`metric_id == LOLD`, `metric_location == fr_node`, `metric_value > 0`). Les valeurs possibles sont proposées dans le champ.
+  - **Join columns** : choisies par l'application d'après les données (en général la date et le scénario), modifiables.
+  - **Add … as** : la colonne ajoutée et son nom. **Keep** : seulement les lignes trouvées, ou toutes.
+- **+ Duration curve** (monotone) : les valeurs d'une mesure triées de la plus grande à la plus petite, en fonction du pourcentage du temps. Les heures de tous les scénarios sont triées ensemble. **Sorted values** permet de faire d'abord la moyenne des scénarios, ce qui écrase les pointes.
+- **+ Episodes** : combien de fois une mesure reste dans une situation pendant 1, 2, 3… pas de temps de suite. Cocher la colonne des scénarios dans **Runs** : `episodes_avg` est alors le nombre moyen par scénario.
+
+À savoir :
+- Sur une table **All simus**, il y a toujours un résultat par simulation.
+- Un message signale les choix à vérifier, par exemple plusieurs lieux mélangés.
+- `✎` modifie la table, et ses graphes suivent. `×` la supprime : ses graphes affichent « Unknown table ». **Ctrl+Z** annule l'un comme l'autre.
+- Les tables dérivées sont enregistrées dans la session et recalculées à l'ouverture. Si une simulation manque, elles affichent « not available ».
+- L'assistant les crée aussi, à la demande (« Trace la monotone de la consommation de la France »).
+
+**Quantiles** : dans tout graphe regroupé, choisir l'agrégat `median`, `p1`, `p5`, `p10`, `p25`, `p75`, `p90`, `p95` ou `p99`. `p95` est la valeur que 95 % des lignes ne dépassent pas.
+
 ### Enregistrer et partager une session
 
 Une **session** est un fichier `.rtedash` qui garde le tableau de bord : les onglets, les graphes avec tous leurs réglages, les textes, l'agencement, une description, les instructions de session pour l'assistant (voir section 4), et la liste des simulations ouvertes. Elle ne contient **aucune donnée** des fichiers de simulation, ni les réglages de l'assistant, ni la conversation.
@@ -146,6 +167,8 @@ Couleurs :
 - « Ajoute à côté une heatmap de la consommation de la France : la date en X, l'heure de la journée en Y. »
 - « Regroupe les graphes de l'Allemagne, de l'Espagne et de l'Italie dans un seul onglet, deux par ligne, et supprime les onglets devenus vides. »
 - « Dans l'onglet de la France, ajoute au-dessus du graphe un titre et une phrase qui explique ce qu'il montre. »
+- « Trace la monotone de la consommation de la France pour les deux simus. »
+- « Montre le profil horaire moyen des échanges entre la France et ses voisins aux heures où la France est en défaillance, dans la Simu 1. »
 - « Combien y a-t-il de scénarios dans chacune des simus ? » (l'assistant compte les valeurs distinctes d'une colonne, sans lire les mesures).
 
 Plusieurs scénarios : avec le profil Antares, et sauf indication contraire, l'assistant montre la **moyenne sur les scénarios** et le dit dans sa réponse. Pour un seul scénario ou une courbe par scénario, il suffit de le demander (« pour le scénario 3 », « une courbe par scénario »).
@@ -207,7 +230,8 @@ Le LLM reçoit la structure des données (noms des tables et des colonnes, codes
 - Un bloc de texte vide s'ouvre en modification à chaque affichage.
 - Annuler ou rétablir la modification d'un graphe relance son calcul : sur un graphe regroupé de plusieurs milliards de lignes, comme à sa création, cela peut prendre de quelques secondes à une vingtaine de secondes.
 - **Ctrl+Z** moins d'un tiers de seconde après un réglage dans le panneau de Perspective annule la modification précédente, et le réglage est perdu (il n'était pas encore pris en compte).
-- L'assistant ne sait pas trier des valeurs (courbes monotones), repérer des pas de temps consécutifs (épisodes par durée), calculer des quantiles, ni combiner deux tables (par exemple les échanges pendant les heures de défaillance d'un pays) : il le dit au lieu de faire un autre graphe.
+- Une table dérivée ne peut pas être calculée à partir d'une autre. Une jointure est limitée à 50 millions de clés : filtrer davantage la seconde table.
+- Les quantiles sont exacts, donc lents sur une très grande table sans filtre (plus de 20 s pour 577 millions de lignes) : filtrer d'abord une mesure et un lieu.
 - L'assistant signale dans ses réponses les points qui faussent souvent un graphe : une moyenne qui mélange plusieurs lieux, filières ou statistiques ; des mois ou des jours triés par ordre alphabétique ; une moyenne sur plusieurs pas de temps pour une grandeur qui s'additionne (énergie). Il les corrige en général lui-même, mais il peut se tromper : vérifier les titres et les filtres.
 - Heatmap : quand l'axe vertical porte des nombres (par exemple les heures de 0 à 23), l'infobulle ne s'affiche pas sur une partie des cases (à partir de 10). Défaut de Perspective, sans effet sur le dessin du graphe. L'assistant l'évite en écrivant ces valeurs en texte (« 00 » à « 23 ») ; pour une heatmap faite à la main, faire de même avec une colonne calculée, par exemple `lpad(CAST(hour("view_date") AS VARCHAR), 2, '0')`.
 

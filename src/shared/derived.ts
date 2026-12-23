@@ -210,12 +210,16 @@ export function defaultChart(name: string, spec: DerivedSpec): Record<string, un
   if (spec.kind === "join") return undefined;
   const curve = spec.kind === "duration_curve";
   const value = curve ? spec.measure : spec.runs.length > 0 ? "episodes_avg" : "episodes";
+  const series = withSimu(spec.table, spec.series);
   return {
     plugin: curve ? "Y Line" : "Y Bar",
     title: name.slice(0, 100),
     columns: [value],
-    group_by: [curve ? "percent" : "duration"],
-    split_by: withSimu(spec.table, spec.series),
+    // bars: the series also in group_by puts them side by side. They would otherwise be stacked, or drawn one over
+    // the other with the column setting "stack: false"
+    group_by: curve ? ["percent"] : ["duration", ...series],
+    split_by: series,
     aggregates: { [value]: curve ? "avg" : "sum" },
+    group_rollup_mode: "flat",
   };
 }

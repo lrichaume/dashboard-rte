@@ -1244,3 +1244,47 @@ Remarque au passage : pour la consommation annuelle, Qwen a pris `view_day_area`
 - **Libellés des codes couleur (21/12)**, choisis par l'utilisatrice après l'essai précédent. `series_colors` donne pour chaque valeur le **libellé** du profil qui la nomme (copié tel quel, casse et espaces ignorés), ou `#rrggbb` pour une couleur demandée dans la requête. Un libellé absent du profil est refusé avec la consigne de laisser la valeur de côté. L'application prend la couleur et garde le libellé (`seriesColors.labels`, sessions comprises) ; le menu **⋯** du bloc liste « valeur → libellé → couleur » (vérifié dans le navigateur, capture). `get_dashboard` montre le libellé. Tests : 64.
   - **Qwen, deux séries de 4 demandes** (production de la France par filière, consommation de chaque pays, profil anglais, deux fois chacune), 22 à 38 s. Première série : aucune correspondance fausse sauf `long_term_storage` → « Hydrogene » une fois (discutable), `al_node` laissée par défaut ; mais les deux graphes de production sans filtre `scenario_stat` (voir ci-dessous). Seconde série, après la correction de l'avertissement : 4 sur 4 justes, `scenario_stat = exp` partout ; pour `al_node`, Qwen a proposé « Albanie », refusé par l'outil, puis laissé la couleur par défaut en le disant (2 sur 2).
   - **Avertissement de mélange sans `group_by`** : dans un run, Qwen a fait les graphes de production avec seulement un `split_by`, sans filtrer `scenario_stat` ; l'avertissement n'était calculé qu'avec un `group_by` (défaut ancien, rendu plus fréquent par les codes couleur, qui poussent vers `split_by`). Il est maintenant donné aussi pour un graphe avec `split_by` seul (lignes montrées une à une : plusieurs barres par série). Au run suivant, Qwen a mis `group_by view_date` et filtré `exp` de lui-même : le nouveau texte n'a pas été déclenché en conditions réelles.
+
+## Tables dérivées et quantiles (23/12)
+
+**Besoin** : rendre faisables, à la main comme par l'assistant, les graphes du rapport d'exemple hors de portée d'une vue Perspective (jointure, monotone, épisodes par durée, quantiles). Plan et choix par défaut validés par l'utilisatrice.
+
+**Décisions**
+- Paramètres dans l'état (`derived: [{id, name, spec}]`, `src/shared/derived.ts`), actions `add_derived`, `update_derived`, `remove_derived` : annuler, aperçu et sessions suivent sans code propre. `parseDerivedSpec` contrôle la forme ; le backend contrôle le reste contre le schéma avant d'appliquer l'action (`checkDerived` : `DESCRIBE`).
+- SQL dans `src/backend/derived.ts` (fonction pure : schémas en entrée, `SELECT` en sortie). Valeurs en littéraux typés, une vue n'acceptant pas de paramètre lié.
+- `SourceRegistry` suit l'état et les dossiers ouverts : clé = paramètres et contenu des sources ; une table calculée à la fois ; calcul interrompu s'il devient inutile ; `version` change quand le contenu change, ce qui recrée les viewers.
+- « All simus » : `simu` ajoutée d'office aux clés et aux séries. Pas de table dérivée d'une autre.
+- Monotone : tous les scénarios triés ensemble (définition du rapport pour la modulation nucléaire), moyenne préalable en option.
+- Épisodes : rang de la date dans le calendrier de la série, moins rang parmi les heures en défaillance du scénario ; seules ces heures sont triées.
+- Quantiles : macros DuckDB `p1`… `p99` créées à l'ouverture de la base et ajoutées aux agrégats annoncés par le handler ; `median` est celle de DuckDB.
+- Confidentialité : les lignes d'une table dérivée peuvent dépendre d'une mesure (`LOLD > 0`). Les lectures renvoyées au LLM portent sur la table d'origine, sans les conditions sur les mesures (`readableSource`) ; la colonne ajoutée par une jointure n'est jamais listée ; durées et comptages sont des DOUBLE, donc des mesures.
+- Assistant : 4 outils (`create_join`, `create_duration_curve`, `create_episodes`, `remove_derived_table`) ; colonnes de jointure facultatives, trouvées d'après les données ; avertissements sur les cas mélangés, les clés manquantes et les pas de temps différents. Règle 7 de la consigne réécrite.
+
+**Essais et défauts corrigés**
+- `quantile_disc` avec 1 001 quantiles : plus de 16 s, abandonné pour `row_number`. Première sonde sur le volume arrêtée (quantile exact sur 7 milliards de lignes).
+- Jointure avec la seconde table en sous-requête : 14,4 s par graphe sur « All simus ». Clés stockées dans une table : 0,8 s. Plafond de 50 millions de clés.
+- Épisodes, première requête (tri de toutes les heures) : 52 s sur « All simus » ; réécrite : 3,3 s, mêmes résultats.
+- Barres empilées par défaut pour comparer deux simus. Le réglage `stack: false` les superpose (la Simu 1 cachée derrière la Simu 2, vu sur une capture) : la série est mise dans `group_by` **et** `split_by`, ce qui donne des barres côte à côte.
+
+**Vérifications**
+- `tests/derived.test.ts` : 36 tests (paramètres refusés, SQL exécuté sur de petites tables au résultat connu, sessions, suivi des dossiers). 100 tests en tout ; typecheck et lint sans erreur.
+- `scripts/check-derived.mjs`, données factices, comparaison à des requêtes DuckDB directes écrites autrement : jointure (43 heures-scénarios dans la Simu 1, 109 pour les deux simus), monotone et épisodes justes. Mêmes comparaisons justes sur le volume pour la jointure et la monotone (« All simus ») et pour les épisodes (Simu 1).
+- Volume (7 milliards de lignes par simu), en secondes, poste complet / limité à 8 threads et 4 Go :
+
+| | Simu 1 | All simus |
+|---|---|---|
+| Jointure, création | 0,4 / 0,4 | 1,6 / 1,5 |
+| Jointure, graphe par heure et liaison | 0,4 / 0,7 | 0,8 / 1,4 |
+| Monotone, création | 3,2 / 3,4 | 3,7 / 4,8 |
+| Épisodes, création | 1,5 / 1,4 | 3,3 / 3,1 |
+| `p95` par heure sur 1 220 scénarios | 0,6 / 0,6 | non mesuré |
+
+  Pic de mémoire : 1,9 / 1,8 Gio. `p95` par métrique sur 577 millions de lignes sans filtre : interrompu à 20 s (poste limité, pic 4,1 Go).
+- Navigateur (`npm run dev`) : jointure et monotone faites par les formulaires, valeurs 3 040 / 2 850 / 2 660 / −3 800 lues dans le graphe ; modification du nombre de points suivie par le graphe ; suppression (« Unknown table ») puis Ctrl+Z. Reject de l'aperçu : la table dérivée disparaît avec le graphe.
+- Session : enregistrée, tableau vidé, rouverte par le vrai backend avec des dialogues simulés (script hors dépôt) : tables recalculées, aucune modification signalée ; simu fermée → « not available », rouverte → recalculées.
+- **Qwen** (`npm run dev`, données factices, nouvelle conversation à chaque demande, sans indice) :
+  - monotone de LOAD pour la France, deux simus : 2 essais sur 2 justes, 15 et 17 s, scénarios triés ensemble annoncés ;
+  - échanges aux heures de défaillance de la France, Simu 1 : juste, 33 s, aucun refus (`scenario_id` et `view_date` trouvés par l'application). Lumen AI échouait 2 fois sur 2 ;
+  - médiane, 5 % et 95 % par heure en janvier : premier essai jamais fini (un graphe n'a qu'un agrégat par colonne, ce que rien ne disait ; essai coupé par le redémarrage du serveur). Description de `aggregates` complétée (une colonne calculée par agrégat) : juste en 49 s, un refus corrigé ;
+  - épisodes par durée, deux simus : table juste à chaque fois (4 essais, 19 à 29 s), mais barres empilées et annoncées « côte à côte », malgré le conseil de l'outil. Avertissement ajouté pour des barres empilées par `simu` (`stackedSimusWarning`) : corrigé par Qwen à l'essai suivant (24 s, capture).
+  Non essayé avec Claude, ni dans l'exe.

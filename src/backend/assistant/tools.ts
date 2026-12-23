@@ -529,9 +529,24 @@ async function timeAverageWarning(table: string, config: Record<string, unknown>
   }
 }
 
+/**
+ * Generic check: bars split by simu are stacked by default, so the bar's height adds the simulations up, which are
+ * compared, never added (seen on 23/12: the model announced "side by side" bars that were stacked).
+ */
+export function stackedSimusWarning(config: Record<string, unknown>): string | undefined {
+  const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? (v as unknown[]) : []);
+  if (config.plugin !== "Y Bar" && config.plugin !== "X Bar") return undefined;
+  const groups = listOf(config.group_by).map(String);
+  if (groups.length === 0 || !listOf(config.split_by).includes("simu") || groups.includes("simu")) return undefined;
+  return (
+    "the bars of the simulations are stacked on each other: their height adds the simulations up. To compare them side by side, " +
+    `keep split_by and put "simu" last in group_by too: group_by ${JSON.stringify([...groups, "simu"])}, group_rollup_mode "flat", with update_chart (not columns_config stack: false, which hides bars behind others).`
+  );
+}
+
 /** Warnings for the model on a chart just made or changed (generic checks; none fails the call). */
 async function chartWarnings(table: string, config: Record<string, unknown>, host: ToolHost): Promise<string | undefined> {
-  const warnings = [await mixingWarning(table, config, host), textOrderWarning(config), await timeAverageWarning(table, config, host)].filter((w) => w !== undefined);
+  const warnings = [await mixingWarning(table, config, host), textOrderWarning(config), stackedSimusWarning(config), await timeAverageWarning(table, config, host)].filter((w) => w !== undefined);
   return warnings.length === 0 ? undefined : warnings.join(" Also: ");
 }
 
@@ -941,9 +956,11 @@ const createEpisodes: Tool = {
     ),
   },
   run: (input, host) =>
-    makeDerived(input, { ...input, kind: "episodes" }, host, (spec) =>
-      `Y Bar, group_by ["duration"] (or a computed column that groups durations into classes), columns ["episodes_avg"], aggregates {"episodes_avg": "sum"}${spec.kind === "episodes" && withSimu(spec.table, spec.series).length > 0 ? `, split_by ${JSON.stringify(withSimu(spec.table, spec.series))}` : ""}. The filters are already applied: none on the chart.`,
-    ),
+    makeDerived(input, { ...input, kind: "episodes" }, host, (spec) => {
+      const series = spec.kind === "episodes" ? withSimu(spec.table, spec.series) : [];
+      const bars = series.length === 0 ? 'group_by ["duration"]' : `group_by ${JSON.stringify(["duration", ...series])}, split_by ${JSON.stringify(series)} (the series in both: bars side by side, not stacked)`;
+      return `Y Bar, ${bars}, columns ["episodes_avg"], aggregates {"episodes_avg": "sum"}, group_rollup_mode "flat". The filters are already applied: none on the chart.`;
+    }),
 };
 
 const removeDerived: Tool = {
