@@ -1288,3 +1288,28 @@ Remarque au passage : pour la consommation annuelle, Qwen a pris `view_day_area`
   - médiane, 5 % et 95 % par heure en janvier : premier essai jamais fini (un graphe n'a qu'un agrégat par colonne, ce que rien ne disait ; essai coupé par le redémarrage du serveur). Description de `aggregates` complétée (une colonne calculée par agrégat) : juste en 49 s, un refus corrigé ;
   - épisodes par durée, deux simus : table juste à chaque fois (4 essais, 19 à 29 s), mais barres empilées et annoncées « côte à côte », malgré le conseil de l'outil. Avertissement ajouté pour des barres empilées par `simu` (`stackedSimusWarning`) : corrigé par Qwen à l'essai suivant (24 s, capture).
   Non essayé avec Claude, ni dans l'exe.
+
+## Étape 29 avec Qwen : table trop courte et mauvais axe (24/12)
+
+**Constat de l'utilisatrice** : échanges de la France aux heures de défaillance, 2 échecs sur 2 dans l'exe, table recréée plusieurs fois, plus de 300k tokens.
+
+**Reproduction** (Qwen, avant correction, 3 essais par jeu) : sur le jeu de volume, 14 à 23 appels, 213k à 363k tokens, table créée jusqu'à 5 fois ; aucun graphe juste. Sur les données d'exemple, 1 graphe juste sur 3. Les tokens affichés sont un **cumul** : 362 582 pour 23 appels, le dernier appel en faisant 18 191 (contexte de 100k loin d'être atteint). La consigne et les outils en comptent environ 13k par appel.
+
+**Causes**
+1. Jeu de volume : `view_hour_area` ne couvre qu'une semaine, `view_hour_link` l'année. L'avertissement le disait sans nommer une table qui convienne : Qwen essayait `view_hour_area_h2`, revenait en arrière, puis trouvait `view_hour_big`, ou gardait la semaine sans le dire. Chaque correction sous le même nom était refusée (« already exists »).
+2. Les deux jeux : la date elle-même en axe (4 graphes sur 6) au lieu de l'heure de la journée, sans avertissement.
+3. `hour(view_date)` écrit directement dans `group_by` : refus sans la marche à suivre.
+
+**Corrections, sans règle propre à la demande**
+- `periodWarnings` (`sources.ts`) : quand la table filtrée couvre moins de la moitié de la période, cherche dans le même dossier les tables qui ont les mêmes colonnes, des lignes pour le même filtre, le même pas de temps et une période au moins double. Vaut aussi pour la monotone et les épisodes. Affiché à la main comme avertissement ; pour l'assistant, **refus** avec la table à prendre, sauf si le filtre porte sur la date. Un filtre sans ligne cite aussi les tables qui en ont.
+- Mêmes paramètres sous un autre nom : table existante rendue (jusqu'à 3 tables identiques dans un essai) ; la réponse dit que la suite est le graphe.
+- Même nom : table faite par l'assistant et utilisée par aucun graphe → remplacée ; sinon refus comme avant.
+- `scatteredDatesWarning` : date en axe d'une jointure qui ne garde que les lignes trouvées.
+- `doubleAverageWarning` : `avg` d'une colonne déjà divisée par le nombre exact de scénarios (vu une fois à la dernière série, valeurs 1 220 fois trop petites). Contrôle ajouté après cette série : testé en unitaire, pas encore déclenché avec Qwen.
+- Refus d'une expression dans `group_by` : dit de la nommer dans `expressions`.
+
+**Écarté après essai**
+- Simple avertissement citant la bonne table : semaine gardée 2 fois sur 4. Refus avec un paramètre `keep_short_period` : Qwen le prenait 4 fois sur 6.
+- Ligne de consigne sur les profils moyens : inutile pour l'étape 29 (4 sur 4 sans elle) et nuisible aux quantiles « heure par heure » (date en axe 1 fois sur 5 avec elle, 3 sur 4 sans).
+
+**Vérifications** : dernière série avec Qwen, étape 29 : jeu de volume, 7 graphes justes sur 8 (le 8e : la double moyenne ci-dessus), une seule table dérivée à chaque fois, 154k à 318k tokens cumulés, 42 à 124 s ; données d'exemple, 4 sur 4. Pendant la mise au point, sur le jeu de volume : « première semaine de janvier » 2 sur 2, monotone et épisodes justes (1 essai chacun, table annuelle prise après refus). 103 tests, typecheck et lint sans erreur. Valeurs lues sur une capture (jeu de volume) : de 17 h à 23 h, environ 3 000 / 2 800 / 2 700 / −3 800, comme la visite guidée. Non essayé avec Claude, ni dans l'exe.

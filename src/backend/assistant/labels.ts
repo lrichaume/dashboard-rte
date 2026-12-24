@@ -36,6 +36,7 @@ export function actionLabel(name: string, rawInput: unknown, outcome: ToolOutcom
 function label(name: string, rawInput: unknown, outcome: ToolOutcome, host: ToolHost): string {
   const input = (typeof rawInput === "object" && rawInput !== null ? rawInput : {}) as Record<string, unknown>;
   const result = (outcome.ok ? outcome.result : {}) as Record<string, unknown>;
+  const made = result.unchanged === undefined ? "Made" : "Already had";
   switch (name) {
     case "list_sources":
       return "Listed the data sources";
@@ -72,11 +73,11 @@ function label(name: string, rawInput: unknown, outcome: ToolOutcome, host: Tool
     case "resize_block":
       return `Resized a block: ${["height", "width", "split"].filter((k) => input[k] !== undefined).map((k) => `${k} ${s(input[k])}`).join(", ")}`;
     case "create_join":
-      return `Made the derived table "${s(input.name)}": ${table(input.table)} joined with ${table(input.other)}${filters(input.filter)}`;
+      return `${made} the derived table "${s(input.name)}": ${table(input.table)} joined with ${table(input.other)}${filters(input.filter)}`;
     case "create_duration_curve":
-      return `Made the derived table "${s(input.name)}": duration curve of ${s(input.measure)} in ${table(input.table)}${filters(input.filter)}`;
+      return `${made} the derived table "${s(input.name)}": duration curve of ${s(input.measure)} in ${table(input.table)}${filters(input.filter)}`;
     case "create_episodes":
-      return `Made the derived table "${s(input.name)}": episodes of ${s(input.measure)} ${s(input.op)} ${s(input.value)} in ${table(input.table)}${filters(input.filter)}`;
+      return `${made} the derived table "${s(input.name)}": episodes of ${s(input.measure)} ${s(input.op)} ${s(input.value)} in ${table(input.table)}${filters(input.filter)}`;
     case "remove_derived_table":
       return `Removed the derived table ${table(input.table)}`;
     default:

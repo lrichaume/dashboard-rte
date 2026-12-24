@@ -349,7 +349,11 @@ async function check(config: ViewerConfig, ctx: ChartContext, styled: { plugin: 
   const schema: Record<string, ColumnType> = { ...ctx.schema, ...expressionSchema };
   const typeOf = (column: unknown, where: string): ColumnType => {
     if (typeof column !== "string" || !(column in schema))
-      throw new ToolError(`${where}: column "${String(column)}" does not exist in ${ctx.table} (columns: ${Object.keys(schema).join(", ")})`);
+      throw new ToolError(
+        `${where}: column "${String(column)}" does not exist in ${ctx.table} (columns: ${Object.keys(schema).join(", ")})` +
+          // an expression written where a name is expected (seen 5 times in 8 runs on 24/12)
+          (typeof column === "string" && column.includes("(") ? `. For a computed column, name it in "expressions" and use that name here, e.g. expressions: ${JSON.stringify({ my_column: column })}, ${where.replaceAll('"', "")}: ["my_column"]` : ""),
+      );
     return schema[column];
   };
 

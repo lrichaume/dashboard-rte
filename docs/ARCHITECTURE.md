@@ -105,6 +105,7 @@ Le handler corrige aussi les filtres de date (millisecondes converties en litté
 - **SQL** : écrit par `backend/derived.ts` seulement. Chaque colonne est vérifiée dans le schéma, chaque valeur convertie au type de sa colonne puis écrite en littéral (une vue n'accepte pas de paramètre lié).
 - **All simus** : `simu` est toujours une colonne de jointure ou une série, donc deux simulations ne se mélangent jamais.
 - **Monotone** : les valeurs de tous les scénarios sont triées ensemble. Le point *b* prend le rang `1 + b × (n − 1) / (points − 1)` : toutes les courbes ont les mêmes abscisses, et gardent leur maximum et leur minimum.
+- **Période** : si la table filtrée est bien plus courte qu'une autre table du dossier qui a les mêmes lignes (même filtre, même pas de temps), l'application cite cette autre table (`periodWarnings`). L'assistant est refusé tant qu'il ne la prend pas ou ne filtre pas la date ; à la main, c'est un avertissement.
 - **Limite** : une table dérivée ne peut pas être calculée à partir d'une autre.
 
 **Quantiles** : `median`, `p1`, `p5`, `p10`, `p25`, `p75`, `p90`, `p95` et `p99` sont des agrégats de tous les graphes. Le générateur SQL de Perspective écrit `nom(colonne)` : ce sont donc de simples macros DuckDB, déclarées par le handler. Le calcul est exact et garde les valeurs de chaque point en mémoire : à filtrer sur une très grande table.

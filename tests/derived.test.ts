@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { DuckDBInstance } from "@duckdb/node-api";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { stackedSimusWarning } from "../src/backend/assistant/tools.ts";
+import { doubleAverageWarning, scatteredDatesWarning, stackedSimusWarning } from "../src/backend/assistant/tools.ts";
 import { derivedSql, readableSource, sqlText, type Schemas } from "../src/backend/derived.ts";
 import { NodeApiConnection, openDatabase, sqlString, type Database } from "../src/backend/duckdb.ts";
 import { SourceRegistry } from "../src/backend/sources.ts";
@@ -202,6 +202,22 @@ describe("charts of simulations as bars", () => {
   });
 });
 
+describe("charts of a join", () => {
+  it("warns about an average divided again by the number of scenarios, not about a change of unit", () => {
+    const chart = (n: number, aggregate: string) => ({ columns: ["v"], aggregates: { v: aggregate }, expressions: { v: `(metric_value / ${n})` } });
+    expect(doubleAverageWarning(chart(1220, "avg"), { scenario_id: 1220 })).toMatch(/averaged twice/);
+    expect(doubleAverageWarning(chart(1220, "sum"), { scenario_id: 1220 })).toBeUndefined();
+    expect(doubleAverageWarning(chart(1000, "avg"), { scenario_id: 1220 })).toBeUndefined();
+  });
+  it("warns when the date itself is the axis, not for a part of it or for a table with every row", () => {
+    const dates = ["view_date"];
+    expect(scatteredDatesWarning(join(), dates, { group_by: ["view_date"] })).toMatch(/group_by \["hour"\]/);
+    expect(scatteredDatesWarning(join(), dates, { group_by: ["hour"], expressions: { hour: 'hour("view_date")' } })).toBeUndefined();
+    expect(scatteredDatesWarning(join({ keep: "all" }), dates, { group_by: ["view_date"] })).toBeUndefined();
+    expect(scatteredDatesWarning(undefined, dates, { group_by: ["view_date"] })).toBeUndefined();
+  });
+});
+
 describe("registry", () => {
   let dir: string;
   let db: Database;
@@ -234,6 +250,44 @@ describe("registry", () => {
     expect((await sources.derivedWarnings(curve({ series: ["scenario_id"] }))).join()).toBe("");
     expect((await sources.derivedWarnings(curve({ filter: [] }))).join()).toMatch(/metric_id/);
     expect((await sources.derivedWarnings(curve({ filter: [{ column: "metric_id", op: "==", value: "nope" }] }))).join()).toMatch(/no row/);
+  });
+  it("names the table that covers more when the period is short, and the ones that have the values", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "derived-period-"));
+    const own = await openDatabase({ allowedDirectories: [root] });
+    const connect = async () => new NodeApiConnection(await own.instance.connect());
+    const reg = new SourceRegistry(await connect(), root, connect);
+    try {
+      const c = await (await DuckDBInstance.create(":memory:")).connect();
+      mkdirSync(path.join(root, "S"));
+      const hours = (n: number, place: string, step = 1) =>
+        `SELECT 'LOLD' AS metric_id, '${place}' AS metric_location, TIMESTAMP '2026-01-01' + to_hours((h * ${step})::INT) AS view_date, h::DOUBLE AS metric_value FROM range(0, ${n}) r(h)`;
+      const files = { link: hours(240, "x_fr"), week: hours(24, "fr"), year: hours(240, "fr"), daily: hours(10, "fr", 24), other: hours(240, "de") };
+      for (const [name, sql] of Object.entries(files)) await c.run(`COPY (${sql}) TO ${sqlString(path.join(root, "S", `${name}.parquet`))} (FORMAT parquet)`);
+      c.closeSync();
+      await reg.openFolder("S");
+      const at = (other: string, place = "fr") =>
+        join({ table: "memory.s__link", other: `memory.s__${other}`, on: ["view_date"], filter: [{ column: "metric_id", op: "==", value: "LOLD" }, { column: "metric_location", op: "==", value: place }] });
+      const [short] = await reg.derivedWarnings(at("week"));
+      expect(short).toMatch(/only covers 2026-01-01 00:00:00 to 2026-01-01 23:00:00/);
+      expect(short).toMatch(/rows in memory\.s__year \(/);
+      expect(short).not.toMatch(/s__(daily|other)/); // another time step, no row for the filter
+      expect(await reg.derivedWarnings(at("year"))).toEqual([]);
+      // the assistant is refused the short table only when another one is better
+      const better = async (spec: DerivedSpec) => (await reg.periodWarnings(spec)).map((w) => w.better);
+      expect(await better(at("week"))).toEqual(["memory.s__year"]);
+      expect(await better(at("daily"))).toEqual([undefined]);
+      const week = at("week");
+      expect(await better({ ...week, filter: [...week.filter, { column: "view_date", op: "<", value: "2026-01-02" }] })).toEqual([undefined]);
+      const [empty] = await reg.derivedWarnings(at("other"));
+      expect(empty).toMatch(/^no row.*s__year.*s__week/);
+      const alone = curve({ table: "memory.s__week", filter: [{ column: "metric_location", op: "==", value: "fr" }] });
+      expect((await reg.derivedWarnings(alone)).join()).toMatch(/s__week only covers.*s__year/);
+    } finally {
+      await reg.close();
+      own.connection.close();
+      own.instance.closeSync();
+      rmSync(root, { recursive: true, force: true });
+    }
   });
   it("follows the state and the open folders", async () => {
     await expect(sources.checkDerived(join({ on: ["nope"] }))).rejects.toThrow(/does not exist/);

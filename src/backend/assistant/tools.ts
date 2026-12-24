@@ -9,7 +9,7 @@ import type { PluginCatalog } from "../../shared/plugins.ts";
 import { parseColor } from "../../shared/instructions.ts";
 import { parseColorMap, SeriesColorsError } from "../../shared/seriesColors.ts";
 import type { UserInstructions } from "./prompt.ts";
-import { DEFAULT_POINTS, DERIVED_FILTER_OPS, DERIVED_KIND_LABELS, isCombinedTable, JOIN_AGGREGATES, parseDerivedSpec, POINTS_RANGE, withSimu, type DerivedSpec } from "../../shared/derived.ts";
+import { DEFAULT_POINTS, DERIVED_FILTER_OPS, DERIVED_KIND_LABELS, derivedTableName, isCombinedTable, JOIN_AGGREGATES, parseDerivedSpec, POINTS_RANGE, withSimu, type DerivedSpec } from "../../shared/derived.ts";
 import { QUANTILE_AGGREGATES } from "../duckdb.ts";
 import { LAYOUT, MAX_TEXT, type AppState, type Block, type ChartBlock } from "../../shared/state.ts";
 import type { ToolDefinition } from "../llm/types.ts";
@@ -441,6 +441,8 @@ async function mixingWarning(table: string, config: Record<string, unknown>, hos
     const averages = (c: string) =>
       ["avg", "mean", "median", ...Object.keys(QUANTILE_AGGREGATES)].includes(String(aggregates[c])) ||
       (aggregates[c] === "sum" && typeof expressions[c] === "string" && /\/\s*\(?\s*\d/.test(expressions[c]));
+    const twice = doubleAverageWarning(config, counts);
+    if (twice !== undefined) return twice;
     if (list("columns").length > 0 && list("columns").map(String).every(averages)) {
       if (mixed.length < 2) return undefined;
       return (
@@ -544,9 +546,49 @@ export function stackedSimusWarning(config: Record<string, unknown>): string | u
   );
 }
 
+/**
+ * Generic check: "avg" of a column already divided by the number of values of a dimension divides twice (seen on
+ * 24/12: avg of "metric_value" / 1220 with 1,220 scenarios). Only when the divisor is exactly that number: another one
+ * may be a change of unit (/ 1000).
+ */
+export function doubleAverageWarning(config: Record<string, unknown>, counts: Record<string, number>): string | undefined {
+  const record = (v: unknown) => (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
+  const [aggregates, expressions] = [record(config.aggregates), record(config.expressions)];
+  for (const c of (Array.isArray(config.columns) ? (config.columns as unknown[]) : []).map(String)) {
+    const expression = expressions[c];
+    if (!["avg", "mean"].includes(String(aggregates[c])) || typeof expression !== "string") continue;
+    const divisor = Number(/\/\s*\(?\s*(\d+(?:\.\d+)?)/.exec(expression)?.[1]);
+    const column = Object.entries(counts).find(([, n]) => n > 1 && n === divisor)?.[0];
+    if (column !== undefined)
+      return (
+        `"${c}" is averaged twice: it is divided by ${divisor}, the number of values of "${column}", and "avg" divides again, so the values are ${divisor} times too small. ` +
+        'With update_chart: for a level (a power, a price), show the measure itself with "avg"; for an amount that builds up, keep the division with "sum".'
+      );
+  }
+  return undefined;
+}
+
+/**
+ * Generic check: a join that keeps the matching rows only holds scattered time steps. With the raw date on the axis,
+ * they come one after the other over the whole period, not as the mean profile often asked for (seen on 24/12: 4
+ * charts out of 6 titled "mean hourly profile" had the date on their axis). Conditional: the chronology may be wanted.
+ */
+export function scatteredDatesWarning(spec: DerivedSpec | undefined, dates: string[], config: Record<string, unknown>): string | undefined {
+  if (spec?.kind !== "join" || spec.keep !== "matched") return undefined;
+  const axis = Array.isArray(config.group_by) ? (config.group_by as unknown[]).map(String) : [];
+  const date = axis.find((c) => spec.on.includes(c) && dates.includes(c));
+  if (date === undefined) return undefined;
+  return (
+    `the axis is the date "${date}" itself: the chart shows, one after the other over the whole period, the time steps kept by the join, not a profile. ` +
+    `If the request is a profile (a mean or typical day, "by hour", "by month"), use a part of the date, with update_chart: e.g. expressions {"hour": "hour(\\"${date}\\")"}, group_by ["hour"]. If it is the chronology, keep it.`
+  );
+}
+
 /** Warnings for the model on a chart just made or changed (generic checks; none fails the call). */
 async function chartWarnings(table: string, config: Record<string, unknown>, host: ToolHost): Promise<string | undefined> {
-  const warnings = [await mixingWarning(table, config, host), textOrderWarning(config), stackedSimusWarning(config), await timeAverageWarning(table, config, host)].filter((w) => w !== undefined);
+  const derived = host.state().derived.find((d) => derivedTableName(d.id) === table)?.spec;
+  const dates = derived === undefined ? [] : Object.keys(await host.sources().dateRanges(table).catch(() => ({})));
+  const warnings = [await mixingWarning(table, config, host), textOrderWarning(config), stackedSimusWarning(config), scatteredDatesWarning(derived, dates, config), await timeAverageWarning(table, config, host)].filter((w) => w !== undefined);
   return warnings.length === 0 ? undefined : warnings.join(" Also: ");
 }
 
@@ -833,13 +875,37 @@ const nameParam = { type: "string", description: "Readable name, shown to the us
 const replaceParam = { type: "boolean", description: "true: change the derived table that already has this name (e.g. to fix its filter); its charts follow." };
 const sourceParam = { ...tableParam, description: `${tableParam.description} Not a derived table.` };
 
+/**
+ * Definitions made by the assistant's own calls. One that no chart uses yet may be corrected under the same name
+ * without `replace` (on 24/12 the refusal cost a round each time, or left unused tables behind); a table made or
+ * edited by the user, or already charted, still needs it. By identity: an edit makes a new definition.
+ */
+const ownSpecs = new WeakSet<DerivedSpec>();
+
 /** Creates (or replaces) a derived table, waits until it is computed, and describes it to the model. */
 async function makeDerived(input: Record<string, unknown>, raw: Record<string, unknown>, host: ToolHost, use: (spec: DerivedSpec) => string): Promise<unknown> {
   const name = str(input, "name", 60);
   const spec = parseDerivedSpec(raw);
-  const existing = host.state().derived.find((d) => d.name.toLowerCase() === name.toLowerCase());
-  if (existing !== undefined && input.replace !== true) throw new ToolError(`a derived table named "${name}" already exists (see list_sources): use it, or choose another name, or give replace: true to change it`);
-  const out = await host.dispatchDerived(existing === undefined ? { type: "add_derived", name, spec } : { type: "update_derived", id: existing.id, name: existing.name, spec });
+  const all = host.state().derived;
+  // the same parameters under another name: that table is given back (on 24/12, up to 3 identical tables in one run)
+  const twin = all.find((d) => JSON.stringify(d.spec) === JSON.stringify(spec));
+  const existing = twin ?? all.find((d) => d.name.toLowerCase() === name.toLowerCase());
+  const existingTable = existing === undefined ? "" : derivedTableName(existing.id);
+  const charted = host.state().tabs.some((t) => t.rows.some((r) => r.blocks.some((b) => "table" in b && b.table === existingTable)));
+  const same = twin !== undefined;
+  if (existing !== undefined && !same && input.replace !== true && (charted || !ownSpecs.has(existing.spec)))
+    throw new ToolError(`a derived table named "${name}" already exists with other parameters (${existingTable}): choose another name, or make the same call again with replace: true to change it and its charts`);
+  // refused rather than warned: the model read such a warning and kept the short table, 2 times out of 4 (24/12)
+  // or took the way out when it was offered one, 4 times out of 6. A condition on the date says the period is wanted.
+  if (!same) {
+    const short = (await host.sources().periodWarnings(spec)).find((w) => w.better !== undefined);
+    if (short !== undefined)
+      throw new ToolError(
+        `not made: ${short.text} Make the same call again with "${spec.kind === "join" ? "other" : "table"}": "${short.better}". ` +
+          "Only if the user asked for this table or this short period: keep it, and add the period to the filter (conditions on the date column).",
+      );
+  }
+  const out = twin !== undefined ? { derivedId: twin.id, table: existingTable } : await host.dispatchDerived(existing === undefined ? { type: "add_derived", name, spec } : { type: "update_derived", id: existing.id, name: existing.name, spec });
   const id = out.derivedId ?? "";
   try {
     await host.sources().derivedReady(id);
@@ -848,7 +914,11 @@ async function makeDerived(input: Record<string, unknown>, raw: Record<string, u
     if (existing === undefined && host.state().derived.some((d) => d.id === id)) await host.dispatchDerived({ type: "remove_derived", id });
     throw e;
   }
+  const made = host.state().derived.find((d) => d.id === id)?.spec;
+  if (!same && made !== undefined) ownSpecs.add(made);
   const table = out.table ?? "";
+  if (twin !== undefined)
+    return { table, unchanged: `nothing was made: the table "${twin.name}" already has exactly these parameters, and it is complete. Do not make it again: the next step is the chart (create_tab, add_chart on this table).`, how_to_use: use(spec) };
   const warnings = await host.sources().derivedWarnings(spec);
   return {
     table,
@@ -892,12 +962,15 @@ const createJoin: Tool = {
       if (draft.kind !== "join") throw new ToolError("not a join");
       const keys = await host.sources().suggestJoinKeys(draft.table, draft.other, draft.filter);
       if (keys === null) throw new ToolError(`the join columns could not be found in time: give "on" (the date column and every common column that identifies a case, such as the scenario)`);
-      if (keys.length === 0 && !isCombinedTable(draft.table)) throw new ToolError(`no common column has several values in ${draft.other} under this filter: check its values with distinct_values, or give "on"`);
+      if (keys.length === 0 && !isCombinedTable(draft.table)) {
+        const [reason] = await host.sources().derivedWarnings({ ...draft, on: [] });
+        throw new ToolError(reason?.startsWith("no row") ? reason : `no common column has several values in ${draft.other} under this filter: check its values with distinct_values, or give "on"`);
+      }
       raw.on = keys.length === 0 ? ["simu"] : keys;
     }
     return makeDerived(input, raw, host, (spec) =>
       spec.kind === "join"
-        ? `Joined on ${withSimu(spec.table, spec.on).join(", ")}. Chart it like ${spec.table}: same columns, plus "${spec.as}"${spec.keep === "matched" ? "; only the matching rows are in it, so no filter on the situation is needed" : ""}.`
+        ? `Joined on ${withSimu(spec.table, spec.on).join(", ")}. Chart it like ${spec.table}: same columns, plus "${spec.as}"${spec.keep === "matched" ? "; only the matching rows are in it, so no filter on the situation is needed" : ""}. The table is complete: next, add_chart on it. Choosing places or categories, and computed columns such as the hour, are done in the chart (filter, expressions), not with another join.`
         : "",
     );
   },

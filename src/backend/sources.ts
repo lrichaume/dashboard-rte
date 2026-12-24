@@ -44,6 +44,21 @@ export const isDateType = (type: string) => /^(DATE|TIMESTAMP)/i.test(type);
 
 /** First and last value of a date column, as text ("2026-01-01 00:00:00"). */
 export type DateRange = { min: string | null; max: string | null };
+type Equalities = { column: string; values: (string | number | boolean)[] }[];
+/** `span` and `step` in milliseconds: length of the period, mean distance between two dates. */
+type CoveringTable = { table: string; rows: number; range: DateRange | undefined; span: number; step: number };
+
+/** `better`: the table to use instead (the one with the most rows), unless the filter asks for a period. */
+export type PeriodWarning = { text: string; better?: string };
+
+/** Columns a table must have to take the place of the source that a derived table filters. */
+const neededColumns = (spec: DerivedSpec): string[] => [
+  ...spec.filter.map((f) => f.column),
+  ...(spec.kind === "join" ? [spec.column, ...spec.on] : [spec.measure, ...(spec.kind === "episodes" ? [spec.date] : [])]),
+];
+
+const span = (r: DateRange | undefined): number => (r?.min && r.max ? Date.parse(r.max) - Date.parse(r.min) : 0);
+const periodText = (t: CoveringTable) => (t.range?.min ? `${t.table} (${t.range.min} to ${t.range.max})` : t.table);
 const RANGE_TIMEOUT_MS = 20_000;
 
 function dataFiles(dir: string): Dirent[] {
@@ -390,6 +405,7 @@ export class SourceRegistry {
    */
   async derivedWarnings(spec: DerivedSpec): Promise<string[]> {
     const out: string[] = [];
+    out.push(...(await this.periodWarnings(spec)).map((w) => w.text));
     const quoted = (names: [string, number][]) => names.map(([c, n]) => `"${c}" (${n} values)`).join(", ");
     try {
       const source = spec.kind === "join" ? spec.other : spec.table;
@@ -398,7 +414,10 @@ export class SourceRegistry {
       const used = new Set(spec.kind === "join" ? ["simu", ...spec.on] : ["simu", ...spec.series, ...(spec.kind === "episodes" ? spec.runs : [])]);
       const candidates = columns.filter((c) => !isMeasureType(c.type) && !isDateType(c.type) && !used.has(c.name)).map((c) => c.name);
       const { counts, rows } = await this.distinctCounts(source, candidates, where, DERIVED_CHECK_TIMEOUT_MS);
-      if (rows === 0) return [`no row of ${source} matches the filter: check its values`];
+      if (rows === 0) {
+        const others = await this.tablesWith(source, neededColumns(spec), where);
+        return [`no row of ${source} matches the filter: check its values${others.length === 0 ? "" : `. Tables that have rows for this filter: ${others.map(periodText).join(", ")}`}`];
+      }
       const mixed = Object.entries(counts).filter(([, n]) => n > 1);
       if (spec.kind === "join") {
         const own = new Set((await this.schema(spec.table)).map((c) => c.name));
@@ -409,7 +428,6 @@ export class SourceRegistry {
         if (others.length > 0) out.push(`the ${spec.aggregate} mixes several values of ${quoted(others)} of ${spec.other}: filter one value if they are different cases.`);
         const dates = columns.filter((c) => isDateType(c.type) && !spec.on.includes(c.name) && own.has(c.name)).map((c) => c.name);
         if (dates.length > 0) out.push(`the join does not use the date ${dates.map((d) => `"${d}"`).join(", ")}: all the time steps of ${spec.other} are aggregated together.`);
-        out.push(...(await this.timeStepWarning(spec.table, spec.other, columns.filter((c) => isDateType(c.type) && spec.on.includes(c.name)).map((c) => c.name), where)));
       } else if (mixed.length > 0)
         out.push(
           spec.kind === "duration_curve"
@@ -422,17 +440,105 @@ export class SourceRegistry {
     return out;
   }
 
-  /** The date of the join has other time steps in the two tables (e.g. a daily and an hourly table). */
-  private async timeStepWarning(table: string, other: string, dates: string[], where: { column: string; values: (string | number | boolean)[] }[]): Promise<string[]> {
+  /** Period of the source compared with the other tables. Never throws. */
+  async periodWarnings(spec: DerivedSpec): Promise<PeriodWarning[]> {
+    try {
+      const source = spec.kind === "join" ? spec.other : spec.table;
+      const columns = await this.schema(source);
+      const where = equalities(spec.filter, columns);
+      const dates = columns.filter((c) => isDateType(c.type)).map((c) => c.name);
+      const chosen = spec.filter.some((f) => dates.includes(f.column)); // the period is asked for
+      if (spec.kind === "join") {
+        const found = await this.timeStepWarning(spec.table, source, dates.filter((d) => spec.on.includes(d)), where, neededColumns(spec));
+        return chosen ? found.map(({ text }) => ({ text })) : found;
+      }
+      if (chosen) return [];
+      const date = spec.kind === "episodes" ? spec.date : dates[0];
+      return date === undefined ? [] : await this.shortPeriodWarning(source, date, where, neededColumns(spec));
+    } catch {
+      return []; // too long to check, or a table closed meanwhile
+    }
+  }
+
+  /**
+   * The date of the join differs in the two tables: `other` covers a shorter period (then the tables that cover more
+   * of it are named: without them, on 24/12 the model tried the tables one by one), or has other time steps.
+   */
+  private async timeStepWarning(table: string, other: string, dates: string[], where: Equalities, needed: string[]): Promise<PeriodWarning[]> {
     if (dates.length === 0) return [];
     try {
-      const [a, b] = await Promise.all([this.distinctCounts(table, dates, [], DERIVED_CHECK_TIMEOUT_MS), this.distinctCounts(other, dates, where, DERIVED_CHECK_TIMEOUT_MS)]);
-      return dates
-        .filter((d) => Math.max(a.counts[d], b.counts[d]) >= 2 * Math.min(a.counts[d], b.counts[d]))
-        .map((d) => `"${d}" has ${a.counts[d]} different dates in ${table} and ${b.counts[d]} in ${other}: different time steps or periods, so only the dates they share are joined.`);
+      const [a, b, ownRanges, otherRanges] = await Promise.all([
+        this.distinctCounts(table, dates, [], DERIVED_CHECK_TIMEOUT_MS),
+        this.distinctCounts(other, dates, where, DERIVED_CHECK_TIMEOUT_MS),
+        this.dateRanges(table),
+        this.dateRanges(other),
+      ]);
+      const out: PeriodWarning[] = [];
+      for (const d of dates) {
+        if (Math.max(a.counts[d], b.counts[d]) < 2 * Math.min(a.counts[d], b.counts[d])) continue;
+        const [own, short] = [ownRanges[d], otherRanges[d]];
+        if (span(own) < 2 * span(short)) {
+          out.push({ text: `"${d}" has ${a.counts[d]} different dates in ${table} and ${b.counts[d]} in ${other}: different time steps or periods, so only the dates they share are joined.` });
+          continue;
+        }
+        const longer = await this.longerTables(other, needed, where, d, span(short), b.counts[d]);
+        out.push({
+          better: longer.at(0)?.table,
+          text:
+            `${other} only covers ${short.min} to ${short.max}, while ${table} covers ${own.min} to ${own.max}: only the rows of that shorter period are joined. ` +
+            (longer.length === 0
+              ? "No other open table was found with rows for this filter over a longer period and the same time step: the result covers that short period only."
+              : `Over a longer period, this filter has rows in ${longer.map(periodText).join(", ")}: use it as the second table instead, unless the short period is wanted.`),
+        });
+      }
+      return out;
     } catch {
       return [];
     }
+  }
+
+  /** Tables with rows for the same filter over a period at least twice as long, with the same time step. */
+  private async longerTables(table: string, needed: string[], where: Equalities, date: string, period: number, dates: number): Promise<CoveringTable[]> {
+    const step = period / Math.max(1, dates - 1);
+    return (await this.tablesWith(table, needed, where, date)).filter((t) => t.span >= 2 * period && t.step < 2 * step && t.step > step / 2);
+  }
+
+  /** A duration curve or episodes read from a table that covers a short period, when another one covers more. */
+  private async shortPeriodWarning(table: string, date: string, where: Equalities, needed: string[]): Promise<PeriodWarning[]> {
+    try {
+      const range = (await this.dateRanges(table))[date];
+      const { counts } = await this.distinctCounts(table, [date], where, DERIVED_CHECK_TIMEOUT_MS);
+      const longer = await this.longerTables(table, needed, where, date, span(range), counts[date]);
+      if (span(range) === 0 || longer.length === 0) return [];
+      return [{ better: longer[0].table, text: `${table} only covers ${range.min} to ${range.max}. Over a longer period, this filter has rows in ${longer.map(periodText).join(", ")}: use it instead, unless the short period is wanted.` }];
+    } catch {
+      return [];
+    }
+  }
+
+  /** Other tables of the same folder (or other combined tables) with the `needed` columns and rows matching `where`. */
+  private async tablesWith(table: string, needed: string[], where: Equalities, date?: string): Promise<CoveringTable[]> {
+    const folder = this.folders.find((f) => f.files.some((x) => perspectiveTable(x.view) === table));
+    const siblings = folder === undefined ? this.combined.map((c) => c.table) : folder.files.map((x) => perspectiveTable(x.view));
+    const found = await Promise.all(
+      siblings
+        .filter((t) => t !== table)
+        .map(async (t): Promise<CoveringTable[]> => {
+          try {
+            const columns = await this.schema(t);
+            if (!needed.every((n) => columns.some((c) => c.name === n))) return [];
+            const day = date ?? columns.find((c) => isDateType(c.type))?.name;
+            const { counts, rows } = await this.distinctCounts(t, day === undefined ? [] : [day], where, DERIVED_CHECK_TIMEOUT_MS);
+            if (rows === 0) return [];
+            const range = day === undefined ? undefined : (await this.dateRanges(t))[day];
+            const length = range === undefined ? 0 : span(range);
+            return [{ table: t, rows, range, span: length, step: day === undefined ? 0 : length / Math.max(1, counts[day] - 1) }];
+          } catch {
+            return []; // too long to check: not proposed
+          }
+        }),
+    );
+    return found.flat().sort((a, b) => b.rows - a.rows);
   }
 
   private derivedOf(table: string): DerivedEntry | undefined {

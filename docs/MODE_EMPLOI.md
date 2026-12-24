@@ -86,6 +86,7 @@ Un graphe lit une seule table et la résume une seule fois. Pour aller plus loin
 - Sur une table **All simus**, il y a toujours un résultat par simulation.
 - Un message signale les choix à vérifier, par exemple plusieurs lieux mélangés.
 - `✎` modifie la table, et ses graphes suivent. `×` la supprime : ses graphes affichent « Unknown table ». **Ctrl+Z** annule l'un comme l'autre.
+- Si la table choisie couvre une période plus courte qu'une autre table du même dossier, un message cite celle qui en couvre plus.
 - Les tables dérivées sont enregistrées dans la session et recalculées à l'ouverture. Si une simulation manque, elles affichent « not available ».
 - L'assistant les crée aussi, à la demande (« Trace la monotone de la consommation de la France »).
 
