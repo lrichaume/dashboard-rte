@@ -626,11 +626,39 @@ export function episodeCountWarning(spec: DerivedSpec | undefined, config: Recor
   );
 }
 
+// "may" is left out: also an English verb
+const MONTH_NAME = /(?<!\p{L})(janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre|january|february|march|april|june|july|august|september|october|november|december)(?!\p{L})/iu;
+
+/**
+ * Generic check: the title names a month, but nothing in the chart depends on the date except, at most, the date on
+ * its axis: the whole period is shown (seen on 24/12: 5 charts out of 18 titled "January" over the year).
+ * `ranges`: periods of the table's date columns; one that is about a month long anyway is not checked.
+ */
+export function titlePeriodWarning(config: Record<string, unknown>, ranges: Record<string, DateRange>): string | undefined {
+  const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? (v as unknown[]) : []);
+  const month = typeof config.title === "string" ? MONTH_NAME.exec(config.title)?.[1] : undefined;
+  const long = Object.entries(ranges).filter(([, r]) => r.min !== null && r.max !== null && Date.parse(r.max) - Date.parse(r.min) > 32 * 86_400_000).map(([c]) => c);
+  if (month === undefined || long.length === 0) return undefined;
+  const expressions = (typeof config.expressions === "object" && config.expressions !== null ? config.expressions : {}) as Record<string, unknown>;
+  const ofDate = (c: string) => typeof expressions[c] === "string" && long.some((d) => mentions(expressions[c] as string, d));
+  if (listOf(config.filter).some((f) => ofDate(String((f as unknown[])[0])) || long.includes(String((f as unknown[])[0])))) return undefined;
+  // an axis or series by month: the title may name the first and last ones
+  if ([...listOf(config.group_by), ...listOf(config.split_by)].map(String).some((c) => ofDate(c) && /month|%[mbB]/i.test(String(expressions[c])))) return undefined;
+  const { min, max } = ranges[long[0]];
+  return (
+    `the title says "${month}", but no filter limits the date: the chart shows the whole period (${min} to ${max}). Add the period to the filters with update_chart (keep the other filters): ` +
+    `two conditions on "${long[0]}", ">=" the first day and "<" the day after the last one.`
+  );
+}
+
 /** Warnings for the model on a chart just made or changed (generic checks; none fails the call). */
 async function chartWarnings(table: string, config: Record<string, unknown>, host: ToolHost): Promise<string | undefined> {
   const derived = host.state().derived.find((d) => derivedTableName(d.id) === table)?.spec;
-  const dates = Object.keys(await host.sources().dateRanges(table).catch(() => ({})));
-  const warnings = [await mixingWarning(table, config, host), textOrderWarning(config), stackedSimusWarning(config), scatteredDatesWarning(derived, dates, config), episodeCountWarning(derived, config), await timeAverageWarning(table, config, host)].filter((w) => w !== undefined);
+  const ranges: Record<string, DateRange> = await host.sources().dateRanges(table).catch(() => ({}));
+  const dates = Object.keys(ranges);
+  // a derived table filtered on the date already holds that period
+  const limited = derived?.filter.some((f) => dates.includes(f.column)) === true;
+  const warnings = [await mixingWarning(table, config, host), textOrderWarning(config), stackedSimusWarning(config), scatteredDatesWarning(derived, dates, config), episodeCountWarning(derived, config), limited ? undefined : titlePeriodWarning(config, ranges), await timeAverageWarning(table, config, host)].filter((w) => w !== undefined);
   return warnings.length === 0 ? undefined : warnings.join(" Also: ");
 }
 

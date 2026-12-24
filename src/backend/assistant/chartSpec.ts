@@ -246,8 +246,9 @@ async function specToConfig(spec: Record<string, unknown>, ctx: ChartContext): P
       config[key] = spec[key];
     }
   if (spec.title !== undefined) {
-    if (typeof spec.title !== "string" || spec.title.length > MAX_TITLE) throw new ToolError(`"title" must be a string of at most ${MAX_TITLE} characters`);
-    config.title = spec.title;
+    if (typeof spec.title !== "string") throw new ToolError(`"title" must be a string`);
+    // too long: shortened, not refused (on 24/12, the model tried 23 titles in a row, all too long)
+    config.title = spec.title.length > MAX_TITLE ? `${spec.title.slice(0, MAX_TITLE - 1).trimEnd()}…` : spec.title;
   }
   return config;
 }

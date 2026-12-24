@@ -475,9 +475,9 @@ La même jointure se fait à la main avec **+ Join** (mode d'emploi, section 3).
 
 > Combien d'épisodes de défaillance la France connaît-elle en moyenne, selon leur durée ? Un graphe qui compare les deux simus.
 
-> Pour la consommation de la France dans la Simu 1, montre heure par heure la médiane et les quantiles 5 % et 95 % sur les scénarios, en janvier.
+> Pour la consommation de la France dans la Simu 1, montre au cours du temps, en janvier, la médiane et les quantiles 5 % et 95 % sur les scénarios.
 
-**Attendu** : pour les épisodes, des barres par durée en heures, une par simulation, côte à côte. Moyennes par scénario dans la Simu 1 : 3,5 épisodes d'une heure, 0,5 de 4 heures, 2,5 de 5 heures et 0,5 de 7 heures. Pour les quantiles, trois courbes proches : les données d'exemple n'ont que 2 scénarios.
+**Attendu** : pour les épisodes, des barres par durée en heures, une par simulation, côte à côte. Moyennes par scénario dans la Simu 1 : 3,5 épisodes d'une heure, 0,5 de 4 heures, 2,5 de 5 heures et 0,5 de 7 heures. Pour les quantiles, trois courbes proches sur le mois de janvier, avec la date en axe : les données d'exemple n'ont que 2 scénarios.
 
 - [ ] Fait
 - Remarques :

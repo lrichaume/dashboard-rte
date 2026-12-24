@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { DuckDBInstance } from "@duckdb/node-api";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { doubleAverageWarning, episodeCountWarning, scatteredDatesWarning, stackedSimusWarning } from "../src/backend/assistant/tools.ts";
+import { doubleAverageWarning, episodeCountWarning, scatteredDatesWarning, stackedSimusWarning, titlePeriodWarning } from "../src/backend/assistant/tools.ts";
 import { derivedSql, readableSource, sqlText, type Schemas } from "../src/backend/derived.ts";
 import { NodeApiConnection, openDatabase, sqlString, type Database } from "../src/backend/duckdb.ts";
 import { SourceRegistry } from "../src/backend/sources.ts";
@@ -203,6 +203,16 @@ describe("charts of simulations as bars", () => {
 });
 
 describe("charts of a join", () => {
+  it("warns when the title names a month and nothing limits the date", () => {
+    const year = { view_date: { min: "2026-01-01 00:00:00", max: "2026-12-31 23:00:00" } };
+    const chart = { title: "Consommation France - Janvier 2026", group_by: ["view_date"], filter: [["metric_id", "==", "LOAD"]] };
+    expect(titlePeriodWarning(chart, year)).toMatch(/"Janvier", but no filter/);
+    expect(titlePeriodWarning({ ...chart, filter: [["view_date", ">=", "2026-01-01"]] }, year)).toBeUndefined();
+    expect(titlePeriodWarning({ ...chart, filter: [["m", "==", 1]], expressions: { m: 'month("view_date")' } }, year)).toBeUndefined();
+    expect(titlePeriodWarning({ ...chart, title: "De janvier à décembre", group_by: ["m"], expressions: { m: "strftime(view_date, '%m-%b')" } }, year)).toBeUndefined();
+    expect(titlePeriodWarning({ ...chart, title: "Prix au Maine" }, year)).toBeUndefined();
+    expect(titlePeriodWarning(chart, { view_date: { min: "2026-01-01 00:00:00", max: "2026-01-07 23:00:00" } })).toBeUndefined();
+  });
   it("warns when series are parts of the date on the axis, and when episodes are shown as a time", () => {
     const expressions = { month: 'month("view_date")', hour: 'hour("view_date")' };
     expect(scatteredDatesWarning(undefined, ["view_date"], { group_by: ["view_date"], split_by: ["month"], expressions })).toMatch(/never overlap/);
