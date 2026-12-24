@@ -5,16 +5,19 @@ Ce parcours fait le tour des fonctionnalités de l'application en un peu moins d
 Le parcours suit l'usage habituel de l'outil :
 - **A. À la main** : ouvrir des simulations, construire un tableau de bord, annuler, l'enregistrer ;
 - **B. Avec l'assistant** : demander des graphes en langage courant, vérifier et valider ses modifications ;
-- **C. Le panneau de l'assistant** : tokens consommés, taille du panneau, instructions et codes couleur ;
-- **D. Joindre un rapport** : retrouver les graphes d'un rapport d'étude sur ses propres données ;
-- **E. Retrouver et partager son travail** : sessions ;
-- **F. Aller plus loin qu'un graphe** : jointure de deux tables, monotone, épisodes, quantiles.
+- **C. Aller plus loin qu'un graphe** : monotone, jointure de deux tables, épisodes, quantiles ;
+- **D. Adapter l'assistant à son métier** : instructions et codes couleur ;
+- **E. Joindre un rapport** : retrouver les graphes d'un rapport d'étude sur ses propres données ;
+- **F. À vous de jouer** : vos propres demandes ;
+- **G. Retrouver et partager son travail** : sessions.
+
+**Peu de temps ?** Le parcours court prend environ 30 minutes et montre l'essentiel : étapes 1 à 5, puis 10 et 11 (l'assistant), 23 et 24 (monotone, échanges pendant les défaillances) et 26 (instructions et codes couleur). Avant l'étape 10, lire le début de la partie B pour configurer l'assistant.
 
 Pour chaque étape : ce qu'il faut faire, ce qu'on doit voir, une case à cocher et une zone de remarques. Vos remarques nous aident à améliorer l'application : ce qui ne marche pas, ce qui surprend, ce qui manque, ce qui serait plus pratique autrement.
 
 Les demandes à l'assistant sont données à titre d'exemple : vous pouvez les reformuler à votre façon, c'est même l'intérêt.
 
-**Coût** : avec l'API Claude, les parties B à D coûtent environ 1 à 2 \$ (de quelques centimes à 0,30 \$ par demande). Le reste de l'application n'utilise pas le LLM et ne coûte rien.
+**Coût** : avec l'API Claude, les parties B à F coûtent environ 1 à 2 \$ (de quelques centimes à 0,30 \$ par demande). Le reste de l'application n'utilise pas le LLM et ne coûte rien.
 
 ---
 
@@ -153,7 +156,7 @@ Pendant une demande, chaque action de l'assistant s'affiche dans la discussion (
 Quelques conseils pour cette partie :
 - **Vérifier chaque résultat** avant de le valider : l'assistant peut se tromper (par exemple garder une valeur par heure alors qu'on a demandé une valeur par jour). Il suffit alors de lui dire ce qui ne va pas (« l'axe X est encore par heure ») ou de cliquer sur **Reject** et de reformuler.
 - Les demandes nomment l'onglet visé (« dans l'onglet de la France (fr_node) ») : au fil de la visite, plusieurs graphes parlent de la France, et « le graphe de la France » deviendrait ambigu.
-- La conversation s'allonge à chaque demande, et chaque appel au modèle la renvoie en entier : les demandes deviennent plus lentes (et plus chères avec Claude). Quand elle devient longue, un rappel au-dessus de la zone de saisie propose d'en commencer une nouvelle. Dans cette visite, les étapes 13, 16 et 20 le rappellent aussi : elles ne dépendent pas de la conversation.
+- La conversation s'allonge à chaque demande, et chaque appel au modèle la renvoie en entier : les demandes deviennent plus lentes (et plus chères avec Claude). Quand elle devient longue, un rappel au-dessus de la zone de saisie propose d'en commencer une nouvelle. Dans cette visite, plusieurs étapes le rappellent aussi (**New**) : elles ne dépendent pas de la conversation.
 
 ### 10. La demande de démonstration
 
@@ -163,7 +166,7 @@ Quelques conseils pour cette partie :
 - un onglet par pays, nommé avec le code de lieu utilisé, par exemple « France (fr_node) », et dans chacun une courbe par simulation ;
 - dans sa réponse, l'assistant explique comment il a associé les codes aux pays, et qu'il montre la **moyenne sur les scénarios** (son choix quand on ne précise rien) ;
 - les modifications sont en **aperçu** : un bandeau orange au-dessus des onglets les résume (par exemple « 7 tabs added, 7 blocks added »), et un point orange suit le titre de chaque onglet ajouté ;
-- sous la réponse, une ligne grise indique ce que la demande a consommé (appels au modèle, tokens envoyés et produits ; voir partie C).
+- sous la réponse, une ligne grise indique ce que la demande a consommé (appels au modèle, tokens envoyés et produits ; voir étape 12).
 
 Vérifier sur un ou deux onglets que le code du titre correspond bien au filtre du graphe. **Ne pas valider tout de suite.**
 
@@ -189,7 +192,37 @@ Dans la suite, cliquer sur **Validate** quand le résultat convient (ou **Reject
 - [ ] Fait
 - Remarques :
 
-### 12. Questions sur les données
+### 12. Tokens consommés
+
+1. Regarder la ligne grise sous la dernière réponse de l'assistant, puis passer la souris dessus.
+2. Regarder **Σ** dans l'en-tête de la discussion, puis passer la souris dessus.
+3. Cliquer sur **New** (en haut de la discussion), puis faire une petite demande (par exemple « Quelles simulations sont disponibles ? »).
+
+**Attendu** :
+1. La ligne indique le nombre d'appels au modèle et les tokens envoyés et produits (par exemple « 3 calls · 25k in · 600 out ») ; l'infobulle donne les nombres exacts.
+2. **Σ** donne le total de la conversation, plus grand que celui d'une seule demande.
+3. **New** vide la discussion et retire **Σ** (les onglets restent) ; après la nouvelle demande, **Σ** revient avec le seul total de cette demande : environ 18k tokens en 2 appels pour une question simple, car la consigne et la description des outils sont envoyées à chaque appel. Une conversation de toute la partie B sans **New** dépasse le million de tokens.
+
+- [ ] Fait
+- Remarques :
+
+### 13. Taille du panneau
+
+1. Tirer le bord gauche du panneau de l'assistant vers la gauche, puis double-cliquer sur ce bord.
+2. Cliquer sur `⤢` dans l'en-tête de la discussion, puis de nouveau sur `⤢`.
+3. Cliquer sur `»`, puis sur la bande « Assistant » à droite.
+4. Écrire dans le champ de saisie plusieurs lignes (**Maj+Entrée** pour passer à la ligne), sans envoyer, puis les effacer.
+
+**Attendu** :
+1. Le panneau s'élargit et les graphes se resserrent ; le double-clic lui rend sa largeur d'origine.
+2. Le panneau prend la moitié de la fenêtre (moins sur un petit écran : le tableau de bord garde au moins 350 px), puis reprend sa largeur.
+3. Le panneau se replie en une bande étroite et le tableau de bord prend toute la largeur ; un clic le rouvre, avec la discussion intacte.
+4. Le champ grandit avec le texte, puis défile ; il reprend sa taille une fois vidé.
+
+- [ ] Fait
+- Remarques :
+
+### 14. Questions sur les données
 
 > Sans rien créer : combien y a-t-il de scénarios dans chacune des simus, et quels pays ? Réponds ici, dans la discussion.
 
@@ -198,7 +231,7 @@ Dans la suite, cliquer sur **Validate** quand le résultat convient (ou **Reject
 - [ ] Fait
 - Remarques :
 
-### 13. Calculs sur les séries
+### 15. Calculs sur les séries
 
 Avant de commencer : cliquer sur **New** dans la discussion (les onglets restent).
 
@@ -213,7 +246,7 @@ puis :
 - [ ] Fait
 - Remarques :
 
-### 14. Tableau de synthèse
+### 16. Tableau de synthèse
 
 > Fais un tableau du total de LOAD par lieu et par simu pour le scénario 0, trié du plus grand au plus petit, avec des barres dans les cellules.
 
@@ -222,7 +255,7 @@ puis :
 - [ ] Fait
 - Remarques :
 
-### 15. Colonnes calculées
+### 17. Colonnes calculées
 
 > Fais une heatmap de la consommation de la France pour Simu 1 : le mois en X, l'heure de la journée en Y.
 
@@ -239,7 +272,7 @@ Pour finir, demander par exemple « Rapproche les barres Simu 1 et Simu 2 d'un m
 - [ ] Fait
 - Remarques :
 
-### 16. Mise en forme
+### 18. Mise en forme
 
 Avant de commencer : cliquer sur **New** dans la discussion (les onglets restent).
 
@@ -250,7 +283,7 @@ Avant de commencer : cliquer sur **New** dans la discussion (les onglets restent
 - [ ] Fait
 - Remarques :
 
-### 17. Agencement par l'assistant
+### 19. Agencement par l'assistant
 
 > Dans l'onglet de la France (fr_node), ajoute à côté du graphe un tableau du total de LOAD de la France par simu.
 
@@ -267,7 +300,7 @@ puis :
 - [ ] Fait
 - Remarques :
 
-### 18. Textes par l'assistant
+### 20. Textes par l'assistant
 
 > Dans l'onglet de la France (fr_node), ajoute au-dessus du graphe un titre « Consommation de la France » et une phrase qui explique ce que montre le graphe.
 
@@ -284,7 +317,7 @@ puis :
 - [ ] Fait
 - Remarques :
 
-### 19. Modifier à la main, puis demander à l'assistant
+### 21. Modifier à la main, puis demander à l'assistant
 
 Changer à la main le type d'un graphe (par exemple passer en **Y Bar**), puis demander à l'assistant une modification de ce même graphe en nommant son onglet, par exemple :
 
@@ -295,7 +328,7 @@ Changer à la main le type d'un graphe (par exemple passer en **Y Bar**), puis d
 - [ ] Fait
 - Remarques :
 
-### 20. Demandes imprécises ou impossibles
+### 22. Demandes imprécises ou impossibles
 
 Avant de commencer : cliquer sur **New** dans la discussion (les onglets restent).
 
@@ -308,47 +341,57 @@ Avant de commencer : cliquer sur **New** dans la discussion (les onglets restent
 - [ ] Fait
 - Remarques :
 
-### 21. Vos propres demandes
+---
 
-Essayer les graphes et les questions qui vous seraient utiles au quotidien.
+## C. Aller plus loin qu'un graphe
 
+Un graphe lit une seule table et la résume une seule fois. Pour aller plus loin, l'application crée des **tables dérivées**, à la main ou par l'assistant.
+
+Avant de commencer : cliquer sur **New** dans la discussion, puis créer un onglet avec `+`. `Simu 1` et `Simu 2` doivent être ouvertes.
+
+### 23. Monotone, à la main
+
+1. En bas du panneau Sources, rubrique **Derived tables**, cliquer sur **+ Duration curve**.
+2. Nom : « Monotone France ». Table : `All simus / view_hour_area`. Conditions : `metric_id == LOAD`, puis **+ Add a condition** et `metric_location == fr_node`.
+3. **Create**, lire le message, puis **Close**.
+4. Supprimer la table avec `×`, puis **Ctrl+Z**.
+
+**Attendu** :
+- Le message rappelle que les 2 scénarios sont triés ensemble.
+- La courbe s'ajoute d'elle-même à l'onglet actif dès **Create** ; un clic sur « Monotone France » dans la liste en ajouterait une autre.
+- Le graphe montre une courbe décroissante par simulation, de 0 à 100 % du temps ; celle de la Simu 2 est au-dessus.
+- À la suppression, le graphe affiche « Unknown table » ; **Ctrl+Z** ramène la table et la courbe.
+
+- [ ] Fait
+- Remarques :
+
+### 24. Échanges pendant les défaillances
+
+> Dans la Simu 1, montre le profil horaire moyen des échanges entre la France et ses voisins aux heures où la France est en défaillance.
+
+**Attendu** : l'assistant crée une table dérivée (visible dans **Derived tables**), puis un graphe par heure et par liaison. Les défaillances n'ont lieu que de 17 h à 23 h : les courbes s'arrêtent à ces heures, avec un maximum en soirée. À 20 h : environ 2 850 MW sur `ch_fr_link`, 2 760 sur `de_fr_link`, 2 430 sur `es_fr_link` et −3 670 sur `fr_uk_link`. Le signe est positif du premier pays vers le second : la France importe donc sur les quatre liaisons. La moyenne ne porte que sur les heures de défaillance : la table dérivée ne contient qu'elles. **Reject** retire le graphe et la table.
+
+La même jointure se fait à la main avec **+ Join** (mode d'emploi, section 3).
+
+- [ ] Fait
+- Remarques :
+
+### 25. Épisodes et quantiles
+
+> Combien d'épisodes de défaillance la France connaît-elle en moyenne, selon leur durée ? Un graphe qui compare les deux simus.
+
+> Pour la consommation de la France dans la Simu 1, montre au cours du temps, en janvier, la médiane et les quantiles 5 % et 95 % sur les scénarios.
+
+**Attendu** : pour les épisodes, des barres par durée en heures, une par simulation, côte à côte. Moyennes par scénario dans la Simu 1 : 3,5 épisodes d'une heure, 0,5 de 4 heures, 2,5 de 5 heures et 0,5 de 7 heures. Pour les quantiles, trois courbes proches sur le mois de janvier, avec la date en axe : les données d'exemple n'ont que 2 scénarios.
+
+- [ ] Fait
 - Remarques :
 
 ---
 
-## C. Le panneau de l'assistant
+## D. Adapter l'assistant à son métier
 
-### 22. Tokens consommés
-
-1. Regarder la ligne grise sous la dernière réponse de l'assistant, puis passer la souris dessus.
-2. Regarder **Σ** dans l'en-tête de la discussion, puis passer la souris dessus.
-3. Cliquer sur **New** (en haut de la discussion), puis faire une petite demande (par exemple « Quelles simulations sont disponibles ? »).
-
-**Attendu** :
-1. La ligne indique le nombre d'appels au modèle et les tokens envoyés et produits (par exemple « 3 calls · 25k in · 600 out ») ; l'infobulle donne les nombres exacts.
-2. **Σ** donne le total de la conversation, plus grand que celui d'une seule demande.
-3. **New** vide la discussion et retire **Σ** (les onglets restent) ; après la nouvelle demande, **Σ** revient avec le seul total de cette demande : environ 18k tokens en 2 appels pour une question simple, car la consigne et la description des outils sont envoyées à chaque appel. Une conversation de toute la partie B sans **New** dépasse le million de tokens.
-
-- [ ] Fait
-- Remarques :
-
-### 23. Taille du panneau
-
-1. Tirer le bord gauche du panneau de l'assistant vers la gauche, puis double-cliquer sur ce bord.
-2. Cliquer sur `⤢` dans l'en-tête de la discussion, puis de nouveau sur `⤢`.
-3. Cliquer sur `»`, puis sur la bande « Assistant » à droite.
-4. Écrire dans le champ de saisie plusieurs lignes (**Maj+Entrée** pour passer à la ligne), sans envoyer, puis les effacer.
-
-**Attendu** :
-1. Le panneau s'élargit et les graphes se resserrent ; le double-clic lui rend sa largeur d'origine.
-2. Le panneau prend la moitié de la fenêtre (moins sur un petit écran : le tableau de bord garde au moins 350 px), puis reprend sa largeur.
-3. Le panneau se replie en une bande étroite et le tableau de bord prend toute la largeur ; un clic le rouvre, avec la discussion intacte.
-4. Le champ grandit avec le texte, puis défile ; il reprend sa taille une fois vidé.
-
-- [ ] Fait
-- Remarques :
-
-### 24. Instructions et codes couleur
+### 26. Instructions et codes couleur
 
 1. Cliquer sur **Instructions** dans l'en-tête de la discussion. Lire le profil **Antares**, puis faire défiler ses couleurs.
 2. Cliquer sur **+ Add a colour**. Écrire « Simu 1 » comme libellé, taper `rgb(0, 102, 204)` dans le champ de droite, puis cliquer ailleurs. Ajouter une deuxième ligne « Simu 2 », avec une couleur choisie dans le carré.
@@ -363,12 +406,12 @@ Puis :
 
 Ouvrir le menu **⋯** de ce graphe et décocher **Use colour codes**, puis la recocher. Ouvrir ensuite le panneau de configuration du graphe et changer la couleur de `metric_value` à la main, puis faire **Ctrl+Z**.
 
-5. Rouvrir **Instructions**, choisir **None** dans **Active profile**, **Save**, **Close**. Cliquer sur **New**, puis refaire la même demande. Pour finir, remettre **Antares** comme profil actif (**Save**).
+5. Rouvrir **Instructions**, choisir **None** dans **Active profile**, **Save**, **Close**. Cliquer sur **New**, puis refaire la même demande. Pour finir, remettre **Antares** comme profil actif et, dans **This session**, remplacer la consigne par « Écris les titres des graphes en français. », pour que la suite de la visite n'ait plus de titres en majuscules (**Save**, **Close**).
 
 **Attendu** :
 1. Le profil décrit les colonnes habituelles, la moyenne sur les scénarios et les libellés des filières. Les couleurs (63) sont celles du rapport d'exemple : filières, échanges, pays.
 2. Le code tapé devient `#0066cc` et le carré prend cette couleur. Un code invalide (par exemple `bleu`) s'affiche en rouge, et **Save** le refuse avec un message.
-3. Un point suit **This session**. Les instructions de session seront enregistrées avec la session (étape 26).
+3. Un point suit **This session**. Les instructions de session seront enregistrées avec la session (étape 29).
 4. Le titre du graphe est en majuscules. Chaque simu a sa couleur (bleu `#0066cc` pour Simu 1). L'assistant fait la moyenne sur les scénarios et le dit. Dans le graphe par filière, chaque filière a la couleur du rapport d'exemple (nucléaire jaune, gaz orange…), et le menu **⋯** montre **Use colour codes** cochée, avec le nombre de couleurs, puis la liste « valeur → libellé → couleur » (par exemple `nuclear → Nucleaire`). Décochée : couleurs habituelles de Perspective ; recochée : codes de retour. Couleur changée à la main : la case se décoche seule ; **Ctrl+Z** rend les codes.
 5. Sans profil, l'assistant ne sait plus ce qu'est un scénario : le graphe additionne ou mélange les scénarios, ou l'assistant le signale. C'est ce que le profil lui apprend.
 
@@ -377,9 +420,9 @@ Ouvrir le menu **⋯** de ce graphe et décocher **Use colour codes**, puis la r
 
 ---
 
-## D. Joindre un rapport
+## E. Joindre un rapport
 
-### 25. Refaire les graphes d'un rapport
+### 27. Refaire les graphes d'un rapport
 
 Le dossier `Documentation` contient un petit rapport fictif, `RAPPORT_EXEMPLE.html` (deux graphes : consommation annuelle par pays, prix mensuel en France), fait pour les données d'exemple. On peut l'ouvrir dans un navigateur pour le voir. Cliquer d'abord sur **New** dans la discussion.
 
@@ -401,18 +444,30 @@ Le dossier `Documentation` contient un petit rapport fictif, `RAPPORT_EXEMPLE.ht
 
 Avec un vrai rapport d'étude (R Markdown avec des graphes Plotly), demander une section précise (« Refais la première section ») : l'assistant marque « ne peut pas être fait » ce que les données ne permettent pas, avec la raison. Les données d'exemple n'ont que quelques pays et quelques mesures : sur vos propres simulations, le plan est plus complet. Avec Qwen, compter quelques minutes pour une section, et vérifier chaque graphe.
 
-La partie E ne dépend pas de cette étape.
+La suite de la visite ne dépend pas de cette étape.
 
 - [ ] Fait
 - Remarques :
 
 ---
 
-## E. Retrouver et partager son travail
+## F. À vous de jouer
 
-### 26. Enregistrer, fermer, reprendre
+### 28. Vos propres demandes
 
-1. **Ctrl+S** : la fenêtre d'enregistrement s'ouvre (le tableau de bord de la partie B n'a pas encore de fichier). Enregistrer à côté de `Simu 1` et `Simu 2` sous le nom « Visite ».
+Essayer les graphes et les questions qui vous seraient utiles au quotidien.
+
+- Remarques :
+
+---
+
+## G. Retrouver et partager son travail
+
+Cette partie vient en dernier : elle fait fermer l'application, et les réglages du LLM sont alors à ressaisir.
+
+### 29. Enregistrer, fermer, reprendre
+
+1. **Ctrl+S** : la fenêtre d'enregistrement s'ouvre (le tableau de bord fait depuis la partie B n'a pas encore de fichier). Enregistrer à côté de `Simu 1` et `Simu 2` sous le nom « Visite ».
 2. Modifier un graphe, puis fermer l'application.
 3. Cliquer sur **Cancel** dans l'alerte, appuyer sur **Ctrl+S**, puis fermer l'application.
 4. Relancer l'application, puis **Session**, **Open...**, et choisir `Visite.rtedash`.
@@ -421,63 +476,19 @@ La partie E ne dépend pas de cette étape.
 1. Le nom « Visite » s'affiche à côté du menu **Session**.
 2. Une alerte prévient que le tableau de bord n'est pas enregistré.
 3. L'application se ferme sans alerte.
-4. La fenêtre rouvre à la même taille et à la même place, le panneau de l'assistant garde sa largeur. La session retrouve tous les onglets de la partie B (et de la partie D si elle a été faite). La conversation avec l'assistant est vide, et ses réglages sont à ressaisir (ils ne sont jamais enregistrés).
+4. La fenêtre rouvre à la même taille et à la même place, le panneau de l'assistant garde sa largeur. La session retrouve tous les onglets faits depuis la partie B, et les tables dérivées, qui sont recalculées. La conversation avec l'assistant est vide, et ses réglages sont à ressaisir (ils ne sont jamais enregistrés).
 
 - [ ] Fait
 - Remarques :
 
-### 27. Partager une session
+### 30. Partager une session
 
 1. Dans l'Explorateur Windows, créer un dossier (par exemple `Documents\Partage test`), et y copier `Visite.rtedash` et le dossier `Simu 2` seulement.
 2. Dans l'application, **Session**, **Open...**, et choisir la copie de `Visite.rtedash`.
 
-**Attendu** : la racine de données devient `Partage test`, `Simu 2` est rouvert, et un message signale que `Simu 1` est introuvable. Les graphes de **All simus** n'ont plus que `Simu 2`. Ceux faits sur la table de `Simu 1` seule, s'il y en a (ceux de l'étape 25, par exemple), affichent « Unknown table ». Le message d'ouverture rappelle aussi que la session contient des instructions pour l'assistant (celles de l'étape 24) : on les retrouve dans **Instructions**, onglet **This session**.
+**Attendu** : la racine de données devient `Partage test`, `Simu 2` est rouvert, et un message signale que `Simu 1` est introuvable. Les graphes de **All simus** n'ont plus que `Simu 2`. Ceux faits sur la table de `Simu 1` seule, s'il y en a (ceux des étapes 24 et 27, par exemple), affichent « Unknown table ». Le message d'ouverture rappelle aussi que la session contient des instructions pour l'assistant (celles de l'étape 26) : on les retrouve dans **Instructions**, onglet **This session**.
 
 En pratique, on transmet la session avec les dossiers de simulation qu'elle utilise (ou on indique où les trouver) : la session ne contient aucune donnée, seulement la description du tableau de bord.
-
-- [ ] Fait
-- Remarques :
-
----
-
-## F. Aller plus loin qu'un graphe
-
-Avant de commencer : ouvrir `Simu 1` et `Simu 2` (si l'étape 27 a été faite, rouvrir d'abord `Visite.rtedash` par **Session**, **Open...**), puis créer un onglet avec `+`.
-
-### 28. Monotone, à la main
-
-1. En bas du panneau Sources, rubrique **Derived tables**, cliquer sur **+ Duration curve**.
-2. Nom : « Monotone France ». Table : `All simus / view_hour_area`. Conditions : `metric_id == LOAD`, puis **+ Add a condition** et `metric_location == fr_node`.
-3. **Create**, lire le message, puis **Close**.
-4. Supprimer la table avec `×`, puis **Ctrl+Z**.
-
-**Attendu** :
-- Le message rappelle que les 2 scénarios sont triés ensemble.
-- La courbe s'ajoute d'elle-même à l'onglet actif dès **Create** ; un clic sur « Monotone France » dans la liste en ajouterait une autre.
-- Le graphe montre une courbe décroissante par simulation, de 0 à 100 % du temps ; celle de la Simu 2 est au-dessus.
-- À la suppression, le graphe affiche « Unknown table » ; **Ctrl+Z** ramène la table et la courbe.
-
-- [ ] Fait
-- Remarques :
-
-### 29. Échanges pendant les défaillances
-
-> Dans la Simu 1, montre le profil horaire moyen des échanges entre la France et ses voisins aux heures où la France est en défaillance.
-
-**Attendu** : l'assistant crée une table dérivée (visible dans **Derived tables**), puis un graphe par heure et par liaison. Les défaillances n'ont lieu que de 17 h à 23 h : les courbes s'arrêtent à ces heures, avec un maximum en soirée. À 20 h : environ 2 850 MW sur `ch_fr_link`, 2 760 sur `de_fr_link`, 2 430 sur `es_fr_link` et −3 670 sur `fr_uk_link`. Le signe est positif du premier pays vers le second : la France importe donc sur les quatre liaisons. La moyenne ne porte que sur les heures de défaillance : la table dérivée ne contient qu'elles. **Reject** retire le graphe et la table.
-
-La même jointure se fait à la main avec **+ Join** (mode d'emploi, section 3).
-
-- [ ] Fait
-- Remarques :
-
-### 30. Épisodes et quantiles
-
-> Combien d'épisodes de défaillance la France connaît-elle en moyenne, selon leur durée ? Un graphe qui compare les deux simus.
-
-> Pour la consommation de la France dans la Simu 1, montre au cours du temps, en janvier, la médiane et les quantiles 5 % et 95 % sur les scénarios.
-
-**Attendu** : pour les épisodes, des barres par durée en heures, une par simulation, côte à côte. Moyennes par scénario dans la Simu 1 : 3,5 épisodes d'une heure, 0,5 de 4 heures, 2,5 de 5 heures et 0,5 de 7 heures. Pour les quantiles, trois courbes proches sur le mois de janvier, avec la date en axe : les données d'exemple n'ont que 2 scénarios.
 
 - [ ] Fait
 - Remarques :

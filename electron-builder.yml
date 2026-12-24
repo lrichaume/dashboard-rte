@@ -33,7 +33,7 @@ extraFiles:
     to: Documentation/ARCHITECTURE.md
   - from: docs/ARCHITECTURE.png
     to: Documentation/ARCHITECTURE.png
-  # fictitious report for the guided tour (attached file, step 24)
+  # fictitious report for the guided tour (attached file)
   - from: docs/RAPPORT_EXEMPLE.html
     to: Documentation/RAPPORT_EXEMPLE.html
 win:
