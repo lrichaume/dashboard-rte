@@ -193,8 +193,9 @@ export function areaValue(simu: number): string {
 }
 
 /**
- * FLOW_LIN in MW, positive from the first country of the link name to the second one. France (ci) imports at
- * full capacity during its scarcity hours and exports during its neighbor's; otherwise it exports more in
+ * FLOW_LIN in MW, positive from the first country of the link name to the second one. France (ci) imports
+ * much of the capacity during its scarcity hours (most in the evening peak, a little later on each link, more or
+ * less from day to day) and exports as much during its neighbor's; otherwise it exports more in
  * summer, at night and at solar middays, less on winter evenings.
  */
 export function linkValue(simu: number): string {
@@ -202,7 +203,9 @@ export function linkValue(simu: number): string {
   const partner = numList(LINKS.map((l) => countryIndex(l.partner)));
   const cap = `${numList(LINKS.map((l) => l.cap))}[k]`;
   const frFirst = `${numList(LINKS.map((l) => (l.name.startsWith("fr_") ? 1 : -1)))}[k]`;
-  const frExport = `CASE WHEN ${scarce()} THEN -0.95 WHEN ${scarce(`${partner}[k]`)} THEN 0.95
+  const relief = `greatest(0.3, least(1, 0.88 - 0.015 * power(hod - (18.5 + 0.6 * k), 2)
+      + 0.24 * (${u("doy", 21, "ci * 100 + k")} - 0.5) + 0.1 * (n - 0.5)))`;
+  const frExport = `CASE WHEN ${scarce()} THEN -${relief} WHEN ${scarce(`${partner}[k]`)} THEN ${relief}
     ELSE greatest(-1, least(1, ${numList(LINKS.map((l) => l.bias))}[k] + 0.3 - 0.55 * w - 1.5 * (peak - 0.88) + 0.3 * ${sun}
       + 0.6 * (${u("doy", 20, "ci * 100 + k")} - 0.5) + 0.2 * (n - 0.5))) END`;
   return `${cap} * ${frFirst} * ${frExport}`;

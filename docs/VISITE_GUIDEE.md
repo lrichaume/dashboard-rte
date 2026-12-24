@@ -464,7 +464,7 @@ Avant de commencer : ouvrir `Simu 1` et `Simu 2` (si l'étape 27 a été faite, 
 
 > Dans la Simu 1, montre le profil horaire moyen des échanges entre la France et ses voisins aux heures où la France est en défaillance.
 
-**Attendu** : l'assistant crée une table dérivée (visible dans **Derived tables**), puis un graphe par heure et par liaison. Les défaillances n'ont lieu que de 17 h à 23 h : 3 040 MW sur `ch_fr_link`, 2 850 sur `de_fr_link`, 2 660 sur `es_fr_link` et −3 800 sur `fr_uk_link`. Le signe est positif du premier pays vers le second : la France importe donc sur les quatre liaisons. **Reject** retire le graphe et la table.
+**Attendu** : l'assistant crée une table dérivée (visible dans **Derived tables**), puis un graphe par heure et par liaison. Les défaillances n'ont lieu que de 17 h à 23 h : les courbes s'arrêtent à ces heures, avec un maximum en soirée. À 20 h : environ 2 850 MW sur `ch_fr_link`, 2 760 sur `de_fr_link`, 2 430 sur `es_fr_link` et −3 670 sur `fr_uk_link`. Le signe est positif du premier pays vers le second : la France importe donc sur les quatre liaisons. La moyenne ne porte que sur les heures de défaillance : la table dérivée ne contient qu'elles. **Reject** retire le graphe et la table.
 
 La même jointure se fait à la main avec **+ Join** (mode d'emploi, section 3).
 

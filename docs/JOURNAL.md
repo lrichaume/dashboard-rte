@@ -1317,3 +1317,7 @@ Remarque au passage : pour la consommation annuelle, Qwen a pris `view_day_area`
 ## Graphe ajouté à la création d'une table dérivée (24/12)
 
 Demande de l'utilisatrice après l'étape 28 : la courbe s'ajoute à l'onglet actif dès **Create** (nouvel onglet s'il n'y en a pas). Étendu aux épisodes, qui ont aussi un graphe évident ; pas à la jointure. Modifier une table n'ajoute rien. Deux étapes d'annulation : le graphe, puis la table. Vérifié dans le navigateur.
+
+## Échanges variables aux heures de défaillance (24/12)
+
+Étape 29 : courbes constantes, surprenantes pour un utilisateur (remarque de l'utilisatrice). Le modèle mettait la France à 95 % de la capacité de chaque liaison à toutes ses heures de défaillance. Désormais : part de 30 à 100 %, maximum en soirée, un peu plus tard d'une liaison à l'autre, variable d'un jour à l'autre (`linkValue`, `scripts/sim-model.ts`). Seules ces heures changent (240 valeurs sur 70 080 dans la Simu 1, 360 dans la Simu 2), les autres sont identiques. `C:\rte-volume` n'est pas régénéré : ses échanges restent constants.
