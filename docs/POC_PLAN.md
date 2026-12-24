@@ -1,9 +1,9 @@
 # Plan du POC
 
-État, décisions en vigueur et reste à faire, en bref. Le détail de chaque fonctionnalité (essais, mesures, vérifications, défauts corrigés) est dans `docs/JOURNAL.md`.
+État, décisions en vigueur et reste à faire, en bref. Le détail de chaque fonctionnalité (essais, mesures, vérifications, défauts corrigés) est dans `docs/JOURNAL.md` (sur le poste seulement, hors dépôt depuis le 24/12).
 
 ## État (24/12)
-- **0.5.0 préparée** (24/12), testée par l'utilisatrice : à publier (push, merge sur `main`, tag `v0.5.0`), puis à annoncer à la cliente.
+- **0.5.0 préparée** (24/12), testée par l'utilisatrice : poussée avec son tag `v0.5.0` ; Release GitHub à publier, puis à annoncer à la cliente.
 - **0.4.0 livrée** (zip du 14/12, avec `Documentation`). Démo du 11/12 devant DIA² (RTE) réussie : le projet continue. CI et Release GitHub faites le 16/12.
 - **Comparatif Lumen AI terminé** : essai arrêté par la cliente le 18/12, piste abandonnée (pas de tableau de bord, graphes non modifiables à la main, difficultés avec Qwen) ; `docs/COMPARATIF_LUMEN.md`. `C:\lumen-test` effacé (21/12).
 - **Rapport d'exemple de la cliente** (HTML R Markdown, hors dépôt : `..\..\RapportHTML\RapportHTML\Rapport analyse MonEtude.html`) : environ 45 graphes sur 59 faisables avec la 0.4.0 ; jointures, monotones, épisodes et quantiles le sont devenus avec les tables dérivées (compte à refaire).

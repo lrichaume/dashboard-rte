@@ -13,6 +13,8 @@ dist-ssr
 *.local
 .env*
 .claude/settings.local.json
+# detailed history, kept on this PC only (internal details; public repository)
+docs/JOURNAL.md
 
 # Editor directories and files
 .vscode/*

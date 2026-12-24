@@ -4,7 +4,7 @@ Desktop application (Electron, Windows) that builds dashboards on simulation out
 
 Documents:
 - delivered to the client (`Documentation` folder of the zip): `docs/MODE_EMPLOI.md` (user guide), `docs/VISITE_GUIDEE.md` (guided tour), `docs/ARCHITECTURE.md`, `docs/COMPARATIF_LLM.md`, `docs/RAPPORT_EXEMPLE.html` (sample report for the tour);
-- project tracking (French): `docs/POC_PLAN.md` (status and decisions), `docs/JOURNAL.md` (detailed history), `docs/archives/` (documents of past milestones);
+- project tracking (French): `docs/POC_PLAN.md` (status and decisions), `docs/archives/` (documents of past milestones);
 - Perspective API notes: `docs/perspective/`.
 
 ## Install
@@ -61,4 +61,4 @@ To release: set the version in `package.json` (`npm version <x.y.z> --no-git-tag
 
 ## Checks
 
-`npm run typecheck`, `npm run lint` and `npm test` (Vitest, `tests/`: actions, computed column allowlist against a real DuckDB, attached files, derived tables; no LLM). Assistant and end-to-end checks are one-off Node scripts, described in `docs/JOURNAL.md`, and `scripts/check-exe-assistant.mjs`. A Perspective client under Node sends no `Origin` header: such scripts add `""` to the backend's `extraOrigins`.
+`npm run typecheck`, `npm run lint` and `npm test` (Vitest, `tests/`: actions, computed column allowlist against a real DuckDB, attached files, derived tables; no LLM). Assistant and end-to-end checks are one-off Node scripts (not in the repository) and `scripts/check-exe-assistant.mjs`. A Perspective client under Node sends no `Origin` header: such scripts add `""` to the backend's `extraOrigins`.
