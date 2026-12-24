@@ -1,7 +1,7 @@
 // Derived tables and quantile aggregates on real files: results compared with direct DuckDB queries, and times, through
 // the source registry and the virtual server handler (the path of the charts). Reads only.
 //   node scripts/check-derived.mjs [dataRoot] [areaView] [threads] [memoryLimit]
-//   node scripts/check-derived.mjs C:/rte-volume view_hour_big 8 4GB
+//   node scripts/check-derived.mjs C:/rte-volume view_hour_area 8 4GB
 // TIMES_ONLY=1: no comparison (the direct queries are the slowest part on large files).
 import path from "node:path";
 import { NodeApiConnection, openDatabase } from "../src/backend/duckdb.ts";

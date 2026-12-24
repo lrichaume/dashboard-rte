@@ -1,22 +1,22 @@
 // Generates the volume-test data root: "Simu 1" and "Simu 2", each with
-// - the small fake views of data/fake/<simu> (run `npm run gen:data` first), except the two below;
-// - one big hourly view (view_hour_big.parquet, --big-gb, default 20 GB);
-// - medium hourly views (view_hour_mid_<k>.parquet, --medium sizes in GB, default 0.5,1,1.5);
-// - a year of the hourly link and H2 views (view_hour_link.parquet, view_hour_area_h2.parquet), with as many
-//   scenarios as the big view, in place of the small views (7 countries, 2 scenarios).
+// - the big hourly area view (view_hour_area.parquet, --big-gb, default 20 GB);
+// - the hourly link, H2 and thermal views, with as many scenarios as the area view;
+// - the other small fake views of data/fake/<simu> (run `npm run gen:data` first), when they are missing;
+// - optional medium hourly views (view_hour_mid_<k>.parquet, --medium sizes in GB, e.g. 0.5,1,1.5; default none).
+// Same view names and same year in every file, like a real simulation.
 // Sizes are targets in bytes: the number of rows is computed from a calibration run (bytes per row).
 // Rows are sorted by series, then scenario, then date, like a simulation output. Values come from the shared
 // model (sim-model.ts): the big view has the 20 countries of the model.
 // Resumable: a file already present is skipped (files are written as .tmp, then renamed).
 //
-// Usage: npm run gen:volume -- --out=C:\rte-volume [--big-gb=20] [--medium=0.5,1,1.5] [--simus=1,2] [--year-scenarios=N]
-// --year-scenarios: scenarios of the link and H2 views (default: those of view_hour_big, read from its file if it
+// Usage: npm run gen:volume -- --out=C:\rte-volume [--big-gb=20] [--medium=0.5,1] [--simus=1,2] [--year-scenarios=N]
+// --year-scenarios: scenarios of the link, H2 and thermal views (default: those of view_hour_area, read from its file if it
 // exists). The output folder must be outside the repository (never commit generated data).
-// Then run `npm run gen:year -- --out=<same folder>`: it computes the yearly views from the hourly ones.
+// Then run `npm run gen:year -- --out=<same folder>`: it computes the daily and yearly views from the hourly ones.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import { DuckDBInstance } from "@duckdb/node-api";
-import { AREA_SERIES, H2_SERIES, HOURS, LINK_SERIES, areaValue, h2Value, linkValue, lit, selectSeries } from "./sim-model.ts";
+import { AREA_SERIES, H2_SERIES, HOURS, LINK_SERIES, THERMAL_SERIES, areaValue, h2Value, linkValue, lit, selectSeries, thermalValue } from "./sim-model.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 const fakeDir = path.join(root, "data", "fake");
@@ -29,7 +29,7 @@ if (outArg === undefined) throw new Error("--out=<folder> is required (outside t
 const outDir = path.resolve(outArg);
 if (outDir === root || outDir.startsWith(root + path.sep)) throw new Error("--out must be outside the repository");
 const bigGb = Number(arg("big-gb") ?? 20);
-const mediumGb = (arg("medium") ?? "0.5,1,1.5").split(",").filter(Boolean).map(Number);
+const mediumGb = (arg("medium") ?? "").split(",").filter(Boolean).map(Number);
 const simuIndexes = (arg("simus") ?? "1,2").split(",").map(Number);
 const yearScenariosArg = arg("year-scenarios") === undefined ? undefined : Number(arg("year-scenarios"));
 if ([bigGb, ...mediumGb, ...simuIndexes, yearScenariosArg ?? 1].some((n) => !Number.isFinite(n) || n < 0)) throw new Error("invalid number argument");
@@ -64,12 +64,13 @@ const fmt = (bytes: number) => `${(bytes / GB).toFixed(2)} GB`;
 
 mkdirSync(outDir, { recursive: true });
 const areaTargets = [
-  { name: "view_hour_big", gb: bigGb },
+  { name: "view_hour_area", gb: bigGb },
   ...mediumGb.map((gb, k) => ({ name: `view_hour_mid_${k + 1}`, gb })),
 ].filter((t) => t.gb > 0);
 const YEAR_VIEWS = [
   { name: "view_hour_link", series: LINK_SERIES, value: linkValue },
   { name: "view_hour_area_h2", series: H2_SERIES, value: h2Value },
+  { name: "view_hour_thermal", series: THERMAL_SERIES, value: thermalValue },
 ];
 
 /** Rows of an area view, from a calibration run (only when a file of that view is missing). */
@@ -86,14 +87,14 @@ async function areaRows(t: { name: string; gb: number }): Promise<number> {
 /** Scenarios of the year views of a simulation: --year-scenarios, else those of its big view. */
 async function yearScenarios(dir: string): Promise<number> {
   if (yearScenariosArg !== undefined) return yearScenariosArg;
-  const big = path.join(dir, "view_hour_big.parquet");
+  const big = path.join(dir, "view_hour_area.parquet");
   if (existsSync(big)) {
     const [row] = (await conn.runAndReadAll(
       `SELECT max(TRY_CAST(stats_max_value AS BIGINT))::BIGINT AS m FROM parquet_metadata(${lit(big)}) WHERE path_in_schema = 'scenario_id'`,
     )).getRowObjectsJS();
     if (row?.m !== null && row?.m !== undefined) return Number(row.m) + 1;
   }
-  const bigTarget = areaTargets.find((t) => t.name === "view_hour_big");
+  const bigTarget = areaTargets.find((t) => t.name === "view_hour_area");
   return bigTarget === undefined ? 10 : areaScenarios(await areaRows(bigTarget));
 }
 
@@ -114,9 +115,10 @@ for (const s of simuIndexes) {
   mkdirSync(dir, { recursive: true });
   const small = path.join(fakeDir, simu);
   if (!existsSync(small)) throw new Error(`${small} not found: run \`npm run gen:data\` first`);
-  const generated = new Set(YEAR_VIEWS.map((v) => `${v.name}.parquet`));
-  for (const f of readdirSync(small)) if (!generated.has(f)) copyFileSync(path.join(small, f), path.join(dir, f));
-  console.log(`${simu}: small views copied from ${small}`);
+  // the views generated here, and those of gen:year already computed, are never replaced by the small ones
+  const generated = new Set([...areaTargets, ...YEAR_VIEWS].map((v) => `${v.name}.parquet`));
+  for (const f of readdirSync(small)) if (!generated.has(f) && !existsSync(path.join(dir, f))) copyFileSync(path.join(small, f), path.join(dir, f));
+  console.log(`${simu}: missing small views copied from ${small}`);
 
   for (const t of areaTargets) {
     const file = path.join(dir, `${t.name}.parquet`);

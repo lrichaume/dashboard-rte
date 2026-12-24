@@ -114,12 +114,12 @@ await step("ouverture Simu 2", async () => { const r = await call("openFolder", 
 
 const { client } = await newClient();
 let flat;
-await step("à plat all__view_hour_big (1er écran)", async () => {
-  flat = await viewerFirstScreen(client, "memory.all__view_hour_big", {});
+await step("à plat all__view_hour_area (1er écran)", async () => {
+  flat = await viewerFirstScreen(client, "memory.all__view_hour_area", {});
   return `view.num_rows() = ${flat.rows}`;
 });
-await step("taille de la table (count) all__view_hour_big", async () => {
-  flat.size = await (await client.open_table("memory.all__view_hour_big")).size();
+await step("taille de la table (count) all__view_hour_area", async () => {
+  flat.size = await (await client.open_table("memory.all__view_hour_area")).size();
   return `${flat.size.toLocaleString("fr-FR")} lignes`;
 });
 for (const frac of [0.25, 0.5, 0.999]) {
@@ -138,18 +138,18 @@ const series = (table, extra = {}) => ({
   aggregates: { metric_value: "sum" },
   ...extra,
 });
-await step("série LOAD de_node, simu_1__view_hour_big", async () => {
-  const r = await viewerFirstScreen(client, "memory.simu_1__view_hour_big", series());
+await step("série LOAD de_node, simu_1__view_hour_area", async () => {
+  const r = await viewerFirstScreen(client, "memory.simu_1__view_hour_area", series());
   await r.view.delete();
   return `${r.rows} lignes`;
 });
-await step("série LOAD de_node par simu (split_by), all__view_hour_big", async () => {
-  const r = await viewerFirstScreen(client, "memory.all__view_hour_big", series({ split_by: ["simu"] }));
+await step("série LOAD de_node par simu (split_by), all__view_hour_area", async () => {
+  const r = await viewerFirstScreen(client, "memory.all__view_hour_area", series({ split_by: ["simu"] }));
   await r.view.delete();
   return `${r.rows} lignes, ${r.ncols} colonnes`;
 });
-await step("group_by simu, metric_id (somme) sur all__view_hour_big", async () => {
-  const r = await viewerFirstScreen(client, "memory.all__view_hour_big", {
+await step("group_by simu, metric_id (somme) sur all__view_hour_area", async () => {
+  const r = await viewerFirstScreen(client, "memory.all__view_hour_area", {
     group_by: ["simu", "metric_id"], columns: ["metric_value"], aggregates: { metric_value: "sum" },
   });
   await r.view.delete();
@@ -164,10 +164,10 @@ await step("4 graphes en même temps (4 clients)", async () => {
     return `#${i + 1} ${sec(t() - s)} s`;
   };
   const parts = await Promise.all([
-    one(0, "memory.simu_1__view_hour_mid_1", {}),
-    one(1, "memory.all__view_hour_big", series({ split_by: ["simu"] })),
-    one(2, "memory.all__view_hour_mid_3", { group_by: ["simu", "metric_location"], filter: [["metric_id", "==", "LOAD"]], columns: ["metric_value"], aggregates: { metric_value: "sum" } }),
-    one(3, "memory.simu_2__view_hour_big", { group_by: ["metric_id"], columns: ["metric_value"], aggregates: { metric_value: "sum" } }),
+    one(0, "memory.simu_1__view_hour_area_h2", {}),
+    one(1, "memory.all__view_hour_area", series({ split_by: ["simu"] })),
+    one(2, "memory.all__view_hour_area_h2", { group_by: ["simu", "metric_location"], filter: [["metric_id", "==", "LOAD"]], columns: ["metric_value"], aggregates: { metric_value: "sum" } }),
+    one(3, "memory.simu_2__view_hour_area", { group_by: ["metric_id"], columns: ["metric_value"], aggregates: { metric_value: "sum" } }),
   ]);
   for (const c of clients) c.ws.close();
   return parts.join(", ");
@@ -175,10 +175,10 @@ await step("4 graphes en même temps (4 clients)", async () => {
 await step("série rapide pendant le gros group_by (2 clients)", async () => {
   const [a, b] = await Promise.all([newClient(), newClient()]);
   const s0 = t();
-  const big = viewerFirstScreen(a.client, "memory.all__view_hour_big", { group_by: ["simu", "metric_id"], columns: ["metric_value"], aggregates: { metric_value: "sum" } }).then(() => sec(t() - s0));
+  const big = viewerFirstScreen(a.client, "memory.all__view_hour_area", { group_by: ["simu", "metric_id"], columns: ["metric_value"], aggregates: { metric_value: "sum" } }).then(() => sec(t() - s0));
   await new Promise((r) => setTimeout(r, 1000));
   const s1 = t();
-  await viewerFirstScreen(b.client, "memory.simu_1__view_hour_big", series());
+  await viewerFirstScreen(b.client, "memory.simu_1__view_hour_area", series());
   const fast = sec(t() - s1);
   const bigT = await big;
   a.ws.close(); b.ws.close();
