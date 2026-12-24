@@ -440,6 +440,26 @@ export class SourceRegistry {
     return out;
   }
 
+  /**
+   * A chart read from a table that covers a short period, while another table has the same rows over a longer one.
+   * `needed`: columns the chart uses; `dates`: values its filters compare the date with (all inside the table's
+   * period: that period is asked for). Never throws.
+   */
+  async chartPeriodWarning(table: string, needed: string[], where: Equalities, dates: { column: string; value: unknown }[]): Promise<PeriodWarning | undefined> {
+    try {
+      if (where.length === 0 || !this.dataTables().has(table)) return undefined;
+      const date = (await this.schema(table)).find((c) => isDateType(c.type))?.name;
+      const range = date === undefined ? undefined : (await this.dateRanges(table))[date];
+      if (date === undefined || !range?.min || !range.max) return undefined;
+      const [min, max] = [Date.parse(range.min), Date.parse(range.max) + 86_400_000];
+      const bounds = dates.filter((d) => d.column === date).map((d) => Date.parse(String(d.value)));
+      if (bounds.length > 0 && bounds.every((t) => t >= min && t <= max)) return undefined;
+      return (await this.shortPeriodWarning(table, date, where, [...new Set([...needed, date])]))[0];
+    } catch {
+      return undefined;
+    }
+  }
+
   /** Period of the source compared with the other tables. Never throws. */
   async periodWarnings(spec: DerivedSpec): Promise<PeriodWarning[]> {
     try {
@@ -449,7 +469,10 @@ export class SourceRegistry {
       const dates = columns.filter((c) => isDateType(c.type)).map((c) => c.name);
       const chosen = spec.filter.some((f) => dates.includes(f.column)); // the period is asked for
       if (spec.kind === "join") {
-        const found = await this.timeStepWarning(spec.table, source, dates.filter((d) => spec.on.includes(d)), where, neededColumns(spec));
+        const keys = dates.filter((d) => spec.on.includes(d));
+        const found = await this.timeStepWarning(spec.table, source, keys, where, neededColumns(spec));
+        // a table joined with itself: both cover the same period, which may be shorter than another table's
+        if (found.length === 0 && !chosen && spec.table === spec.other && keys.length > 0) return await this.shortPeriodWarning(source, keys[0], where, neededColumns(spec));
         return chosen ? found.map(({ text }) => ({ text })) : found;
       }
       if (chosen) return [];
@@ -500,7 +523,7 @@ export class SourceRegistry {
   /** Tables with rows for the same filter over a period at least twice as long, with the same time step. */
   private async longerTables(table: string, needed: string[], where: Equalities, date: string, period: number, dates: number): Promise<CoveringTable[]> {
     const step = period / Math.max(1, dates - 1);
-    return (await this.tablesWith(table, needed, where, date)).filter((t) => t.span >= 2 * period && t.step < 2 * step && t.step > step / 2);
+    return (await this.tablesWith(table, needed, where, date, 2 * period)).filter((t) => t.span >= 2 * period && t.step < 2 * step && t.step > step / 2);
   }
 
   /** A duration curve or episodes read from a table that covers a short period, when another one covers more. */
@@ -517,7 +540,7 @@ export class SourceRegistry {
   }
 
   /** Other tables of the same folder (or other combined tables) with the `needed` columns and rows matching `where`. */
-  private async tablesWith(table: string, needed: string[], where: Equalities, date?: string): Promise<CoveringTable[]> {
+  private async tablesWith(table: string, needed: string[], where: Equalities, date?: string, minSpan = 0): Promise<CoveringTable[]> {
     const folder = this.folders.find((f) => f.files.some((x) => perspectiveTable(x.view) === table));
     const siblings = folder === undefined ? this.combined.map((c) => c.table) : folder.files.map((x) => perspectiveTable(x.view));
     const found = await Promise.all(
@@ -528,6 +551,8 @@ export class SourceRegistry {
             const columns = await this.schema(t);
             if (!needed.every((n) => columns.some((c) => c.name === n))) return [];
             const day = date ?? columns.find((c) => isDateType(c.type))?.name;
+            // the ranges first: they are kept per file, while counting reads the table
+            if (minSpan > 0 && day !== undefined && span((await this.dateRanges(t))[day]) < minSpan) return [];
             const { counts, rows } = await this.distinctCounts(t, day === undefined ? [] : [day], where, DERIVED_CHECK_TIMEOUT_MS);
             if (rows === 0) return [];
             const range = day === undefined ? undefined : (await this.dateRanges(t))[day];

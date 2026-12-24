@@ -20,6 +20,7 @@ import type { PluginCatalog, PluginInfo } from "../../shared/plugins.ts";
 import type { ViewerConfig } from "../../shared/state.ts";
 import { checkColumnsConfig, checkPluginConfig, usableGroupRollupModes } from "./catalog.ts";
 import { ToolError } from "./errors.ts";
+import { completeFilters, naturalSpec } from "./naturalSpec.ts";
 import { checkExpressions, type ParseSql } from "./expressions.ts";
 
 /** Perspective column types, as reported by the virtual server's tableSchema. */
@@ -33,6 +34,8 @@ export type ChartContext = {
   table: string;
   /** Column name -> Perspective type. */
   schema: Record<string, ColumnType>;
+  /** Measures of the table's data (not from `schema`: Perspective also calls large integers "float"). */
+  measures: string[];
   /** Per column type: supported aggregates, window functions and filter operators (virtual server features). */
   aggregates: Partial<Record<ColumnType, string[]>>;
   windowAggregates: Partial<Record<ColumnType, WindowAggregate[]>>;
@@ -102,7 +105,7 @@ export const SPEC_PROPERTIES: Record<string, unknown> = {
   aggregates: {
     type: "object",
     additionalProperties: { type: "string", enum: AGGREGATES },
-    description: 'Aggregate per shown column, REQUIRED for every column when group_by is set, e.g. {"metric_value": "avg"}. Quantiles over the rows of each point: "median", "p1", "p5", "p10", "p25", "p75", "p90", "p95", "p99". One aggregate per column: to show several aggregates of the same measure, one computed column per aggregate, e.g. expressions {"P5": "\\"metric_value\\"", "Median": "\\"metric_value\\"", "P95": "\\"metric_value\\""}, columns ["P5", "Median", "P95"], aggregates {"P5": "p5", "Median": "median", "P95": "p95"}.',
+    description: 'Aggregate per shown column, REQUIRED for every column when group_by is set, e.g. {"metric_value": "avg"}. Quantiles over the rows of each point: "median", "p1", "p5", "p10", "p25", "p75", "p90", "p95", "p99". Several quantiles of the measure in one chart: just columns ["p5", "median", "p95"] (their names are enough: no expression, no aggregate to give). Other aggregates of the same measure: one computed column each.',
   },
   sort: {
     type: "array",
@@ -129,7 +132,7 @@ export const SPEC_PROPERTIES: Record<string, unknown> = {
       'An expression is DuckDB SQL on the columns of the table (column names in double quotes), e.g. {"day": "CAST(\\"view_date\\" AS DATE)", ' +
       `"hour": "hour(\\"view_date\\")", "period": "CASE WHEN hour(\\"view_date\\") < 7 THEN 'night' ELSE 'day' END", "GWh": "\\"metric_value\\" / 1000"}. ` +
       "Allowed: columns, constants, operators, CASE, CAST, IN, BETWEEN and scalar functions on dates, numbers and text (no aggregate, subquery or table). " +
-      "Replaces all the computed columns of the chart: give the complete object.",
+      "In update_chart, they are added to the chart's computed columns (one with the same name is replaced; unused ones go).",
   },
   windows: {
     type: "object",
@@ -367,7 +370,7 @@ async function check(config: ViewerConfig, ctx: ChartContext, styled: { plugin: 
     const type = column !== undefined && isObject(config.windows) && typeof column === "string" && column in config.windows ? undefined : typeOf(column, `"filter"`);
     if (type === undefined) return f as unknown[]; // on a window column: checked by the dry run
     const ops = ctx.filterOps[type] ?? [];
-    if (typeof op !== "string" || !ops.includes(op)) throw new ToolError(`"filter" on "${String(column)}" (${type}): operator "${String(op)}" is not valid; use one of: ${ops.join(", ")}`);
+    if (typeof op !== "string" || !ops.includes(op)) throw new ToolError(`"filter" on "${String(column)}" (${type}): operator "${String(op)}" is not valid; use one of: ${ops.join(", ")}${type === "date" || type === "datetime" ? `. For a period: two conditions, {"op": ">="} its first day and {"op": "<"} the day after its last` : ""}`);
     if (NO_VALUE_OPS.has(op)) return [column, op];
     const one = (v: unknown): unknown => {
       if (type === "string") {
@@ -493,9 +496,33 @@ async function check(config: ViewerConfig, ctx: ChartContext, styled: { plugin: 
  * Viewer config for a new chart (`base` undefined) or a changed one (`base`: its current config, whose other
  * keys, such as styling, are kept). Throws a ToolError with a message meant for the LLM.
  */
+/** The computed columns given now, and the chart's own that it still uses (alone or in a window). */
+function usedExpressions(all: Record<string, unknown>, changes: ViewerConfig, config: ViewerConfig): Record<string, unknown> {
+  const used = JSON.stringify([config.columns, config.group_by, config.split_by, config.filter, config.sort, config.windows]);
+  return Object.fromEntries(Object.entries(all).filter(([name]) => name in (changes.expressions as object) || used.includes(JSON.stringify(name))));
+}
+
 export async function chartConfig(spec: Record<string, unknown>, ctx: ChartContext, base?: ViewerConfig): Promise<ViewerConfig> {
-  const changes = await specToConfig(spec, ctx);
+  const computed = (v: unknown) => (isObject(v) ? Object.keys(v) : []);
+  const natural = naturalSpec(spec, {
+    columns: Object.keys(ctx.schema),
+    measures: ctx.measures,
+    computed: [...computed(base?.expressions), ...(spec.windows === undefined ? computed(base?.windows) : [])],
+  });
+  const changes = await specToConfig(natural.spec, ctx);
+  // update_chart: aggregates completed by naturalSpec only are added to the chart's own
+  if (spec.aggregates === undefined && changes.aggregates !== undefined) changes.aggregates = { ...(base?.aggregates as object | undefined), ...(changes.aggregates as object) };
   const config: ViewerConfig = { ...(base ?? {}), ...changes };
+  // given expressions complete the chart's own: replaced as a whole, an axis lost its column (seen on 24/12)
+  if (changes.expressions !== undefined && isObject(base?.expressions)) config.expressions = usedExpressions({ ...base.expressions, ...(changes.expressions as object) }, changes, config);
+  if (Object.keys(natural.added).length > 0)
+    config.expressions = { ...(config.expressions as object | undefined), ...(await checkExpressions(natural.added, Object.keys(ctx.schema), ctx.parseSql)) };
+  const completed = completeFilters(config, ctx.schema);
+  if (completed !== undefined) {
+    config.filter = completed.filter;
+    if (Object.keys(completed.added).length > 0)
+      config.expressions = { ...(config.expressions as object | undefined), ...(await checkExpressions(completed.added, Object.keys(ctx.schema), ctx.parseSql)) };
+  }
   // a new plugin reads its settings differently: the previous plugin's styling would not apply
   if (base !== undefined && changes.plugin !== undefined && changes.plugin !== base.plugin && changes.plugin_config === undefined) delete config.plugin_config;
   delete config.table;

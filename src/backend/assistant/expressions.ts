@@ -33,7 +33,7 @@ const FUNCTIONS = new Set([
   // null handling and conditions
   "coalesce", "nullif", "ifnull", "if",
   // dates and times
-  "hour", "minute", "second", "millisecond", "day", "dayofmonth", "dayofweek", "isodow", "dayofyear", "week", "weekofyear",
+  "hour", "minute", "second", "millisecond", "day", "dayofmonth", "dayofweek", "weekday", "isodow", "dayofyear", "week", "weekofyear",
   "yearweek", "isoyear", "month", "quarter", "year", "decade", "era", "date_trunc", "datetrunc", "date_part", "datepart",
   "time_bucket", "strftime", "strptime", "try_strptime", "make_date", "make_time", "make_timestamp", "date_diff", "datediff",
   "date_sub", "datesub", "date_add", "epoch", "epoch_ms", "last_day", "monthname", "dayname",

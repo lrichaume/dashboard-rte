@@ -85,9 +85,9 @@ function dimensions(names: string[], key: string, find: ReturnType<typeof finder
   });
 }
 
-function numeric(name: string, key: string, find: ReturnType<typeof finder>): Column {
+function numeric(name: string, key: string, find: ReturnType<typeof finder>, columns: Column[]): Column {
   const c = find(name, key);
-  if (!isNumber(c.type)) throw new DerivedError(`"${key}": "${name}" is not a number (${c.type})`);
+  if (!isNumber(c.type)) throw new DerivedError(`"${key}": "${name}" is not a number (${c.type}): give a measure (${columns.filter((x) => isMeasure(x.type)).map((x) => `"${x.name}"`).join(", ") || "none here"})`);
   return c;
 }
 
@@ -118,7 +118,7 @@ export function derivedSql(spec: DerivedSpec, schemas: Schemas, keysTable?: stri
     });
     if (schemas.columns(spec.table).some((c) => c.name.toLowerCase() === spec.as.toLowerCase())) throw new DerivedError(`"as": "${spec.as}" is already a column of ${spec.table}; choose another name`);
     const column = findOther(spec.column, "column");
-    if (["avg", "sum"].includes(spec.aggregate)) numeric(spec.column, "column", findOther);
+    if (["avg", "sum"].includes(spec.aggregate)) numeric(spec.column, "column", findOther, schemas.columns(spec.other));
     // a count, or a value computed from measures, is a DOUBLE: a measure for the rest of the application
     const value = spec.aggregate === "count" ? `CAST(count(${sqlIdent(column.name)}) AS DOUBLE)` : `${spec.aggregate}(${sqlIdent(column.name)})`;
     const inner =
@@ -131,7 +131,7 @@ export function derivedSql(spec: DerivedSpec, schemas: Schemas, keysTable?: stri
   }
 
   const series = dimensions(withSimu(spec.table, spec.series), "series", find).map((c) => sqlIdent(c.name));
-  const measure = numeric(spec.measure, "measure", find);
+  const measure = numeric(spec.measure, "measure", find, schemas.columns(spec.table));
   const m = sqlIdent(measure.name);
   const filter = conditions(spec.filter, find);
   const list = (names: string[]) => names.map((n) => `${n}, `).join("");

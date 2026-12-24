@@ -52,8 +52,10 @@ const EXPRESSION_RUN_TIMEOUT_MS = 10_000;
 async function chartContext(sources: SourceRegistry, handler: HybridHandler, table: string, plugins: PluginCatalog | undefined): Promise<ChartContext> {
   if (!sources.tables().has(table)) throw new ToolError(`table "${table}" does not exist (is its folder open? see list_sources)`);
   const features = handler.getFeatures();
+  const added = sources.computedColumns(table);
   return {
     table,
+    measures: (await sources.schema(table)).filter((c) => isMeasureType(c.type) && !added.has(c.name)).map((c) => c.name),
     schema: (await handler.tableSchema(table)),
     aggregates: features.aggregates as ChartContext["aggregates"],
     filterOps: features.filter_ops as ChartContext["filterOps"],

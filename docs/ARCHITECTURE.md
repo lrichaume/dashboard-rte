@@ -256,6 +256,8 @@ L'assistant traduit une demande en langage naturel (« un onglet par pays avec l
 
 Un appel refusé ne modifie rien ; le message d'erreur, qui liste les valeurs possibles, est renvoyé au LLM, qui corrige son appel. Le moteur renvoie aussi des **avertissements** (par exemple quand un graphe additionne plusieurs scénarios), pour que le LLM corrige ou signale son choix.
 
+**Écriture naturelle** (`assistant/naturalSpec.ts`) : une expression écrite là où un nom est attendu (`hour(view_date)` dans un axe), un quantile montré par son nom, une liste de nombres dans un filtre sont réécrits par l'application au lieu d'être refusés. Le résultat passe par les mêmes contrôles que le reste.
+
 **Colonnes calculées** : le LLM peut écrire des expressions SQL DuckDB (heure d'une date, `CASE`, conversion d'unité). Chaque expression est analysée par DuckDB (`json_serialize_sql`) et refusée si son arbre contient autre chose qu'une liste blanche : colonnes de la table, constantes, opérateurs, `CASE`, `CAST`, fonctions scalaires autorisées. Le SQL enregistré est celui que DuckDB **régénère** à partir de l'arbre, jamais le texte du LLM.
 
 **Aucune règle métier codée en dur** : l'assistant déduit, par exemple, le pays d'un code de lieu, annonce la correspondance retenue, et pose une question si la demande est vraiment ambiguë.

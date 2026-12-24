@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { DuckDBInstance } from "@duckdb/node-api";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { doubleAverageWarning, scatteredDatesWarning, stackedSimusWarning } from "../src/backend/assistant/tools.ts";
+import { doubleAverageWarning, episodeCountWarning, scatteredDatesWarning, stackedSimusWarning } from "../src/backend/assistant/tools.ts";
 import { derivedSql, readableSource, sqlText, type Schemas } from "../src/backend/derived.ts";
 import { NodeApiConnection, openDatabase, sqlString, type Database } from "../src/backend/duckdb.ts";
 import { SourceRegistry } from "../src/backend/sources.ts";
@@ -203,6 +203,14 @@ describe("charts of simulations as bars", () => {
 });
 
 describe("charts of a join", () => {
+  it("warns when series are parts of the date on the axis, and when episodes are shown as a time", () => {
+    const expressions = { month: 'month("view_date")', hour: 'hour("view_date")' };
+    expect(scatteredDatesWarning(undefined, ["view_date"], { group_by: ["view_date"], split_by: ["month"], expressions })).toMatch(/never overlap/);
+    expect(scatteredDatesWarning(undefined, ["view_date"], { group_by: ["hour"], split_by: ["month"], expressions })).toBeUndefined();
+    expect(scatteredDatesWarning(undefined, ["view_date"], { group_by: ["view_date"], split_by: ["simu"], expressions })).toBeUndefined();
+    expect(episodeCountWarning(episodes(), { columns: ["episodes_avg"], group_by: ["metric_location"] })).toMatch(/numbers of episodes/);
+    expect(episodeCountWarning(episodes(), { columns: ["episodes_avg"], group_by: ["duration"] })).toBeUndefined();
+  });
   it("warns about an average divided again by the number of scenarios, not about a change of unit", () => {
     const chart = (n: number, aggregate: string) => ({ columns: ["v"], aggregates: { v: aggregate }, expressions: { v: `(metric_value / ${n})` } });
     expect(doubleAverageWarning(chart(1220, "avg"), { scenario_id: 1220 })).toMatch(/averaged twice/);
@@ -214,7 +222,8 @@ describe("charts of a join", () => {
     expect(scatteredDatesWarning(join(), dates, { group_by: ["view_date"] })).toMatch(/group_by \["hour"\]/);
     expect(scatteredDatesWarning(join(), dates, { group_by: ["hour"], expressions: { hour: 'hour("view_date")' } })).toBeUndefined();
     expect(scatteredDatesWarning(join({ keep: "all" }), dates, { group_by: ["view_date"] })).toBeUndefined();
-    expect(scatteredDatesWarning(undefined, dates, { group_by: ["view_date"] })).toBeUndefined();
+    expect(scatteredDatesWarning(undefined, dates, { group_by: ["view_date"], title: "Prix en Allemagne" })).toBeUndefined();
+    expect(scatteredDatesWarning(undefined, dates, { group_by: ["view_date"], title: "Profil horaire moyen du prix" })).toMatch(/the title says a profile/);
   });
 });
 
@@ -278,6 +287,12 @@ describe("registry", () => {
       expect(await better(at("daily"))).toEqual([undefined]);
       const week = at("week");
       expect(await better({ ...week, filter: [...week.filter, { column: "view_date", op: "<", value: "2026-01-02" }] })).toEqual([undefined]);
+      // charts: the same, unless the filter stays inside the short period
+      const fr = [{ column: "metric_location", values: ["fr"] }];
+      const chart = async (dates: string[]) => (await reg.chartPeriodWarning("memory.s__week", ["metric_value"], fr, dates.map((value) => ({ column: "view_date", value }))))?.better;
+      expect(await chart([])).toBe("memory.s__year");
+      expect(await chart(["2026-01-01", "2026-01-31"])).toBe("memory.s__year");
+      expect(await chart(["2026-01-01", "2026-01-02"])).toBeUndefined();
       const [empty] = await reg.derivedWarnings(at("other"));
       expect(empty).toMatch(/^no row.*s__year.*s__week/);
       const alone = curve({ table: "memory.s__week", filter: [{ column: "metric_location", op: "==", value: "fr" }] });

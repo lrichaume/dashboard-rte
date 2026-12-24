@@ -43,6 +43,8 @@ export type ToolHost = {
 export type Tool = {
   definition: ToolDefinition;
   run: (input: Record<string, unknown>, host: ToolHost) => Promise<unknown>;
+  /** Other names accepted for an argument: {given: expected}. */
+  aliases?: Record<string, string>;
 };
 
 const DISTINCT_DEFAULT = 100;
@@ -173,6 +175,8 @@ const distinctValues: Tool = {
       ["table", "column"],
     ),
   },
+  // the other tools call their conditions "filter": models use that name here too
+  aliases: { filter: "where" },
   run: async (input, host) => {
     const table = str(input, "table");
     const column = str(input, "column");
@@ -181,6 +185,7 @@ const distinctValues: Tool = {
     const where = rawWhere.map((w: unknown) => {
       if (typeof w !== "object" || w === null) throw new ToolError(`each condition of "where" must be {column, value}`);
       const c = w as Record<string, unknown>;
+      if (c.op !== undefined && c.op !== "==" && c.op !== "=") throw new ToolError(`"where" only takes equalities: {column, value}`);
       const value = c.value;
       if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean")
         throw new ToolError(`the value of a condition must be a string, a number or a boolean`);
@@ -514,13 +519,21 @@ function textOrderWarning(config: Record<string, unknown>): string | undefined {
 async function timeAverageWarning(table: string, config: Record<string, unknown>, host: ToolHost): Promise<string | undefined> {
   const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? (v as unknown[]) : []);
   const aggregates = (typeof config.aggregates === "object" && config.aggregates !== null ? config.aggregates : {}) as Record<string, unknown>;
-  if (!listOf(config.columns).some((c) => ["avg", "mean"].includes(String(aggregates[String(c)])))) return undefined;
+  const used = listOf(config.columns).map((c) => String(aggregates[String(c)]));
+  const quantiles = used.some((a) => a === "median" || a in QUANTILE_AGGREGATES);
+  if (!quantiles && !used.some((a) => a === "avg" || a === "mean")) return undefined;
   try {
     const ranges = await host.sources().dateRanges(table);
     const dates = Object.entries(ranges).filter(([, r]) => r.min !== null && r.min !== r.max).map(([c]) => c);
     if (dates.length === 0) return undefined;
     const axes = [...listOf(config.group_by), ...listOf(config.split_by)].map(String);
     if (axes.some((a) => dates.includes(a))) return undefined; // one point per time step
+    // seen on 24/12: "hour by hour in January, over the scenarios" made as 24 hours of the day, days mixed in
+    if (quantiles)
+      return (
+        `each point takes its quantiles over several dates together (e.g. every day of the month), not only over the scenarios. If the request is quantiles over the scenarios, or a value "hour by hour" ` +
+        `("heure par heure") or day by day over a period, the axis must be the date: group_by [${JSON.stringify(dates[0])}], with update_chart. If it is the spread of the days for each hour, month..., keep it.`
+      );
     return (
       "each point of this chart averages several time steps (e.g. all the hours of a month), so its values are means per time step. " +
       "That is right for a level (a power, a price, a filling level). If this measure is an amount that builds up over time (an energy, a number of hours, a count of events), " +
@@ -574,22 +587,74 @@ export function doubleAverageWarning(config: Record<string, unknown>, counts: Re
  * charts out of 6 titled "mean hourly profile" had the date on their axis). Conditional: the chronology may be wanted.
  */
 export function scatteredDatesWarning(spec: DerivedSpec | undefined, dates: string[], config: Record<string, unknown>): string | undefined {
-  if (spec?.kind !== "join" || spec.keep !== "matched") return undefined;
   const axis = Array.isArray(config.group_by) ? (config.group_by as unknown[]).map(String) : [];
-  const date = axis.find((c) => spec.on.includes(c) && dates.includes(c));
+  const date = axis.find((c) => dates.includes(c));
   if (date === undefined) return undefined;
+  if (spec?.kind !== "join" || spec.keep !== "matched" || !spec.on.includes(date)) {
+    // series that are parts of the same date (e.g. one per month) never share a point of that axis
+    const expressions = (typeof config.expressions === "object" && config.expressions !== null ? config.expressions : {}) as Record<string, unknown>;
+    const series = (Array.isArray(config.split_by) ? (config.split_by as unknown[]).map(String) : []).find((c) => typeof expressions[c] === "string" && mentions(expressions[c], date));
+    if (series !== undefined)
+      return (
+        `the axis is the date "${date}" and the series "${series}" is a part of that same date: the series come one after the other and never overlap, so they cannot be compared. ` +
+        `To compare them, the axis must be a smaller part of the date, with update_chart: e.g. expressions {"hour": "hour(\\"${date}\\")"}, group_by ["hour"] for a profile by hour (keep the other expressions).`
+      );
+    // any table: the title announces a profile (French or English)
+    if (typeof config.title !== "string" || !/\bprofile?s?\b/i.test(config.title)) return undefined;
+    return (
+      `the title says a profile, but the axis is the date "${date}" itself: the chart shows the values one after the other over the period. ` +
+      `For a profile (a mean or typical day, "by hour"), use a part of the date, with update_chart: e.g. expressions {"hour": "hour(\\"${date}\\")"}, group_by ["hour"]. For the chronology, change the title.`
+    );
+  }
   return (
     `the axis is the date "${date}" itself: the chart shows, one after the other over the whole period, the time steps kept by the join, not a profile. ` +
     `If the request is a profile (a mean or typical day, "by hour", "by month"), use a part of the date, with update_chart: e.g. expressions {"hour": "hour(\\"${date}\\")"}, group_by ["hour"]. If it is the chronology, keep it.`
   );
 }
 
+/**
+ * Generic check: the counts of an episodes table without the duration on an axis are numbers of episodes, not a time
+ * (seen on 24/12: shown as "hours of failure per year").
+ */
+export function episodeCountWarning(spec: DerivedSpec | undefined, config: Record<string, unknown>): string | undefined {
+  const listOf = (v: unknown): string[] => (Array.isArray(v) ? (v as unknown[]).map(String) : []);
+  if (spec?.kind !== "episodes" || !listOf(config.columns).some((c) => c === "episodes" || c === "episodes_avg")) return undefined;
+  if ([...listOf(config.group_by), ...listOf(config.split_by)].includes("duration")) return undefined;
+  return (
+    "these values are numbers of episodes (of any duration), not a number of hours or time steps. For the time spent in the situation, make the chart on the data table itself instead " +
+    `(${spec.table}: the sum of the measure if it counts the hours, divided by the number of scenarios for their mean), and remove this chart.`
+  );
+}
+
 /** Warnings for the model on a chart just made or changed (generic checks; none fails the call). */
 async function chartWarnings(table: string, config: Record<string, unknown>, host: ToolHost): Promise<string | undefined> {
   const derived = host.state().derived.find((d) => derivedTableName(d.id) === table)?.spec;
-  const dates = derived === undefined ? [] : Object.keys(await host.sources().dateRanges(table).catch(() => ({})));
-  const warnings = [await mixingWarning(table, config, host), textOrderWarning(config), stackedSimusWarning(config), scatteredDatesWarning(derived, dates, config), await timeAverageWarning(table, config, host)].filter((w) => w !== undefined);
+  const dates = Object.keys(await host.sources().dateRanges(table).catch(() => ({})));
+  const warnings = [await mixingWarning(table, config, host), textOrderWarning(config), stackedSimusWarning(config), scatteredDatesWarning(derived, dates, config), episodeCountWarning(derived, config), await timeAverageWarning(table, config, host)].filter((w) => w !== undefined);
   return warnings.length === 0 ? undefined : warnings.join(" Also: ");
+}
+
+/**
+ * A new chart read from a table that covers a short period, when another table has the same rows over a longer one:
+ * refused, like for a derived table (on 24/12, "in January" charted from a table of one week, without a word).
+ */
+async function refuseShortPeriod(table: string, config: Record<string, unknown>, host: ToolHost): Promise<void> {
+  const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? (v as unknown[]) : []);
+  const expressions = Object.values((config.expressions ?? {}) as Record<string, unknown>).map(String);
+  const filters = listOf(config.filter) as [string, string, unknown][];
+  const used = new Set([...listOf(config.columns), ...listOf(config.group_by), ...listOf(config.split_by), ...filters.map(([c]) => c)].map(String));
+  const schema = await host.sources().schema(table);
+  const needed = schema.map((c) => c.name).filter((c) => used.has(c) || expressions.some((e) => mentions(e, c)));
+  const dimensions = new Set(schema.filter((c) => !isMeasureType(c.type) && !/^(DATE|TIME)/i.test(c.type)).map((c) => c.name));
+  const where = filters
+    .filter(([c, op]) => dimensions.has(c) && (op === "==" || op === "in"))
+    .map(([column, , v]) => ({ column, values: (Array.isArray(v) ? v : [v]) as (string | number | boolean)[] }));
+  const short = await host.sources().chartPeriodWarning(table, needed, where, filters.filter(([, , v]) => typeof v === "string").map(([column, , value]) => ({ column, value })));
+  if (short?.better === undefined) return;
+  throw new ToolError(
+    `not made: ${short.text} Make the same call again with "table": "${short.better}". ` +
+      "Only if the user asked for this table or this short period: keep it, and filter the date column within that period.",
+  );
 }
 
 /** The settings that make two charts the same picture (the viewer adds defaults to the stored config). */
@@ -677,6 +742,7 @@ const addChart: Tool = {
     if (!host.state().tabs.some((t) => t.id === tabId)) throw new ToolError(`tab "${tabId}" does not exist (see get_dashboard)`);
     const config = await chartConfig(specOf(input), await host.chartContext(table));
     const colors = seriesColorsOf(input, host);
+    await refuseShortPeriod(table, config, host);
     // the same chart twice is a loop of the model (seen on 10/12: 45 identical charts), never a request
     const key = sameChartKey(table, config);
     for (const tab of host.state().tabs)
@@ -901,7 +967,7 @@ async function makeDerived(input: Record<string, unknown>, raw: Record<string, u
     const short = (await host.sources().periodWarnings(spec)).find((w) => w.better !== undefined);
     if (short !== undefined)
       throw new ToolError(
-        `not made: ${short.text} Make the same call again with "${spec.kind === "join" ? "other" : "table"}": "${short.better}". ` +
+        `not made: ${short.text} Make the same call again with "${spec.kind === "join" ? (spec.table === spec.other ? 'table" and "other' : "other") : "table"}": "${short.better}". ` +
           "Only if the user asked for this table or this short period: keep it, and add the period to the filter (conditions on the date column).",
       );
   }
@@ -943,7 +1009,7 @@ const createJoin: Tool = {
         table: { ...sourceParam, description: `The table whose rows are shown. ${sourceParam.description}` },
         other: { ...sourceParam, description: "The table that gives the condition or the extra column; same folder as `table` (or both combined tables). May be the same table." },
         on: columnList(
-          "Columns with the same value in both tables. Leave it out: the application takes every common column that has several values in `other` under the filter (the date, the scenario...). If you give it, include the date and the scenario.",
+          "Columns with the same value in both tables. Leave it out: the application takes every common column that has several values in `other` under the filter (the date, the scenario...). Columns you forget are added.",
         ),
         filter: filterParam("`other`"),
         column: { type: "string", description: "Column of `other` added to each row." },
@@ -956,8 +1022,12 @@ const createJoin: Tool = {
     ),
   },
   run: async (input, host) => {
-    const raw: Record<string, unknown> = { ...input, kind: "join", on: input.on ?? ["-"] };
-    if (input.on === undefined) {
+    const raw: Record<string, unknown> = { ...input, kind: "join", on: Array.isArray(input.on) && input.on.length > 0 ? input.on : ["-"] };
+    if (Array.isArray(input.on) && input.on.length > 0) {
+      // a forgotten key (the scenario, seen on 24/12) would give every scenario the situation of the others
+      const draft = parseDerivedSpec(raw);
+      if (draft.kind === "join") raw.on = [...new Set([...draft.on, ...((await host.sources().suggestJoinKeys(draft.table, draft.other, draft.filter).catch(() => null)) ?? [])])];
+    } else {
       const draft = parseDerivedSpec(raw);
       if (draft.kind !== "join") throw new ToolError("not a join");
       const keys = await host.sources().suggestJoinKeys(draft.table, draft.other, draft.filter);
@@ -1010,7 +1080,7 @@ const createEpisodes: Tool = {
     name: "create_episodes",
     description:
       "Makes a derived table counting the episodes (runs of consecutive time steps) where a measure meets a condition, by duration. Its columns: the series, duration (number of time steps: hours for an hourly table), " +
-      "episodes (total count) and episodes_avg (count / number of runs, i.e. the mean per scenario). " +
+      "episodes (total count) and episodes_avg (count / number of runs, i.e. the mean per scenario). Not for a total number of hours: sum the measure of the data table for that. " +
       'E.g. {name: "Failure episodes FR", table: "memory.simu_1__view_hour_area", measure: "metric_value", op: ">", value: 0, date: "view_date", runs: ["scenario_id"], filter: [{column: "metric_id", op: "==", value: "LOLD"}, {column: "metric_location", op: "==", value: "fr_node"}]}.',
     parameters: object(
       {
@@ -1062,13 +1132,19 @@ export async function runTool(tools: Tool[], name: string, input: unknown, host:
   if (tool === undefined) return { ok: false, error: `unknown tool "${name}" (tools: ${tools.map((t) => t.definition.name).join(", ")})` };
   if (input === undefined || typeof input !== "object" || input === null || Array.isArray(input))
     return { ok: false, error: "the tool arguments must be a JSON object" };
+  const args: Record<string, unknown> = { ...input };
+  for (const [alias, key] of Object.entries(tool.aliases ?? {}))
+    if (alias in args && !(key in args)) {
+      args[key] = args[alias];
+      delete args[alias];
+    }
   // an unknown argument is refused, not ignored: the model must not believe it was applied (e.g. "expressions")
   const known = Object.keys((tool.definition.parameters.properties ?? {}));
-  const unknown = Object.keys(input).filter((k) => !known.includes(k));
+  const unknown = Object.keys(args).filter((k) => !known.includes(k));
   if (unknown.length > 0)
     return { ok: false, error: `unknown argument(s) ${unknown.map((k) => `"${k}"`).join(", ")}; ${name} accepts: ${known.join(", ") || "no argument"}` };
   try {
-    return { ok: true, result: await tool.run(input as Record<string, unknown>, host) };
+    return { ok: true, result: await tool.run(args, host) };
   } catch (e) {
     return { ok: false, error: withoutRoot(e instanceof Error ? e.message : String(e), host.sources().root) };
   }
