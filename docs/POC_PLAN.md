@@ -2,7 +2,8 @@
 
 État, décisions en vigueur et reste à faire, en bref. Le détail de chaque fonctionnalité (essais, mesures, vérifications, défauts corrigés) est dans `docs/JOURNAL.md`.
 
-## État (23/12)
+## État (24/12)
+- **0.5.0 préparée** (24/12), testée par l'utilisatrice : à publier (push, merge sur `main`, tag `v0.5.0`), puis à annoncer à la cliente.
 - **0.4.0 livrée** (zip du 14/12, avec `Documentation`). Démo du 11/12 devant DIA² (RTE) réussie : le projet continue. CI et Release GitHub faites le 16/12.
 - **Comparatif Lumen AI terminé** : essai arrêté par la cliente le 18/12, piste abandonnée (pas de tableau de bord, graphes non modifiables à la main, difficultés avec Qwen) ; `docs/COMPARATIF_LUMEN.md`. `C:\lumen-test` effacé (21/12).
 - **Rapport d'exemple de la cliente** (HTML R Markdown, hors dépôt : `..\..\RapportHTML\RapportHTML\Rapport analyse MonEtude.html`) : environ 45 graphes sur 59 faisables avec la 0.4.0 ; jointures, monotones, épisodes et quantiles le sont devenus avec les tables dérivées (compte à refaire).
@@ -15,7 +16,7 @@
 - **0.1.0** : sources (une table par fichier, tables combinées « All simus »), onglets et graphes Perspective, agencement en rangées, assistant par tool calling (Qwen ou Claude).
 - **0.2.x** : blocs de texte, hauteur automatique, « Fit to window height / content ».
 - **0.3.0** : sessions `.rtedash`.
-- **0.5.0** (en cours, non livrée) : **instructions** de l'assistant (21/12) : profils du poste (texte et codes couleur), instructions de session dans le `.rtedash`, panneau **Instructions** ; consigne du code générique, partie Antares dans le profil par défaut. **Codes couleur des séries** appliqués par l'application (21/12). **Tables dérivées** (jointure, monotone, épisodes) et **quantiles** (23/12).
+- **0.5.0** (24/12) : **instructions** de l'assistant (21/12) : profils du poste (texte et codes couleur), instructions de session dans le `.rtedash`, panneau **Instructions** ; consigne du code générique, partie Antares dans le profil par défaut. **Codes couleur des séries** appliqués par l'application (21/12). **Tables dérivées** (jointure, monotone, épisodes) et **quantiles** (23/12).
 - **0.4.0** : annuler / rétablir, aperçu des modifications de l'assistant (Validate / Reject), compteur de tokens, panneau de l'assistant redimensionnable, fichier joint avec plan à valider pour un rapport, réponses en Markdown, retours de la visite guidée (14/12).
 
 ## Reste à faire

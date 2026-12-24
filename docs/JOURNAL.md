@@ -1321,3 +1321,7 @@ Demande de l'utilisatrice après l'étape 28 : la courbe s'ajoute à l'onglet ac
 ## Échanges variables aux heures de défaillance (24/12)
 
 Étape 29 : courbes constantes, surprenantes pour un utilisateur (remarque de l'utilisatrice). Le modèle mettait la France à 95 % de la capacité de chaque liaison à toutes ses heures de défaillance. Désormais : part de 30 à 100 %, maximum en soirée, un peu plus tard d'une liaison à l'autre, variable d'un jour à l'autre (`linkValue`, `scripts/sim-model.ts`). Seules ces heures changent (240 valeurs sur 70 080 dans la Simu 1, 360 dans la Simu 2), les autres sont identiques. `C:\rte-volume` n'est pas régénéré : ses échanges restent constants.
+
+## Version 0.5.0 (24/12)
+
+Tests de l'utilisatrice terminés (visite guidée, étapes 28 à 30), sans autre remarque. Contenu : instructions, codes couleur, tables dérivées, quantiles. Version passée à 0.5.0 ; push, merge et tag faits par l'utilisatrice.
