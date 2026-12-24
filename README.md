@@ -30,7 +30,7 @@ npm run gen:year -- --out=C:\rte-volume
 - `npm run dev`: backend (DuckDB, http://127.0.0.1:3001, WebSocket only) and Vite UI (http://127.0.0.1:5173); open the UI in a browser. The backend does not reload on change: restart it after editing `src/backend`.
 - `npm run dev:electron`: builds, then runs the Electron app (backend in the main process).
 - Second backend serving the built UI (`npm run build` first) on other data: `DASHBOARD_PORT=<port> node src/backend/cli.ts <data root> --static`.
-- Launch configurations (`.claude/launch.json`): `dev` (fake data), `dev-volume-test` (`C:\rte-volume-test`), `dev-volume` (`C:\rte-volume`), and static backends on ports 3101 and 3102.
+- Launch configurations (`.claude/launch.json`): `dev` (fake data), `dev-volume` (`C:\rte-volume`), and a static backend on port 3102.
 
 LLM provider in development: `.env.local` (`LLM_KIND`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`), or `.env.claude` for Claude. Both are ignored by git; never commit a key.
 

@@ -1,4 +1,4 @@
-// Generates the volume-test data root: "Simu 1" and "Simu 2", each with
+// Generates the volume data root: "Simu 1" and "Simu 2", each with
 // - the big hourly area view (view_hour_area.parquet, --big-gb, default 20 GB);
 // - the hourly link, H2 and thermal views, with as many scenarios as the area view;
 // - the other small fake views of data/fake/<simu> (run `npm run gen:data` first), when they are missing;
