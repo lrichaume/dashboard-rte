@@ -5,7 +5,7 @@ import { PreviewBanner } from "./PreviewBanner.tsx";
 import { SourcesPanel } from "./SourcesPanel.tsx";
 import { TabBar } from "./TabBar.tsx";
 import { TabView } from "./TabView.tsx";
-import { defaultChart, derivedTableName } from "../shared/derived.ts";
+import { defaultChart, derivedTableName, type DerivedSpec } from "../shared/derived.ts";
 import { nextTabTitle } from "../shared/state.ts";
 import { api, dispatch, useAppState, useAssistant, useHistory, useSources } from "./api.ts";
 
@@ -88,15 +88,21 @@ function App() {
   const contents = tableContents(sources);
   const tab = state.tabs.find((t) => t.id === state.activeTabId);
   // no tab (all removed): a click on a table creates one
-  const addChart = (table: string) => {
-    // a derived table that has an obvious chart (duration curve, episodes) starts with it
-    const derived = state.derived.find((d) => derivedTableName(d.id) === table);
-    const config = derived === undefined ? undefined : defaultChart(derived.name, derived.spec);
+  const addChart = (table: string, config?: Record<string, unknown>) =>
     run(
       (tab === undefined ? dispatch({ type: "create_tab", title: nextTabTitle(state) }) : Promise.resolve({ tabId: tab.id })).then(({ tabId }) =>
         dispatch({ type: "add_chart", tabId: tabId ?? "", table, ...(config === undefined ? {} : { config }) }),
       ),
     );
+  // a derived table that has an obvious chart (duration curve, episodes) starts with it
+  const addTableChart = (table: string) => {
+    const derived = state.derived.find((d) => derivedTableName(d.id) === table);
+    addChart(table, derived === undefined ? undefined : defaultChart(derived.name, derived.spec));
+  };
+  // ... and gets it as soon as it is made; a join has no obvious chart: the user clicks on it
+  const chartNewTable = (table: string, name: string, spec: DerivedSpec) => {
+    const config = defaultChart(name, spec);
+    if (config !== undefined) addChart(table, config);
   };
 
   // a new empty text, opened in edit mode (in a new tab if there is none)
@@ -109,7 +115,7 @@ function App() {
 
   return (
     <div className="app">
-      <SourcesPanel sources={sources} derived={state.derived} onAddChart={addChart} onError={onError} />
+      <SourcesPanel sources={sources} derived={state.derived} onAddChart={addTableChart} onDerivedCreated={chartNewTable} onError={onError} />
       <main>
         <TabBar state={state} history={history} busy={busy} marks={marks} run={run} onError={onError} onAddText={addText} />
         {history?.preview != null && <PreviewBanner preview={history.preview} busy={busy} run={run} />}

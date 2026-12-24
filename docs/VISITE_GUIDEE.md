@@ -449,11 +449,11 @@ Avant de commencer : ouvrir `Simu 1` et `Simu 2` (si l'étape 27 a été faite, 
 1. En bas du panneau Sources, rubrique **Derived tables**, cliquer sur **+ Duration curve**.
 2. Nom : « Monotone France ». Table : `All simus / view_hour_area`. Conditions : `metric_id == LOAD`, puis **+ Add a condition** et `metric_location == fr_node`.
 3. **Create**, lire le message, puis **Close**.
-4. Cliquer sur « Monotone France » dans la liste.
-5. Supprimer la table avec `×`, puis **Ctrl+Z**.
+4. Supprimer la table avec `×`, puis **Ctrl+Z**.
 
 **Attendu** :
 - Le message rappelle que les 2 scénarios sont triés ensemble.
+- La courbe s'ajoute d'elle-même à l'onglet actif dès **Create** ; un clic sur « Monotone France » dans la liste en ajouterait une autre.
 - Le graphe montre une courbe décroissante par simulation, de 0 à 100 % du temps ; celle de la Simu 2 est au-dessus.
 - À la suppression, le graphe affiche « Unknown table » ; **Ctrl+Z** ramène la table et la courbe.
 

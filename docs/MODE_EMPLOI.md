@@ -72,7 +72,7 @@ La racine choisie n'est pas mémorisée : elle est à choisir de nouveau à chaq
 
 ### Tables dérivées : jointure, monotone, épisodes
 
-Un graphe lit une seule table et la résume une seule fois. Pour aller plus loin, la rubrique **Derived tables**, en bas du panneau Sources, crée une table calculée à partir des fichiers ouverts. Un clic sur son nom ajoute un graphe, comme pour les autres tables.
+Un graphe lit une seule table et la résume une seule fois. Pour aller plus loin, la rubrique **Derived tables**, en bas du panneau Sources, crée une table calculée à partir des fichiers ouverts. À la création, la monotone et les épisodes ajoutent aussitôt leur graphe à l'onglet actif ; pour une jointure, cliquer sur son nom. Un clic sur le nom d'une table ajoute un graphe, comme pour les autres tables.
 
 - **+ Join** (jointure) : garde les lignes d'une table aux dates et scénarios où une autre table remplit une condition, et leur ajoute une colonne de cette autre table. Exemple : les échanges aux heures où la France est en défaillance.
   - **Rows of** : la table à montrer (`view_hour_link`). **Joined with** : celle qui donne la condition (`view_hour_area`), dans la même simulation. Prendre deux tables de même pas de temps.

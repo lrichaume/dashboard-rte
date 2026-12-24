@@ -190,9 +190,9 @@ function ColumnSelect({ label, columns, value, empty, onChange }: { label: strin
   );
 }
 
-type Props = { sources: Sources; kind: DerivedKind; /** The table to change; undefined: a new one. */ table?: DerivedTable; onClose: () => void };
+type Props = { sources: Sources; kind: DerivedKind; /** The table to change; undefined: a new one. */ table?: DerivedTable; /** A new table was made (not called for a change). */ onCreated: (table: string, name: string, spec: DerivedSpec) => void; onClose: () => void };
 
-export function DerivedDialog({ sources, kind, table: edited, onClose }: Props) {
+export function DerivedDialog({ sources, kind, table: edited, onCreated, onClose }: Props) {
   const groups = tableGroups(sources);
   const [draft, setDraft] = useState<Draft>(() => draftOf(edited, groups[0]?.tables[0]?.table ?? ""));
   const [error, setError] = useState<string>();
@@ -266,6 +266,7 @@ export function DerivedDialog({ sources, kind, table: edited, onClose }: Props) 
       const spec = build() as DerivedSpec;
       const name = draft.name.trim();
       const out = await dispatch(created === undefined ? { type: "add_derived", name, spec } : { type: "update_derived", id: created, name, spec });
+      if (created === undefined && out.table !== undefined) onCreated(out.table, name, spec);
       setCreated(out.derivedId);
       const warnings = await api.request("derivedWarnings", { spec });
       if (warnings.length === 0) onClose();

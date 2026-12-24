@@ -1313,3 +1313,7 @@ Remarque au passage : pour la consommation annuelle, Qwen a pris `view_day_area`
 - Ligne de consigne sur les profils moyens : inutile pour l'étape 29 (4 sur 4 sans elle) et nuisible aux quantiles « heure par heure » (date en axe 1 fois sur 5 avec elle, 3 sur 4 sans).
 
 **Vérifications** : dernière série avec Qwen, étape 29 : jeu de volume, 7 graphes justes sur 8 (le 8e : la double moyenne ci-dessus), une seule table dérivée à chaque fois, 154k à 318k tokens cumulés, 42 à 124 s ; données d'exemple, 4 sur 4. Pendant la mise au point, sur le jeu de volume : « première semaine de janvier » 2 sur 2, monotone et épisodes justes (1 essai chacun, table annuelle prise après refus). 103 tests, typecheck et lint sans erreur. Valeurs lues sur une capture (jeu de volume) : de 17 h à 23 h, environ 3 000 / 2 800 / 2 700 / −3 800, comme la visite guidée. Non essayé avec Claude, ni dans l'exe.
+
+## Graphe ajouté à la création d'une table dérivée (24/12)
+
+Demande de l'utilisatrice après l'étape 28 : la courbe s'ajoute à l'onglet actif dès **Create** (nouvel onglet s'il n'y en a pas). Étendu aux épisodes, qui ont aussi un graphe évident ; pas à la jointure. Modifier une table n'ajoute rien. Deux étapes d'annulation : le graphe, puis la table. Vérifié dans le navigateur.
