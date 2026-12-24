@@ -664,9 +664,10 @@ async function chartWarnings(table: string, config: Record<string, unknown>, hos
 
 /**
  * A new chart read from a table that covers a short period, when another table has the same rows over a longer one:
- * refused, like for a derived table (on 24/12, "in January" charted from a table of one week, without a word).
+ * refused, like for a derived table (on 24/12, "in January" charted from a table of one week, without a word). Also a
+ * sum over a daily table when an hourly one has the same rows: right in the hourly table whatever a daily row holds.
  */
-async function refuseShortPeriod(table: string, config: Record<string, unknown>, host: ToolHost): Promise<void> {
+async function refuseWrongTable(table: string, config: Record<string, unknown>, host: ToolHost, checks: { period: boolean; total: boolean }): Promise<void> {
   const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? (v as unknown[]) : []);
   const expressions = Object.values((config.expressions ?? {}) as Record<string, unknown>).map(String);
   const filters = listOf(config.filter) as [string, string, unknown][];
@@ -677,6 +678,16 @@ async function refuseShortPeriod(table: string, config: Record<string, unknown>,
   const where = filters
     .filter(([c, op]) => dimensions.has(c) && (op === "==" || op === "in"))
     .map(([column, , v]) => ({ column, values: (Array.isArray(v) ? v : [v]) as (string | number | boolean)[] }));
+  if (checks.total) {
+    const aggregates = (config.aggregates ?? {}) as Record<string, unknown>;
+    const finer = listOf(config.columns).some((c) => aggregates[String(c)] === "sum") ? await host.sources().finerTable(table, needed, where) : undefined;
+    if (finer !== undefined)
+      throw new ToolError(
+        `not made: ${table} has one row per day (or more), which may be the mean of its hours: a sum of these rows is then not a total. ` +
+          `Make the same call again with "table": "${finer}", which has the same data with a finer time step. Only if the user asked for the daily table: aggregate "avg", and say that the values are daily means.`,
+      );
+  }
+  if (!checks.period) return;
   const short = await host.sources().chartPeriodWarning(table, needed, where, filters.filter(([, , v]) => typeof v === "string").map(([column, , value]) => ({ column, value })));
   if (short?.better === undefined) return;
   throw new ToolError(
@@ -770,7 +781,7 @@ const addChart: Tool = {
     if (!host.state().tabs.some((t) => t.id === tabId)) throw new ToolError(`tab "${tabId}" does not exist (see get_dashboard)`);
     const config = await chartConfig(specOf(input), await host.chartContext(table));
     const colors = seriesColorsOf(input, host);
-    await refuseShortPeriod(table, config, host);
+    await refuseWrongTable(table, config, host, { period: true, total: true });
     // the same chart twice is a loop of the model (seen on 10/12: 45 identical charts), never a request
     const key = sameChartKey(table, config);
     for (const tab of host.state().tabs)
@@ -807,6 +818,8 @@ const updateChart: Tool = {
     if (Object.keys(spec).length === 0 && table === block.table && colors === undefined)
       throw new ToolError("nothing to change: give at least one chart setting, a table or series colours");
     const config = Object.keys(spec).length === 0 && table === block.table ? block.config : await chartConfig(spec, await host.chartContext(table), block.config);
+    // not for a change of something else on a chart the user made that way
+    if (spec.aggregates !== undefined || table !== block.table) await refuseWrongTable(table, config, host, { period: false, total: true });
     if (config !== block.config) host.dispatch({ type: "update_chart", blockId, config, origin: "assistant", ...(table === block.table ? {} : { table }) });
     if (colors !== undefined) host.dispatch({ type: "set_series_colors", blockId, ...colors });
     // colours only: the chart's own warnings were given when it changed

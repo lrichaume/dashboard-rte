@@ -303,6 +303,9 @@ describe("registry", () => {
       expect(await chart([])).toBe("memory.s__year");
       expect(await chart(["2026-01-01", "2026-01-31"])).toBe("memory.s__year");
       expect(await chart(["2026-01-01", "2026-01-02"])).toBeUndefined();
+      // totals: the hourly table instead of the daily one, never the other way round
+      expect(await reg.finerTable("memory.s__daily", ["metric_value"], fr)).toBe("memory.s__year");
+      expect(await reg.finerTable("memory.s__year", ["metric_value"], fr)).toBeUndefined();
       const [empty] = await reg.derivedWarnings(at("other"));
       expect(empty).toMatch(/^no row.*s__year.*s__week/);
       const alone = curve({ table: "memory.s__week", filter: [{ column: "metric_location", op: "==", value: "fr" }] });

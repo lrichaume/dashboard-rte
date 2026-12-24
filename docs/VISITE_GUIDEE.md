@@ -168,7 +168,7 @@ Quelques conseils pour cette partie :
 - les modifications sont en **aperçu** : un bandeau orange au-dessus des onglets les résume (par exemple « 7 tabs added, 7 blocks added »), et un point orange suit le titre de chaque onglet ajouté ;
 - sous la réponse, une ligne grise indique ce que la demande a consommé (appels au modèle, tokens envoyés et produits ; voir étape 12).
 
-Vérifier sur un ou deux onglets que le code du titre correspond bien au filtre du graphe. **Ne pas valider tout de suite.**
+Vérifier sur un ou deux onglets que le code du titre correspond bien au filtre du graphe, et que le pays est le bon : `al_node` est l'Albanie, mais l'assistant le prend parfois pour la Belgique (le lui dire suffit : « al_node, c'est l'Albanie »). **Ne pas valider tout de suite.**
 
 - [ ] Fait
 - Remarques :
@@ -201,7 +201,7 @@ Dans la suite, cliquer sur **Validate** quand le résultat convient (ou **Reject
 **Attendu** :
 1. La ligne indique le nombre d'appels au modèle et les tokens envoyés et produits (par exemple « 3 calls · 25k in · 600 out ») ; l'infobulle donne les nombres exacts.
 2. **Σ** donne le total de la conversation, plus grand que celui d'une seule demande.
-3. **New** vide la discussion et retire **Σ** (les onglets restent) ; après la nouvelle demande, **Σ** revient avec le seul total de cette demande : environ 18k tokens en 2 appels pour une question simple, car la consigne et la description des outils sont envoyées à chaque appel. Une conversation de toute la partie B sans **New** dépasse le million de tokens.
+3. **New** vide la discussion et retire **Σ** (les onglets restent) ; après la nouvelle demande, **Σ** revient avec le seul total de cette demande : environ 28k tokens en 2 appels pour une question simple, car la consigne et la description des outils sont envoyées à chaque appel. Une conversation de toute la partie B sans **New** dépasse le million de tokens.
 
 - [ ] Fait
 - Remarques :
@@ -336,7 +336,7 @@ Avant de commencer : cliquer sur **New** dans la discussion (les onglets restent
 
 > Montre-moi les prix.
 
-**Attendu** : pour la Belgique, absente des données d'exemple, l'assistant dit qu'elle n'y est pas et liste les lieux disponibles. Il lui arrive d'essayer d'abord un code (`be_node`) et de laisser un onglet avec un graphe vide : **Reject** le retire. Pour les prix, il choisit une métrique et un lieu, et annonce ses hypothèses, ou demande une précision.
+**Attendu** : pour la Belgique, absente des données d'exemple, l'assistant dit qu'elle n'y est pas et liste les lieux disponibles. Il lui arrive d'essayer d'abord un code (`be_node`) et de laisser un onglet avec un graphe vide : **Reject** le retire. Pour les prix, il choisit une métrique et un lieu, ou fait la moyenne de tous les lieux, et annonce ses hypothèses ; ou il demande une précision.
 
 - [ ] Fait
 - Remarques :
@@ -402,18 +402,22 @@ La même jointure se fait à la main avec **+ Join** (mode d'emploi, section 3).
 
 Puis :
 
-> Dans un nouvel onglet, la production annuelle de la France par filière dans la Simu 1, en barres empilées, avec mes codes couleur.
+> Dans un nouvel onglet, la production de la France par mois et par filière dans la Simu 1, en barres empilées, avec mes codes couleur.
 
 Ouvrir le menu **⋯** de ce graphe et décocher **Use colour codes**, puis la recocher. Ouvrir ensuite le panneau de configuration du graphe et changer la couleur de `metric_value` à la main, puis faire **Ctrl+Z**.
 
-5. Rouvrir **Instructions**, choisir **None** dans **Active profile**, **Save**, **Close**. Cliquer sur **New**, puis refaire la même demande. Pour finir, remettre **Antares** comme profil actif et, dans **This session**, remplacer la consigne par « Écris les titres des graphes en français. », pour que la suite de la visite n'ait plus de titres en majuscules (**Save**, **Close**).
+5. Rouvrir **Instructions**, choisir **None** dans **Active profile**, **Save**, **Close**. Cliquer sur **New**, puis demander :
+
+> Dans un nouvel onglet, la consommation (LOAD) de l'Espagne pour les deux simus.
+
+Pour finir, remettre **Antares** comme profil actif et, dans **This session**, remplacer la consigne par « Écris les titres des graphes en français. », pour que la suite de la visite n'ait plus de titres en majuscules (**Save**, **Close**).
 
 **Attendu** :
 1. Le profil décrit les colonnes habituelles, la moyenne sur les scénarios et les libellés des filières. Les couleurs (63) sont celles du rapport d'exemple : filières, échanges, pays.
 2. Le code tapé devient `#0066cc` et le carré prend cette couleur. Un code invalide (par exemple `bleu`) s'affiche en rouge, et **Save** le refuse avec un message.
 3. Un point suit **This session**. Les instructions de session seront enregistrées avec la session (étape 29).
-4. Le titre du graphe est en majuscules. Chaque simu a sa couleur (bleu `#0066cc` pour Simu 1). L'assistant fait la moyenne sur les scénarios et le dit. Dans le graphe par filière, chaque filière a la couleur du rapport d'exemple (nucléaire jaune, gaz orange…), et le menu **⋯** montre **Use colour codes** cochée, avec le nombre de couleurs, puis la liste « valeur → libellé → couleur » (par exemple `nuclear → Nucleaire`). Décochée : couleurs habituelles de Perspective ; recochée : codes de retour. Couleur changée à la main : la case se décoche seule ; **Ctrl+Z** rend les codes.
-5. Sans profil, l'assistant ne sait plus ce qu'est un scénario : le graphe additionne ou mélange les scénarios, ou l'assistant le signale. C'est ce que le profil lui apprend.
+4. Le titre du graphe est en majuscules. Chaque simu a sa couleur (bleu `#0066cc` pour Simu 1). L'assistant fait la moyenne sur les scénarios et le dit. Dans le graphe par filière, avec une barre par mois, chaque filière a la couleur du rapport d'exemple (nucléaire jaune, gaz orange…), et le menu **⋯** montre **Use colour codes** cochée, avec le nombre de couleurs, puis la liste « valeur → libellé → couleur » (par exemple `nuclear → Nucleaire`). Décochée : couleurs habituelles de Perspective ; recochée : codes de retour. Couleur changée à la main : la case se décoche seule ; **Ctrl+Z** rend les codes.
+5. Sans profil, l'assistant n'a plus ni les explications sur les scénarios, ni les codes couleur : les courbes reprennent les couleurs habituelles, et l'assistant peut additionner les scénarios, ou en faire la moyenne sans le dire. C'est ce que le profil lui apprend.
 
 - [ ] Fait
 - Remarques :
@@ -439,10 +443,12 @@ Le dossier `Documentation` contient un petit rapport fictif, `RAPPORT_EXEMPLE.ht
 2. On voit exactement ce qui sera envoyé : les titres, puis pour chaque graphe son titre, ses axes, son type et ses séries ; **aucune valeur**. Avec la case cochée, le texte des paragraphes s'ajoute, chaque nombre remplacé par `#`.
 3. Le message porte 📎 et le nom du fichier. L'assistant lit les données mais **ne crée rien** : il répond par un plan, une ligne par graphe (table, mesure, calcul, filtres et axes ; pays du rapport → codes des données), et finit par une question.
 4. L'assistant crée un onglet avec les deux graphes, en tenant compte de la correction, et le tout reste en aperçu jusqu'à **Validate**.
-5. Le prix doit avoir **une valeur par mois** (12 points), plus élevée en hiver (janvier, avec ses heures de défaillance, autour de 160 €/MWh). S'il a une valeur par heure ou par jour : « Le graphe des prix doit avoir une valeur par mois, s'il te plaît. » Consommation : environ 410 000 GWh par an pour la France ; le double indique une somme sur les deux scénarios au lieu de leur moyenne (« Fais la moyenne sur les scénarios, comme dans le rapport »).
+5. Le prix doit avoir **une valeur par mois** (12 points), plus élevée en hiver (janvier, avec ses heures de défaillance, autour de 160 €/MWh). S'il a une valeur par heure ou par jour : « Le graphe des prix doit avoir une valeur par mois, s'il te plaît. » Consommation : environ 410 000 GWh par an pour la France ; environ 17 000 indique qu'il a additionné les moyennes de la table journalière (« Utilise la table horaire ») ; le double indique une somme sur les deux scénarios au lieu de leur moyenne (« Fais la moyenne sur les scénarios, comme dans le rapport »).
 6. Le fichier joint disparaît ; rien n'est envoyé.
 
 Avec un vrai rapport d'étude (R Markdown avec des graphes Plotly), demander une section précise (« Refais la première section ») : l'assistant marque « ne peut pas être fait » ce que les données ne permettent pas, avec la raison. Les données d'exemple n'ont que quelques pays et quelques mesures : sur vos propres simulations, le plan est plus complet. Avec Qwen, compter quelques minutes pour une section, et vérifier chaque graphe.
+
+Si l'assistant répond que sa réponse était trop longue et a été coupée, renvoyer le même message.
 
 La suite de la visite ne dépend pas de cette étape.
 
@@ -486,7 +492,7 @@ Cette partie vient en dernier : elle fait fermer l'application, et les réglages
 1. Dans l'Explorateur Windows, créer un dossier (par exemple `Documents\Partage test`), et y copier `Visite.rtedash` et le dossier `Simu 2` seulement.
 2. Dans l'application, **Session**, **Open...**, et choisir la copie de `Visite.rtedash`.
 
-**Attendu** : la racine de données devient `Partage test`, `Simu 2` est rouvert, et un message signale que `Simu 1` est introuvable. Les graphes de **All simus** n'ont plus que `Simu 2`. Ceux faits sur la table de `Simu 1` seule, s'il y en a (ceux des étapes 24 et 27, par exemple), affichent « Unknown table ». Le message d'ouverture rappelle aussi que la session contient des instructions pour l'assistant (celles de l'étape 26) : on les retrouve dans **Instructions**, onglet **This session**.
+**Attendu** : la racine de données devient `Partage test`, `Simu 2` est rouvert, et un message signale que `Simu 1` est introuvable. Les graphes de **All simus** n'ont plus que `Simu 2`. Ceux faits sur la table de `Simu 1` seule, s'il y en a (ceux des étapes 24 et 27, par exemple), affichent « Unknown table », et leurs tables dérivées « not available ». Le message d'ouverture rappelle aussi que la session contient des instructions pour l'assistant (celles de l'étape 26) : on les retrouve dans **Instructions**, onglet **This session**.
 
 En pratique, on transmet la session avec les dossiers de simulation qu'elle utilise (ou on indique où les trouver) : la session ne contient aucune donnée, seulement la description du tableau de bord.
 

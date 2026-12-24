@@ -460,6 +460,26 @@ export class SourceRegistry {
     }
   }
 
+  /**
+   * For a sum read from a table with one row per day (or per few days): the table that has the same rows (same filter,
+   * same period) with a finer time step, if any. A daily row may be the mean of its hours: adding the days up is then
+   * not a total (seen on 24/12: 17,000 GWh instead of 410,000). Never throws.
+   */
+  async finerTable(table: string, needed: string[], where: Equalities): Promise<string | undefined> {
+    try {
+      if (where.length === 0 || !this.dataTables().has(table)) return undefined;
+      const date = (await this.schema(table)).find((c) => isDateType(c.type))?.name;
+      if (date === undefined) return undefined;
+      const period = span((await this.dateRanges(table))[date]);
+      const { counts } = await this.distinctCounts(table, [date], where, DERIVED_CHECK_TIMEOUT_MS);
+      const step = period / Math.max(1, counts[date] - 1);
+      if (step < 20 * 3_600_000 || step > 8 * 86_400_000) return undefined;
+      return (await this.tablesWith(table, [...new Set([...needed, date])], where, date, 0.9 * period)).filter((t) => t.step > 0 && t.step <= step / 2).sort((a, b) => a.step - b.step).at(0)?.table;
+    } catch {
+      return undefined;
+    }
+  }
+
   /** Period of the source compared with the other tables. Never throws. */
   async periodWarnings(spec: DerivedSpec): Promise<PeriodWarning[]> {
     try {
