@@ -151,5 +151,5 @@ Depuis la connexion par vue, une série lancée pendant un gros `group_by` répo
 - Commandes, configurations de lancement, variables de l'exe et scripts : `README.md`.
 - **Tests unitaires** : `npm test` (Vitest, `tests/`, sans LLM). Les tests de bout en bout restent des scripts Node hors dépôt, décrits dans le journal ; la non-régression de l'assistant se vérifie par `scripts/check-exe-assistant.mjs` (démo et suites de demandes).
 - **GitHub** (dépôt public) : CI à chaque push (`poc`, `main`) ; un tag `v<version>` construit le zip et l'attache à une Release en **brouillon**, publiée à la main (voir `README.md`).
-- Session d'exemple : `data/fake/Démo sessions.rtedash` (hors dépôt). Démo : `C:\rte-demo\Lancer la démo.cmd` et `llm-profiles.json`.
+- Session d'exemple : `data/fake/Démo sessions.rtedash` (hors dépôt). Démo (`C:\rte-demo`, avec `llm-profiles.json`) : `Lancer la démo.cmd` (données d'exemple, année complète) et `Lancer sur le gros volume.cmd` (`C:\rte-volume`, où `view_hour_area` ne couvre qu'une semaine).
 - Git : sur ce poste, `-c http.sslBackend=schannel` pour joindre GitHub.
